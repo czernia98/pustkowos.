@@ -1,13 +1,13 @@
 // Local coordinates are forward, up and right in metres, relative to rear axle.
-const bike={mounted:false,first:false},R=.263,L=1.04,clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
+const bike={mounted:false,first:false,air:0,v:0},R=.263,L=1.04,clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 function parkBike(){
  Object.assign(bike,{x:432+Math.sin(.65)*2.65/scale,z:395-Math.cos(.65)*2.65/scale,
-   dir:-.65,speed:0,turn:0,angle:0,spin:0,crank:0,mounted:false,look:0,tilt:0});
+   dir:-.65,speed:0,turn:0,angle:0,spin:0,crank:0,mounted:false,look:0,tilt:0,air:0,v:0});
 }
 function bikePoint([f,h,r]){
  const c=Math.cos(bike.angle),s=Math.sin(bike.angle),d=f*c-h*s-L/2;
  return [(bike.x-470)*scale+d*Math.sin(bike.dir)+r*Math.cos(bike.dir),
- R+f*s+h*c,(bike.z-310)*scale-d*Math.cos(bike.dir)+r*Math.sin(bike.dir)]
+ R+bike.air+f*s+h*c,(bike.z-310)*scale-d*Math.cos(bike.dir)+r*Math.sin(bike.dir)]
 }
 function createActorMesh(){
  const vao=gl.createVertexArray(),verts=[],buffer=gl.createBuffer(),parts=new Float32Array(44000);
@@ -95,26 +95,32 @@ function nearBike(){return !fly&&Math.hypot(x-bike.x,z-bike.z)*scale<3.15}
 function useBike(){
  if(!bike.mounted){
    if(!nearBike())return;
-   bike.mounted=true;bike.look=bike.tilt=0;x=bike.x;z=bike.z;
+   bike.mounted=true;bike.look=bike.tilt=0;hero.air=0;hero.v=0;x=bike.x;z=bike.z;
  }else{
    for(let a of [1,-1,0,2]){
      let dir=bike.dir+a*Math.PI/2,X=bike.x+Math.sin(dir)/scale,Z=bike.z-Math.cos(dir)/scale;
      if(!valid(X,Z,1.72))continue;
      x=X;z=Z;y=1.72;yaw=bike.dir;pitch=-.33;
-     bike.mounted=false;bike.speed=bike.angle=bike.turn=0;break
+     bike.mounted=false;bike.speed=bike.angle=bike.turn=0;bike.air=bike.v=0;break
    }
  }
 }
 function ride(dt,gas,steer){
  const b=bike;
+ if(b.v>0||b.air>0){
+  const was=b.air;
+  b.v-=18*dt;
+  b.air=Math.max(0,b.air+b.v*dt);
+  if(b.air===0){b.v=0;if(was>0)sound.combat('land')}
+ }
  let max=keys.has('ShiftLeft')||keys.has('ShiftRight')?9:5.7;
  b.speed=clamp(b.speed+dt*(gas<0?-7:gas>0?(b.speed>max?-1.5:3.3*(1-b.speed/max)):-.91),0,9);
- let want=keys.has('Space')&&b.speed>2;
+ let want=keys.has('ControlLeft')&&b.speed>2;
  b.angle+=clamp((want?.83:0)-b.angle,-2.25*dt,1.68*dt);
  b.turn+=(steer-b.turn)*(1-Math.exp(-9*dt));
  let dist=b.speed*dt,dir=b.dir+dt*b.turn*Math.min(b.speed*.92,2.1)*(1-.46*b.angle);
  let X=x+Math.sin(dir)*dist/scale,Z=z-Math.cos(dir)*dist/scale;
- if([-.77,-.38,0,.4,.77].every(f=>valid(X+Math.sin(dir)*f/scale,Z-Math.cos(dir)*f/scale,1.72))){
+ if([-.77,-.38,0,.4,.77].every(f=>valid(X+Math.sin(dir)*f/scale,Z-Math.cos(dir)*f/scale,1.72+b.air))){
    b.dir=dir;b.x=x=X;b.z=z=Z;b.spin+=dist/R;
    if(gas>0)b.crank+=dist*1.77
  }else b.speed=0;
@@ -129,8 +135,8 @@ function ride(dt,gas,steer){
      if(!valid(x-Math.sin(orbit)*i/scale,z+Math.cos(orbit)*i/scale,1.8))break;
      back=i
    }
-   let eye=[(x-470)*scale-back*Math.sin(orbit),1.81+back*.105,(z-310)*scale+back*Math.cos(orbit)];
+   let eye=[(x-470)*scale-back*Math.sin(orbit),1.81+back*.105+b.air*.45,(z-310)*scale+back*Math.cos(orbit)];
    draw(eye,orbit,clamp(b.tilt-Math.atan2(eye[1]-1.01-.18*b.angle,back+.24),-1.42,.75))
  }
- statusText.textContent='Składak  •  '+Math.round(b.speed*3.6)+' km/h  •  '+(b.angle>.1?'WHEELIE  '+Math.round(b.angle/rad)+'°':b.first?'Widok z siodełka':'Widok zza roweru')
+ statusText.textContent='Składak  •  '+Math.round(b.speed*3.6)+' km/h  •  '+(b.air>.05?'SKOK':b.angle>.1?'WHEELIE  '+Math.round(b.angle/rad)+'°':b.first?'Widok z siodełka':'Widok zza roweru')
 }

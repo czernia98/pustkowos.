@@ -1,25 +1,27 @@
 const ui=id=>document.getElementById(id);
 const items={
  wafer:{name:'Prince Polo',hp:25,icon:'<g transform="rotate(-28 32 32)"><path fill="#f3bd35" d="M3 19H61V45H3Z"/><path fill="#862f23" d="M8 22H56V42H8Z"/><path fill="#fff5c9" d="M14 25l5 4 4-6 4 6 5-4-1 6H15Z"/><text x="12" y="39" font-size="9" font-weight="bold" fill="#fff">PRINCE</text></g>'},
- beer:{name:'Piwo',hp:15,icon:'<path fill="#b06928" d="M26 6H38V20Q46 25 46 32V56H18V32Q18 25 26 20Z"/><path fill="#f8d458" d="M24 4H40V10H24ZM18 30H46V50H18Z"/><circle fill="#216046" cx="32" cy="40" r="9"/><path stroke="#fff3ba" stroke-width="3" d="M32 34V46M28 36L32 40L36 36"/>'}
+ beer:{name:'Piwo',hp:15,icon:'<path fill="#b06928" d="M26 6H38V20Q46 25 46 32V56H18V32Q18 25 26 20Z"/><path fill="#f8d458" d="M24 4H40V10H24ZM18 30H46V50H18Z"/><circle fill="#216046" cx="32" cy="40" r="9"/><path stroke="#fff3ba" stroke-width="3" d="M32 34V46M28 36L32 40L36 36"/>'},
+ energy:{name:'VOLT',hp:0,icon:'<g><ellipse cx="32" cy="15" rx="11" ry="3.5" fill="#d9dde0"/><path fill="#c2322e" d="M21 15v34a11 3.5 0 0 0 22 0V15Z"/><ellipse cx="32" cy="49" rx="11" ry="3.5" fill="#9a2521"/><rect x="21" y="24" width="22" height="13" fill="#fff3e0"/><text x="23" y="34" font-size="8" font-weight="bold" fill="#c2322e">VOLT</text></g>'}
 };
 const bag=Array(10).fill(null),pack=ui('pack');
-let health=100,selected=-1,noticeEnd=0;
+let health=100,stamina=100,selected=-1,noticeEnd=0;
 function notifyPlayer(text,duration=1.6){
  ui('notice').textContent=text;ui('notice').hidden=false;noticeEnd=townTime+duration
 }
 function refreshBag(){
  function cell(id,i){
    let item=items[id];
-   return '<button class="slot '+(selected===i?'selected':'')+'" data-index="'+i+'"><span>'+(i+1)+'</span>'+(item?'<svg viewBox="0 0 64 64">'+item.icon+'</svg>'+(pack.open?item.name+'<br>+'+item.hp+' HP':''):'—')+'</button>'
+   return '<button class="slot '+(selected===i?'selected':'')+'" data-index="'+i+'"><span>'+(i+1)+'</span>'+(item?'<svg viewBox="0 0 64 64">'+item.icon+'</svg>'+(pack.open?item.name+'<br>'+(item.hp?'+ '+item.hp+' HP':'Wytrzym. → 100%'):''):'—')+'</button>'
  }
  ui('quick').innerHTML=bag.slice(0,3).map(cell).join('');
  ui('slots').innerHTML=bag.map(cell).join('');
- ui('count').textContent=bag.filter(Boolean).length+' / 10  ·  '+checkout.money+' zł  ·  '+health+' HP';
+ ui('count').textContent=bag.filter(Boolean).length+' / 10  ·  '+checkout.money+' zł  ·  '+health+' HP  ·  '+Math.round(stamina)+' wytrzym.';
  ui('consume').disabled=!bag[selected]||!health;
  ui('consume').textContent='Użyj przedmiotu';
  ui('hp').textContent='ŻYCIE   '+health+' / 100';ui('fill').style.width=health+'%';
- checkout.beer=bag.filter(i=>i==='beer').length;checkout.wafer=bag.filter(i=>i==='wafer').length
+ ui('stam').textContent='WYTRZYMAŁOŚĆ   '+Math.round(stamina)+' / 100';ui('stamFill').style.width=stamina+'%';
+ checkout.beer=bag.filter(i=>i==='beer').length;checkout.wafer=bag.filter(i=>i==='wafer').length;checkout.energy=bag.filter(i=>i==='energy').length
 }
 let meal=null;
 function updateMeal(){
@@ -34,12 +36,28 @@ function useItem(i){
  if(meal)return;
  if(fly||bike.mounted)return notifyPlayer('Użyj przedmiotu na piechotę');
  if(pack.open)pack.close();
- const beer=bag[i]==='beer';
- meal={beer,start:townTime,duration:beer?2.12:1.75};
  fight.block=false;fight.pending=false;
- let item=items[bag[i]],gain=Math.min(item.hp,100-health);
+ const id=bag[i];
+ if(id==='energy'){
+  meal={energy:true,start:townTime,duration:2};
+  stamina=100;bag[i]=null;selected=-1;refreshBag();
+  sound.combat('drink');notifyPlayer('VOLT  ·  Wytrzym. 100%');return
+ }
+ const beer=id==='beer';
+ meal={beer,start:townTime,duration:beer?2.12:1.75};
+ let item=items[id],gain=Math.min(item.hp,100-health);
  health+=gain;bag[i]=null;selected=-1;refreshBag();sound.combat('heal');
  notifyPlayer(item.name+(gain?'  +'+gain+' HP':''))
+}
+function tryJump(){
+ if(!health||fly||meal||fight.block)return;
+ if(bike.mounted?bike.air>0:hero.air>0)return;
+ if(stamina<20){if(townTime>noticeEnd)notifyPlayer('Zmęczony');return}
+ stamina-=20;refreshBag();
+ const g=18,v=Math.sqrt(2*g*(bike.mounted?1.1:.5));
+ if(bike.mounted){bike.v=v}
+ else{hero.v=v}
+ sound.combat('jump')
 }
 function toggleBag(){
  if(pack.open){pack.close();return}

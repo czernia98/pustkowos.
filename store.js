@@ -92,7 +92,7 @@ function buildStore(S,sign){
    B(2.45,1.19,d,.13,.09,.13,'f2c550')
  }
 }
-const checkout={money:20,beer:0,wafer:0,until:0,prompt:'',visits:0,near:false};
+const checkout={money:20,beer:0,wafer:0,energy:0,until:0,prompt:'',visits:0,near:false};
 const shopHud=document.getElementById('shopHud');
 function shopSay(person,index,line){
  checkout.until=townTime+3.1;checkout.prompt=(person.job==='cashier'?'Kasjerka: ':'Klient: ')+line;
@@ -104,12 +104,13 @@ function atTill(){
 }
 function purchase(code){
  if(!atTill())return;
- const beer=code==='Digit1',cost=beer?5:2;
- if(checkout.money<cost){checkout.prompt='Brak środków';checkout.until=townTime+2;return}
+ const item={Digit1:['beer',5,'Pięć złotych za piwo. Dziękuję!'],Digit2:['wafer',2,'Prince Polo za dwa złote. Proszę bardzo!'],KeyX:['energy',3,'Energetyk za trzy złote. Proszę bardzo!']}[code];
+ if(!item)return;
+ if(checkout.money<item[1]){checkout.prompt='Brak środków';checkout.until=townTime+2;return}
  const free=bag.indexOf(null);
  if(free<0){checkout.prompt='Brak miejsca w plecaku';checkout.until=townTime+2;return}
- checkout.money-=cost;bag[free]=beer?'beer':'wafer';refreshBag();
- shopSay(cashier,beer?25:27,beer?'Pięć złotych za piwo. Dziękuję!':'Prince Polo za dwa złote. Proszę bardzo!')
+ checkout.money-=item[1];bag[free]=item[0];refreshBag();
+ shopSay(cashier,item[0]==='beer'?25:item[0]==='wafer'?27:21,item[2])
 }
 function updateStore(){
  const [u,d]=shopLocal(x,z),near=atTill(),show=!fly&&u>-4.5&&u<4.8&&d>=-3.6&&d<10;
@@ -120,8 +121,8 @@ function updateStore(){
  }
  checkout.near=near;
  if(!show)return;
- let info=near?'[1] Piwo 5 zł   ·   [2] Prince Polo 2 zł':bike.mounted?'Zsiądź z roweru przed wejściem':'Kasa po prawej stronie wejścia';
- shopHud.textContent=(townTime<checkout.until?checkout.prompt+'\n':'')+info+'\nPortfel '+checkout.money+' zł   ·   Piwo × '+checkout.beer+'   ·   Prince Polo × '+checkout.wafer
+ let info=near?'[1] Piwo 5 zł   ·   [X] Energetyk 3 zł   ·   [2] Prince Polo 2 zł':bike.mounted?'Zsiądź z roweru przed wejściem':'Kasa po prawej stronie wejścia';
+ shopHud.textContent=(townTime<checkout.until?checkout.prompt+'\n':'')+info+'\nPortfel '+checkout.money+' zł   ·   Piwo × '+checkout.beer+'   ·   Energetyk × '+checkout.energy+'   ·   Prince Polo × '+checkout.wafer
 }
 function shopPerson(u,d,dir,job,color){
  resident(...shopWorld(u,d),dir,job,color);

@@ -4,6 +4,7 @@ footer{font-size:13px;padding:8px 13px;bottom:12px;max-width:90vw}
 #stats strong{font-size:13px}#stats small{color:#d5ef91;margin:2px 0}
 .meter{height:9px;border-radius:4px;overflow:hidden;background:#ffffff30;margin:5px 0;width:165px}
 .meter i{display:block;height:100%;background:#ff6559;transition:width .18s}
+#stamFill{background:#8fd44b}
 #quick,#slots{display:grid;gap:6px;grid-template-columns:repeat(3,56px)}
 .slot{box-sizing:border-box;position:relative;background:#28403d;border:1px solid #536864;border-radius:7px;display:grid;place-items:center;min-height:55px;color:#fff;font:12px Segoe UI}
 .slot svg{width:42px;height:40px}.slot span{position:absolute;top:2px;left:5px;font:bold 11px Segoe UI;color:#d5ef91}

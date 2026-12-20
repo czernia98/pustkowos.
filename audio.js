@@ -197,6 +197,9 @@ const sound=(()=>{
    const t=ac.currentTime;
    if(kind==='heal'){tone(fx,t,460,620,.17,.12);tone(fx,t+.09,710,930,.24,.1);return}
    if(kind==='swing'){hiss(fx,t,930,.19,.24);return}
+   if(kind==='jump'){tone(fx,t,310,560,.2,.13);hiss(fx,t,1500,.15,.15);return}
+   if(kind==='land'){tone(fx,t,130,48,.17,.32);hiss(fx,t,850,.1,.19);return}
+   if(kind==='drink'){hiss(fx,t,2300,.07,.22);tone(fx,t,880,620,.14,.13);hiss(fx,t+.2,1100,.3,.08);return}
    tone(fx,t,kind==='block'?270:138,47,.23,.49);
    hiss(fx,t,kind==='block'?1800:530,.18,.38)
  }

@@ -1,4 +1,4 @@
-const hero={third:true,visible:false,phase:0,walk:0,heading:.65};
+const hero={third:true,visible:false,phase:0,walk:0,heading:.65,air:0,v:0};
 function playerCamera(dt,dx,dz){
  const speed=Math.hypot(dx,dz)*scale/Math.max(.001,dt);
  hero.phase+=speed*dt*(speed>4?3.5:4.7);
@@ -19,8 +19,8 @@ function playerCamera(dt,dx,dz){
  }
  hero.visible=back>1.18;
  let shake=fight.shake*.093*Math.sin(townTime*112);
- if(!hero.visible)return draw([X,y,Z],yaw+shake,pitch+shake);
- draw([X-s*back*Math.cos(tilt),1.08-back*Math.sin(tilt),Z+c*back*Math.cos(tilt)],yaw+shake,tilt+shake)
+ if(!hero.visible)return draw([X,y+hero.air,Z],yaw+shake,pitch+shake);
+ draw([X-s*back*Math.cos(tilt),1.08-back*Math.sin(tilt)+hero.air*.45,Z+c*back*Math.cos(tilt)],yaw+shake,tilt+shake)
 }
 // Hand-painted lettering drawn onto a transparent texture for the sweatshirt.
 function backPrint(){
@@ -89,11 +89,11 @@ function makeHero(){
    if(handsOnly&&!boxing&&!eating)return;
    cursor=0;heroGround=churchGround(x,z);
    let s=Math.sin(hero.heading),c=Math.cos(hero.heading);
-   world=ride?bikePoint:([f,h,r])=>[(x-470)*scale+s*f+c*r,h+y-1.72,(z-310)*scale-c*f+s*r];
+   world=ride?bikePoint:([f,h,r])=>[(x-470)*scale+s*f+c*r,h+y-1.72+hero.air,(z-310)*scale-c*f+s*r];
    if(handsOnly&&eating){
      world=([f,h,r])=>{
        const a=f*Math.cos(pitch)-(h-1.72)*Math.sin(pitch);
-       return [(x-470)*scale+s*a+c*r,y+f*Math.sin(pitch)+(h-1.72)*Math.cos(pitch),(z-310)*scale-c*a+s*r]
+       return [(x-470)*scale+s*a+c*r,y+hero.air+f*Math.sin(pitch)+(h-1.72)*Math.cos(pitch),(z-310)*scale-c*a+s*r]
      }
    }
    let stride=Math.sin(hero.phase)*hero.walk;
@@ -117,11 +117,11 @@ function makeHero(){
      let elbow=ride?[.53,.968,j*.296]:[.005-.165*swing,waist+.152,j*.294];
      if(eating&&handsOnly&&j<0)continue;
      if(eating&&j===1){
-       const t=townTime-meal.start,beer=meal.beer;
+       const t=townTime-meal.start,beer=meal.beer,energy=meal.energy,drink=beer||energy;
        const u=clamp(Math.min(t/.55,(meal.duration-t)/.52),0,1);
-       const lift=u*u*(3-2*u),bite=beer?0:.5-.5*Math.cos(Math.max(0,t-.55)*10);
-       const angle=lift*(beer?1.64+.09*Math.sin(t*11):1.32-.33*bite);
-       const reach=handsOnly?.47:beer?.455:.366;
+       const lift=u*u*(3-2*u),bite=drink?0:.5-.5*Math.cos(Math.max(0,t-.55)*10);
+       const angle=lift*(drink?1.64+.09*Math.sin(t*11):1.32-.33*bite);
+       const reach=handsOnly?.47:beer?.455:energy?.45:.366;
        hand=[.31+(reach-.31)*lift+.05*bite,1.04+lift*(handsOnly?.515:beer?.53:.48)-.032*bite,.32-lift*(handsOnly?.226:.30)];
        elbow=[.12+lift*.17,1.08+lift*.24,.34+lift*.04];
        for(let n=0;n<=12;n++){
@@ -137,6 +137,11 @@ function makeHero(){
          loft([[-.078,.045],[.044,.045]].map(([h,r])=>[h,0,0,r,r]),0xf4c449);
          oval(-.043,-.012,0,.006,.04,.031,0x23653a);
          loft([[.141,0,0,.019,.019],[.17,0,0,.019,.019]],0xeecf74)
+       }else if(energy){
+         loft([[-.1,0],[-.095,.058],[.095,.058],[.1,.03],[.105,0]].map(([h,r])=>[h,0,0,r,r]),0xc2322e);
+         oval(-.1,0,0,.008,.058,.058,0xd9dde0);
+         oval(.105,0,0,.008,.058,.058,0xd9dde0);
+         oval(-.02,0,0,.006,.061,.061,0xfff3e0)
        }else{
          const top=t<.69?.15:t<1.24?.112:.074;
          const bar=(a,b,d,w,col)=>loft([[a,0,0,0,0],[a,0,0,d,w],[b,0,0,d,w],[b,0,0,0,0]],col,8);

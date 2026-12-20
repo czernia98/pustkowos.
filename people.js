@@ -75,7 +75,7 @@ function updatePeople(dt){
  }
 }
 function checkImpacts(){
- if(!bike.mounted||bike.speed<1.05)return;
+ if(!bike.mounted||bike.speed<1.05||bike.air>.3)return;
  let s=Math.sin(bike.dir),c=Math.cos(bike.dir);
  for(let p of residents){
    if(p.inCar)continue;

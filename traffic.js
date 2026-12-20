@@ -200,7 +200,7 @@ function junctionLimit(c){
 function moveCar(c,dt){
  const rev=c.mode==='reverse',remaining=c.line.length-c.travel;
  const [along,across]=localCar(c,x,z),front=rev?-along:along;
- const inWay=!fly&&health&&front>0&&Math.abs(across)<(bike.mounted?1.86:1.47);
+ const inWay=!fly&&health&&front>0&&Math.abs(across)<(bike.mounted?1.86:1.47)&&!(bike.mounted&&bike.air>.28);
  const near=inWay&&front<5.4;
  const parking=rev||c.mode==='arrive'&&remaining<14||c.mode==='exit'&&c.travel<10;
  let target=Math.min(parking?1.8:c.cruise,junctionLimit(c));
