@@ -1,0 +1,24 @@
+<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pustków-Osiedle • Granica rozbudowy</title>
+<style>body{margin:0;background:#112c32;color:#fff;font:16px system-ui}header,footer{padding:14px 4vw}strong{font-size:22px}button{background:#aaf1cc;border:none;padding:9px 14px;border-radius:8px;font-weight:bold;margin:4px}#map{position:relative;overflow:hidden;height:72vh;background:#e4e9e1;touch-action:none;cursor:grab}img,svg,span{position:absolute;pointer-events:none}span{background:#15313c;color:white;border-radius:5px;padding:4px 7px;transform:translate(-50%,-100%);white-space:nowrap;font-size:13px;font-weight:600}a{color:#abfada}small{display:block;color:#cededc}</style>
+<header><strong>Pustków-Osiedle • Proponowana granica</strong> <button onclick="zoom(1)">+</button><button onclick="zoom(-1)">−</button><button onclick="fit()">Całość</button><button onclick="sat=!sat;draw()">Zdjęcie / mapa</button></header>
+<div id="map"></div>
+<footer>Turkusowa linia obejmuje osiedle, szkoły, kościół, stadion i baseny NEMO. <small>Granica robocza • ok. 1,2 × 1 km • Przeciągnij mapę, aby przesunąć widok. Podkład wymaga internetu.</small><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · Zdjęcia satelitarne © Esri i dostawcy World Imagery</footer>
+<script>
+const m=document.querySelector('#map'),bounds=[[21.501,50.117],[21.508,50.119],[21.5175,50.118],[21.5175,50.112],[21.511,50.1099],[21.502,50.1105],[21.501,50.117]];
+let z,x,y,sat=false;
+function proj(lon,lat){let n=256*2**z;return [(lon+180)/360*n,(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)*n/2]}
+function fit(){z=17;while(z>13&&(proj(21.518,50)[0]-proj(21.5,50)[0]>m.clientWidth||proj(21,50.109)[1]-proj(21,50.12)[1]>m.clientHeight))z--;[x,y]=proj(21.50925,50.11445);draw()}
+function zoom(v){if(z+v<12||z+v>19)return;z+=v;x*=2**v;y*=2**v;draw()}
+function draw(){let w=m.clientWidth,h=m.clientHeight,l=x-w/2,t=y-h/2,html='';
+for(let i=Math.floor(l/256);i*256<l+w;i++)for(let j=Math.floor(t/256);j*256<t+h;j++){
+let url=sat?'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'+z+'/'+j+'/'+i:'https://tile.openstreetmap.org/'+z+'/'+i+'/'+j+'.png';
+html+='<img width="256" height="256" style="left:'+Math.round(i*256-l)+'px;top:'+Math.round(j*256-t)+'px" src="'+url+'">'}
+function point(a,b){let [u,v]=proj(a,b);return [u-l,v-t]}
+html+='<svg width="100%" height="100%"><polygon points="'+bounds.map(p=>point(...p).join(',')).join(' ')+'" fill="#00b498" fill-opacity=".09" stroke="#009e90" stroke-width="4"/>';
+let tags='';
+for(let [a,b,name] of [[21.50585,50.11386,'Kościół'],[21.506334,50.114544,'Szkoła • 34'],[21.50977,50.1124,'Baseny NEMO'],[21.5128,50.1158,'Lewiatan']]){
+let [u,v]=point(a,b);html+='<circle cx="'+u+'" cy="'+v+'" r="6" fill="#ff6442" stroke="white" stroke-width="2"/>';tags+='<span style="left:'+u+'px;top:'+(v-7)+'px">'+name+'</span>'}
+m.innerHTML=html+'</svg>'+tags}
+m.onpointerdown=e=>m.setPointerCapture(e.pointerId);m.onpointermove=e=>{if(m.hasPointerCapture(e.pointerId)){x-=e.movementX;y-=e.movementY;draw()}};onresize=fit;fit()
+</script></html>

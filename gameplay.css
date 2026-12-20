@@ -1,0 +1,44 @@
+footer{font-size:13px;padding:8px 13px;bottom:12px;max-width:90vw}
+#stats,#notice,#enemy,#impact,#hurt{position:fixed;pointer-events:none}
+#stats{left:24px;bottom:72px;display:flex;align-items:center;gap:12px;background:#102321ed;padding:10px;border-radius:12px;box-shadow:0 3px 10px #0003}
+#stats strong{font-size:13px}#stats small{color:#d5ef91;margin:2px 0}
+.meter{height:9px;border-radius:4px;overflow:hidden;background:#ffffff30;margin:5px 0;width:165px}
+.meter i{display:block;height:100%;background:#ff6559;transition:width .18s}
+#quick,#slots{display:grid;gap:6px;grid-template-columns:repeat(3,56px)}
+.slot{box-sizing:border-box;position:relative;background:#28403d;border:1px solid #536864;border-radius:7px;display:grid;place-items:center;min-height:55px;color:#fff;font:12px Segoe UI}
+.slot svg{width:42px;height:40px}.slot span{position:absolute;top:2px;left:5px;font:bold 11px Segoe UI;color:#d5ef91}
+#pack{border:none;background:#132b28;color:white;border-radius:18px;padding:26px;width:min(560px,85vw);box-shadow:0 20px 60px #0006}
+#pack::backdrop{background:#071813ac}
+#pack h2{margin:0 0 6px;font-size:26px}#pack p{color:#c3d6ce;margin:10px 0 16px}
+#slots{grid-template-columns:repeat(5,1fr);margin:16px 0}
+#slots .slot{min-height:99px;padding:13px 0 5px}
+#slots .slot:nth-child(-n+3){border-color:#b9da7a}
+#slots .selected{outline:3px solid #e8ffb2;background:#456342}
+#pack button{cursor:pointer}#pack button:hover{filter:brightness(1.2)}
+#pack nav{display:flex;gap:10px;justify-content:space-between}
+#pack nav button{border:0;border-radius:7px;padding:12px 20px;background:#cfef8a;color:#14251d;font-weight:bold}
+#pack nav button:disabled{opacity:.45}#pack nav button:last-child{background:#38524e;color:white}
+#notice,#enemy{left:50%;transform:translateX(-50%);background:#102321eb;padding:10px 16px;border-radius:9px;text-align:center}
+#notice{bottom:29%;font-weight:600;color:#e5ffab}#enemy{top:24px;font-weight:bold}
+#hurt{inset:0;box-shadow:inset 0 0 115px #e01316;opacity:0}
+#impact{font:italic 900 34px Arial;color:#ffe061;text-shadow:2px 2px #151c21,-2px -2px #151c21;white-space:nowrap;transform-origin:center}
+#impact:before{content:"";position:absolute;inset:-33px -40px;z-index:-1;background:repeating-conic-gradient(#fff4c4 0 4deg,transparent 5deg 23deg);mask-image:radial-gradient(ellipse,transparent 42%,black 45%,transparent 73%);animation:spark .34s ease-out both}
+@keyframes spark{from{transform:scale(.45)}to{transform:scale(1.38);opacity:0}}
+@media(max-width:850px){#stats{bottom:85px;transform-origin:left bottom;transform:scale(.8)}#audioHud{display:none}#enemy{top:114px}}
+#optionsButton,#optionsPanel button{font:600 14px "Segoe UI";cursor:pointer;color:#f1f8eb;background:#31514b;border:0;border-radius:9px;padding:11px 16px}
+#optionsButton{position:fixed;right:24px;top:24px;background:#102321ed;text-align:left}
+#optionsButton small{color:#d5ef91;font-weight:400}
+#optionsPanel{box-sizing:border-box;width:min(460px,94vw);background:#122925;color:#f8fff8;border:1px solid #48675e;border-radius:18px;padding:22px 26px;box-shadow:0 16px 70px #0006;max-height:92vh}
+#optionsPanel::backdrop{background:#071813aa;backdrop-filter:blur(4px)}
+#optionsPanel header,#optionsPanel nav,.mixRow{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#optionsPanel h2{margin:0;font-size:25px}
+.mixRow{flex-wrap:wrap;margin:15px 0;gap:4px}
+.mixRow output{font-variant-numeric:tabular-nums;color:#d5ef91;font-weight:600}
+#optionsPanel input{accent-color:#c3e780;cursor:pointer;margin:0}
+.mixRow input{width:100%}
+.mixRow:last-child{padding-top:14px;border-top:1px solid #ffffff25}
+.muteLine{display:flex;gap:9px;align-items:center}
+#saveNote{color:#b6cec6;font-size:13px;margin:14px 0 18px}
+#optionsPanel #optionsResume{background:#d5ef91;color:#152d28}
+#optionsButton:hover,#optionsPanel button:hover{filter:brightness(1.16)}
+@media(max-width:540px){#optionsButton{top:12px;right:8px;padding:8px;font-size:12px}aside{top:12px;left:8px;padding:8px;font-size:12px}#optionsPanel{padding:16px}}

@@ -1,0 +1,194 @@
+const hero={third:true,visible:false,phase:0,walk:0,heading:.65};
+function playerCamera(dt,dx,dz){
+ const speed=Math.hypot(dx,dz)*scale/Math.max(.001,dt);
+ hero.phase+=speed*dt*(speed>4?3.5:4.7);
+ hero.walk+=(Math.min(1,speed/2.5)-hero.walk)*(1-Math.exp(-14*dt));
+ if(focused()||meal)hero.heading=yaw;
+ else if(speed>.05&&!fly){
+   let a=Math.atan2(dx,-dz)-hero.heading;
+   hero.heading+=Math.atan2(Math.sin(a),Math.cos(a))*(1-Math.exp(-13*dt))
+ }
+ const X=(x-470)*scale,Z=(z-310)*scale;
+ let back=0,tilt=clamp(pitch-.07,-1.05,.17),s=Math.sin(yaw),c=Math.cos(yaw);
+ if(hero.third&&!fly&&!shopFloor(x,z)){
+   for(let d=.15;d<=3.35;d+=.1){
+     let h=1.08-d*Math.sin(tilt),r=d*Math.cos(tilt);
+     if(!valid(x-s*r/scale,z+c*r/scale,h))break;
+     back=d
+   }
+ }
+ hero.visible=back>1.18;
+ let shake=fight.shake*.093*Math.sin(townTime*112);
+ if(!hero.visible)return draw([X,y,Z],yaw+shake,pitch+shake);
+ draw([X-s*back*Math.cos(tilt),1.08-back*Math.sin(tilt),Z+c*back*Math.cos(tilt)],yaw+shake,tilt+shake)
+}
+// Hand-painted lettering drawn onto a transparent texture for the sweatshirt.
+function backPrint(){
+ let canvas=document.createElement('canvas');canvas.width=768;canvas.height=420;
+ let ctx=canvas.getContext('2d');ctx.fillStyle='#fff9eb';
+ function brush(x,y,u,v,r,t){
+   let a=Math.atan2(v-y,u-x),s=Math.sin(a),c=Math.cos(a);
+   ctx.beginPath();ctx.moveTo(x-r*s,y+r*c);ctx.lineTo(u-t*s,v+t*c);
+   ctx.lineTo(u+t*s,v-t*c);ctx.lineTo(x+r*s,y-r*c);ctx.closePath();ctx.fill()
+ }
+ const marks=[[76,68,47,249,8,17],[166,36,142,250,10,16],[22,178,192,103,10,14],
+ [233,62,256,226,11,16],[251,229,306,117,13,9],[301,117,334,221,10,15],[328,224,398,27,13,5],
+ [451,65,443,218,14,12],[427,55,520,89,13,14],[514,83,553,137,15,12],[551,133,440,230,14,8],
+ [619,55,608,243,16,11],[597,49,691,68,14,13],[687,65,729,103,14,11],[728,102,596,166,12,7]];
+ for(let [x,y,u,v,r,t] of marks){
+   brush(x,y,u,v,r,t);brush(x+9,y-9,u+13,v+8,2,1);brush(x-10,y+6,u-15,v+13,3,1)
+ }
+ for(let x of [193,391,568]){ctx.beginPath();ctx.arc(x,215,14,0,Math.PI*2);ctx.fill()}
+ ctx.beginPath();ctx.moveTo(119,315);ctx.quadraticCurveTo(365,213,675,282);
+ ctx.quadraticCurveTo(358,246,123,340);ctx.fill();
+ brush(289,314,553,268,1,7);
+ for(let [x,y,v] of [[49,230,311],[146,315,395],[533,275,341],[610,225,279]])brush(x,y,x-3,v,3,1);
+ return canvas
+}
+function makeHero(){
+ const vao=gl.createVertexArray(),buf=gl.createBuffer(),data=new Float32Array(400000);
+ gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+ gl.bufferData(gl.ARRAY_BUFFER,data.byteLength,gl.DYNAMIC_DRAW);
+ for(let [loc,n,offset] of [[0,3,0],[1,3,3],[4,3,6],[5,2,9]]){
+   gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,n,gl.FLOAT,false,44,offset*4)
+ }
+ const black=0x202026,light=0x303036,rib=0x141419,blue=0x536785,shoe=0xfaf8ef,skin=0xd69870;
+ let cursor,world,heroGround;
+ function tri(a,b,c,color,print){
+   let [x,y,z]=a.p,dx=b.p[0]-x,dy=b.p[1]-y,dz=b.p[2]-z,ex=c.p[0]-x,ey=c.p[1]-y,ez=c.p[2]-z;
+   let nx=dy*ez-dz*ey,ny=dz*ex-dx*ez,nz=dx*ey-dy*ex,len=Math.hypot(nx,ny,nz);
+   if(len<1e-8)return;
+   for(let q of [a,b,c]){
+     data.set([q.p[0],q.p[1]+heroGround,q.p[2],nx/len,ny/len,nz/len,(color>>16)/255,(color>>8&255)/255,(color&255)/255,print?q.u:-2,q.v],cursor);cursor+=11
+   }
+ }
+ // Horizontal cross sections: height, forward, right, depth radius, width radius.
+ function loft(rows,color,N=12,fold=0,tag=false){
+   let prev;
+   for(let k=0;k<rows.length;k++){
+     let [h,f,r,depth,width,shade]=rows[k],ring=[];
+     for(let i=0;i<N;i++){
+       let a=i*2*Math.PI/N,wave=1+fold*Math.sin(3*a+2.6*k);
+       let side=Math.sin(a)*width*wave;
+       ring.push({p:world([f+depth*Math.cos(a)*wave,h,r+side]),u:.5+side/.422,v:(.538-(h-waist))/.259})
+     }
+     if(prev)for(let i=0;i<N;i++){
+       let j=(i+1)%N,paint=tag&&Math.cos((i+.5)*2*Math.PI/N)<-.28;
+       tri(prev[i],ring[i],prev[j],shade||color,paint);tri(prev[j],ring[i],ring[j],shade||color,paint)
+     }
+     prev=ring
+   }
+ }
+ function oval(f,h,r,d,v,w,col){
+   loft([[-1,0],[-.66,.78],[0,1],[.66,.78],[1,0]].map(([dy,radius])=>[h+dy*v,f,r,d*radius,w*radius]),col,10)
+ }
+ let waist;
+ return ()=>{
+   const ride=bike.mounted;
+   const eating=meal&&!ride&&!fly,boxing=focused()&&!eating,handsOnly=!ride&&!hero.visible;
+   if(handsOnly&&!boxing&&!eating)return;
+   cursor=0;heroGround=churchGround(x,z);
+   let s=Math.sin(hero.heading),c=Math.cos(hero.heading);
+   world=ride?bikePoint:([f,h,r])=>[(x-470)*scale+s*f+c*r,h+y-1.72,(z-310)*scale-c*f+s*r];
+   if(handsOnly&&eating){
+     world=([f,h,r])=>{
+       const a=f*Math.cos(pitch)-(h-1.72)*Math.sin(pitch);
+       return [(x-470)*scale+s*a+c*r,y+f*Math.sin(pitch)+(h-1.72)*Math.cos(pitch),(z-310)*scale-c*a+s*r]
+     }
+   }
+   let stride=Math.sin(hero.phase)*hero.walk;
+   waist=ride?.666:.935+.036*Math.abs(stride);
+   let base=ride?.27:0,lean=ride?.162:.018+hero.walk*.052;
+   for(let j of [-1,1]){
+     let swing=j*stride,lift=ride?0:Math.max(0,j*Math.cos(hero.phase))*hero.walk;
+     let af=ride?.354+j*.148*Math.cos(bike.crank):.334*swing;
+     let ah=ride?.145-j*.148*Math.sin(bike.crank):.094+.165*lift;
+     let ar=j*(ride?.143:.124);
+     let dx=af-base,dy=ah-waist,l=Math.hypot(dx,dy),bend=ride?Math.sqrt(Math.max(0,.438**2-l*l/4))/l:0;
+     let kf=ride?base+dx/2-dy*bend:.185*swing+.104*lift+.04;
+     let kh=ride?waist+dy/2+dx*bend:.513+.076*lift;
+     let kr=j*(ride?.161:.13);
+     if(!handsOnly&&(!ride||!bike.first)){
+       loft([[ah-.093,af+.057,ar,0,0],[ah-.093,af+.057,ar,.169,.071],[ah-.051,af+.057,ar,.173,.074,0xdeddd8],[ah+.005,af+.056,ar,.159,.069],[ah+.066,af,ar,.095,.063],[ah+.085,af,ar,0,0]],shoe,14);
+       for(let n=0;n<3;n++)oval(af+.072+n*.022,ah+.053-.01*n,ar,.009,.009,.047,0xd4d3ce);
+       loft([[ah+.014,af,ar,.096,.076],[ah+.034,af,ar,.139,.109],[ah+.086,af-.016,ar,.143,.126],[ah+.118,af,ar,.111,.095,0x40516b],[ah+.162,af+.01,ar,.145,.12],[(kh+ah)/2,af*.52+kf*.48,ar,.12,.115],[kh-.053,kf-.019,kr,.117,.11],[kh,kf,kr,.134,.12],[kh+.06,kf,kr,.113,.109,0x485d76],[(kh+waist)/2,(kf+base)/2,j*.11,.15,.13],[waist+.046,base,j*.094,.154,.133]],blue,14,.075)
+     }
+     let hand=ride?[.765,.947,j*.243]:[.048-.281*swing,waist-.118+.067*Math.abs(swing),j*.298];
+     let elbow=ride?[.53,.968,j*.296]:[.005-.165*swing,waist+.152,j*.294];
+     if(eating&&handsOnly&&j<0)continue;
+     if(eating&&j===1){
+       const t=townTime-meal.start,beer=meal.beer;
+       const u=clamp(Math.min(t/.55,(meal.duration-t)/.52),0,1);
+       const lift=u*u*(3-2*u),bite=beer?0:.5-.5*Math.cos(Math.max(0,t-.55)*10);
+       const angle=lift*(beer?1.64+.09*Math.sin(t*11):1.32-.33*bite);
+       const reach=handsOnly?.47:beer?.455:.366;
+       hand=[.31+(reach-.31)*lift+.05*bite,1.04+lift*(handsOnly?.515:beer?.53:.48)-.032*bite,.32-lift*(handsOnly?.226:.30)];
+       elbow=[.12+lift*.17,1.08+lift*.24,.34+lift*.04];
+       for(let n=0;n<=12;n++){
+         const a=n<6?[lean,waist+.41,.184]:elbow,b=n<6?elbow:hand,k=n<6?n/6:(n-6)/6;
+         oval(...a.map((v,i)=>v+(b[i]-v)*k),.081,.084,.082,n>10?rib:black)
+       }
+       oval(hand[0]-.028,hand[1],hand[2]+.03,.059,.072,.054,skin);
+       for(let n=0;n<4;n++)oval(hand[0]-.042,hand[1]+.042-.023*n,hand[2],.023,.013,.043,skin);
+       const body=world;
+       world=([f,h,r])=>body([hand[0]+f*Math.cos(angle)-h*Math.sin(angle),hand[1]+h*Math.cos(angle)+f*Math.sin(angle),hand[2]+r]);
+       if(beer){
+         loft([[-.125,0],[-.12,.044],[.062,.044],[.11,.02],[.187,.017],[.192,.02],[.205,.02],[.206,0]].map(([h,r])=>[h,0,0,r,r]),0x63330f);
+         loft([[-.078,.045],[.044,.045]].map(([h,r])=>[h,0,0,r,r]),0xf4c449);
+         oval(-.043,-.012,0,.006,.04,.031,0x23653a);
+         loft([[.141,0,0,.019,.019],[.17,0,0,.019,.019]],0xeecf74)
+       }else{
+         const top=t<.69?.15:t<1.24?.112:.074;
+         const bar=(a,b,d,w,col)=>loft([[a,0,0,0,0],[a,0,0,d,w],[b,0,0,d,w],[b,0,0,0,0]],col,8);
+         bar(-.118,.054,.023,.043,0xecc34d);
+         bar(-.086,.034,.024,.044,0xb12520);
+         bar(.054,top,.019,.037,0x582e1d);
+         bar(top-.006,top,.018,.036,0xe0b57c)
+       }
+       world=body;continue
+     }
+     if(boxing){
+       const age=townTime-fight.attack,strong=fight.combo===3;
+       const hit=j===(fight.combo===2?1:-1)?clamp(age/.14,0,1)*clamp(1-(age-.14)/(strong?.31:.17),0,1):0;
+       let guard=fight.block?.12:0;
+       let lateral=j*(.162-.126*hit-guard*.51+(strong?.19*Math.sin(Math.PI*hit):0));
+       hand=[.355+hit*(strong?.61:.51),1.515+guard+.06*hit,lateral];
+       elbow=[.13+.39*hit,1.18+guard+.28*hit,j*(.284-.18*hit)];
+       for(let n=0;n<=12;n++){
+         const arm=n<6?[lean,waist+.41,j*.184]:elbow,end=n<6?elbow:hand,k=n<6?n/6:(n-6)/6;
+         let pos=arm.map((v,i)=>v+(end[i]-v)*k);
+         oval(...pos,.092,.089,.086,n>10?rib:black)
+       }
+       oval(...hand,.086,.084,.077,skin);
+       for(let k=-1;k<=2;k++)oval(hand[0]+.069,hand[1]+.017,hand[2]+(k-.5)*.032,.033,.048,.021,skin);
+       continue
+     }
+     let [f,h,r]=hand,[ef,eh,er]=elbow;
+     oval(f,h,r,.046,ride?.043:.079,.04,skin);
+     if(ride){
+       loft([[h-.062,f-.04,r,.045,.045],[h-.044,f-.076,r,.082,.062,rib],
+         [h-.025,(ef+f)/2,er,.145,.076],[eh+.018,(ef+f)/2,er,.15,.084],
+         [eh+.069,ef+.063,er,.11,.07],[eh+.082,ef,er,0,0]],black);
+       if(bike.first)continue
+     }
+     loft([[ride?eh-.07:h+.035,ride?ef:f,ride?er:r,.06,.053],[ride?eh:h+.105,ride?ef:f,ride?er:r,.071,.061,rib],[(eh+(ride?eh+.12:h+.22))/2,(ef+(ride?ef:f))/2,er,.1,.091],[eh+.081,ef,er,.103,.096],[waist+.379,base+lean,j*.246,.112,.097],[waist+.49,base+lean,j*.204,.089,.073],[waist+.519,base+lean,j*.183,0,0]],black,12,.075)
+   }
+   if(!handsOnly&&(!ride||!bike.first)){
+     loft([[-.06,.146,.207],[.012,.154,.218,rib],[.069,.191,.262],[.121,.163,.239],[.185,.186,.253],[.251,.17,.247],[.412,.18,.264],[.498,.159,.246],[.55,.133,.154],[.57,0,0]].map(([h,d,w,col])=>[waist+h,base+lean*h/.51,0,d,w,col]),black,20,.034,true);
+     let head=base+lean+.027,H=waist+.69;
+     oval(base+.184+lean*.24,waist+.13,0,.026,.092,.147,light);
+     loft([[-.217,.14,.153],[-.151,.171,.187],[-.064,.174,.165],[.064,.181,.166],[.147,.155,.14],[.205,.091,.077],[.22,0,0]].map(([h,d,w])=>[H+h,head-.027,0,d,w]),black,16,.036);
+     oval(head+.112,H-.014,0,.083,.15,.126,rib);
+     oval(head+.144,H-.025,0,.064,.125,.095,skin);
+     oval(head+.201,H-.039,0,.023,.025,.016,0xb87a5d);
+     oval(head+.201,H-.083,0,.009,.005,.033,0x603837);
+     for(let j of [-1,1]){
+       oval(head+.204,H+.013,j*.043,.008,.009,.032,rib);
+       oval(head+.205,H-.006,j*.043,.008,.007,.013,rib);
+       oval(head+.158,H-.258,j*.062,.008,.091,.007,rib)
+     }
+   }
+   gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+   gl.bufferSubData(gl.ARRAY_BUFFER,0,data.subarray(0,cursor));gl.drawArrays(gl.TRIANGLES,0,cursor/11)
+ }
+}

@@ -1,0 +1,236 @@
+// Native audio keeps local MP3 playback working on file:// URLs.
+const sound=(()=>{
+ let ac,master,music,fx,noise,roll,chain,voice,voicePan,speaker,ambient,voices;
+ let nextBird=0,nextJet=0,nextVoice=0,nextChain=0,foot=0,side=1,braking=false,wasUp=false;
+ let phoneTurn=0,dialogTurn=0,lineIndex=0,answer=null;
+ const clips=[],hud=document.getElementById('audioHud');
+ function gain(dest,value){
+   let g=ac.createGain();g.gain.value=value;g.connect(dest);return g
+ }
+ function pan(dest,pos){
+   let p=ac.createStereoPanner();p.pan.value=clamp(pos,-1,1);p.connect(dest);return p
+ }
+ function fade(node,value,time=.045){node.gain.setTargetAtTime(value,ac.currentTime,time)}
+ function tone(dest,t,f,to,dur,v,type='sine',attack=.004){
+   let osc=ac.createOscillator(),env=gain(dest,0);osc.type=type;
+   osc.frequency.setValueAtTime(f,t);osc.frequency.exponentialRampToValueAtTime(to,t+dur*.78);
+   env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(v,t+attack);
+   env.gain.exponentialRampToValueAtTime(.00005,t+dur);
+   osc.connect(env);osc.start(t);osc.stop(t+dur+.01)
+ }
+ function filtered(dest,f,q){
+   let src=ac.createBufferSource(),filter=ac.createBiquadFilter();filter.type='bandpass';
+   filter.frequency.value=f;filter.Q.value=q;src.buffer=noise;src.loop=true;
+   src.connect(filter);filter.connect(dest);return {src,filter}
+ }
+ function hiss(dest,t,f,d,v,q=.8){
+   let env=gain(dest,0),{src}=filtered(env,f,q);
+   env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(v,t+.004);
+   env.gain.exponentialRampToValueAtTime(.00005,t+d);
+   src.start(t,Math.random());src.stop(t+d+.01)
+ }
+ function begin(){
+   if(!ac){
+     const Context=window.AudioContext||window.webkitAudioContext;if(!Context)return;
+     ac=new Context();const limiter=ac.createDynamicsCompressor();limiter.connect(ac.destination);
+     master=gain(limiter,preferences.muted?0:preferences.master/100);
+     fx=gain(master,preferences.effects/100);voices=gain(master,preferences.voices/100);ambient=gain(master,preferences.ambient/100);
+     noise=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate);
+     let data=noise.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+     roll=gain(fx,0);chain=filtered(roll,560,.68);chain.src.start();
+     nextJet=ac.currentTime+8;nextVoice=ac.currentTime+2;nextBird=ac.currentTime+.45;
+     music=new window.Audio('music background.mp3');music.loop=true;
+     music.onerror=()=>{music=null;hud.textContent='Muzyka niedostępna · efekty włączone'};
+     // Spread voice decoding across tasks so input and drawing can continue.
+     function decodeNext(i){
+       if(typeof voiceClips==='undefined'||i>=voiceClips.length||disabled)return;
+       try{
+         const bytes=Uint8Array.from(atob(voiceClips[i]),c=>c.charCodeAt(0));
+         ac.decodeAudioData(bytes.buffer).then(b=>clips[i]=b).catch(()=>{})
+       }finally{setTimeout(()=>decodeNext(i+1),16)}
+     }
+     setTimeout(()=>decodeNext(0),16);
+     timer();timerId=setInterval(safe(timer),35)
+   }
+   if(ac.state==='suspended'&&!document.hidden)ac.resume().catch(()=>{});
+   show()
+ }
+ function show(){
+   syncMusic();
+   hud.textContent=preferences.muted?'V · Włącz dźwięk':'V · Dźwięk '+preferences.master+'%　N · Muzyka '+preferences.music+'%'
+ }
+ function apply(){
+   if(master){
+     fade(master,preferences.muted?0:preferences.master/100);
+     fade(fx,preferences.effects/100);fade(voices,preferences.voices/100);fade(ambient,preferences.ambient/100)
+   }
+   show()
+ }
+ function controls(code){
+   if(code==='KeyV')preferences.muted=!preferences.muted;
+   else if(code==='KeyN')preferences.music=[16,32,56,100].find(n=>n>preferences.music)??0;
+   else return;
+   saveOptions()
+ }
+ function syncMusic(){
+   if(!music)return;
+   music.volume=preferences.master*preferences.music/10000*(speaker&&preferences.voices>0 ? .42 : 1);
+   music.muted=preferences.muted;
+   if(document.hidden||!preferences.music)music.pause();
+   else if(music.paused)music.play().catch(()=>{});
+ }
+ function preview(k){
+   if(!ac||preferences.muted)return;
+   const now=ac.currentTime;
+   if(k==='voices'&&preferences.voices)speak({x,z,id:1},23,true);
+   if(k==='effects'){hiss(fx,now,1350,.13,.2);tone(fx,now,145,54,.15,.25)}
+   if(k==='ambient')tone(ambient,now,2100,2990,.22,.043,'sine',.032)
+ }
+ function jet(t){
+   let stereo=pan(ambient,-.96),engine=gain(stereo,0),{src,filter}=filtered(engine,340,.63);
+   stereo.pan.setValueAtTime(-.96,t);stereo.pan.linearRampToValueAtTime(.98,t+16);
+   for(let [d,v] of [[0,0],[4,.042],[7,.215],[8,.29],[10,.117],[16,0]])engine.gain.linearRampToValueAtTime(v,t+d);
+   filter.frequency.setValueAtTime(210,t);filter.frequency.linearRampToValueAtTime(790,t+7.7);filter.frequency.linearRampToValueAtTime(190,t+16);
+   src.start(t);src.stop(t+16);
+   for(let f of [95,99,191,385,764]){
+     let o=ac.createOscillator();o.connect(gain(engine,f<200?.126:.043));
+     o.frequency.setValueAtTime(f*1.23,t);o.frequency.linearRampToValueAtTime(f*1.14,t+6);
+     o.frequency.exponentialRampToValueAtTime(f*.86,t+9);o.frequency.linearRampToValueAtTime(f*.79,t+16);
+     o.start(t);o.stop(t+16)
+   }
+ }
+ function timer(){
+   if(document.hidden||ac.state!=='running')return;
+   const now=ac.currentTime;
+   if(now>=nextBird){
+     const p=pan(ambient,Math.random()*1.8-.9),f=1900+Math.random()*1450;
+     for(let i=0;i<3+Math.random()*2;i++){
+       let t=now+i*.182;let start=f*(1+.07*i);
+       tone(p,t,start,start*1.38,.128,.035,'sine',.027);tone(p,t+.077,start*1.31,start*.95,.091,.022)
+     }
+     nextBird=now+2.7+Math.random()*5
+   }
+   if(now>=nextJet){jet(now);nextJet=now+65+Math.random()*70}
+ }
+ function distance(p){return Math.hypot((p.x-x)*scale,(p.z-z)*scale,y-1.6)}
+ function listen(){
+   if(!speaker)return;
+   let a=bike.mounted?bike.dir+bike.look:yaw,dx=(speaker.x-x)*scale,dz=(speaker.z-z)*scale;
+   voicePan.pan.setTargetAtTime((dx*Math.cos(a)+dz*Math.sin(a))/Math.max(1,distance(speaker)),ac.currentTime,.08);
+   fade(voice.volume,voice.loud?.96:.81*clamp(1-distance(speaker)/14,0,1)**1.4,.065)
+ }
+ function speak(p,i,loud=false){
+   if(!ac||!clips[i])return;
+   if(voice)voice.stop();
+   let source=ac.createBufferSource();voice=source;speaker=p;source.buffer=clips[i];
+   voicePan=pan(voices,0);source.volume=gain(voicePan,0);source.loud=loud;source.connect(source.volume);
+   source.playbackRate.value=loud?1.11:.97+(p.id%4)*.022;
+   syncMusic();listen();
+   source.onended=()=>{if(source===voice){speaker=voice=null;syncMusic()}};
+   source.start();nextVoice=ac.currentTime+source.buffer.duration+(answer ? .39 : 4.7)
+ }
+ function protest(p,i){answer=null;speak(p,12+i,true)}
+ function chat(){
+   if(shopFloor(x,z)>0||townTime<checkout.until)return;
+   if(voice||ac.currentTime<nextVoice)return;
+   nextVoice=ac.currentTime+.65;
+   if(answer){
+     const {p,id}=answer;answer=null;
+     if(distance(p)<13&&townTime-p.hit>5){speak(p,id);return}
+   }
+   let near=residents.filter(p=>['call','repair','beer','sit','talk'].includes(p.job)&&distance(p)<11.5&&townTime-p.hit>5);
+   if(!near.length)return;
+   near.sort((a,b)=>distance(a)-distance(b));
+   let p=near[lineIndex%Math.min(near.length,2)],i=lineIndex++;
+   if(p.job==='call')speak(p,6+(p.x===322?1:0)+2*(phoneTurn++%2));
+   else if(p.job==='repair')speak(p,10+i%2);
+   else{
+     let other=residents.find(q=>q!==p&&['talk','beer','sit'].includes(q.job)&&Math.hypot(p.x-q.x,p.z-q.z)*scale<2.1&&townTime-q.hit>5);
+     let id=dialogTurn++%2?3:0;
+     if(other)answer={p:other,id:id+1};
+     speak(p,other?id:id+2)
+   }
+ }
+ let nextWail=0;
+ function update(dt,metres){
+   if(!ac||ac.state!=='running')return;
+   const now=ac.currentTime,speed=bike.mounted?bike.speed:0;
+   if(patrol.alarm&&now>=nextWail){
+     const d=distance(patrol),a=bike.mounted?bike.dir+bike.look:yaw;
+     const dest=pan(fx,((patrol.x-x)*Math.cos(a)+(patrol.z-z)*Math.sin(a))*scale/Math.max(1,d));
+     const vol=.145/(1+d*.065),low=patrol.mode==='respond'?530:620;
+     tone(dest,now,low,1130,.39,vol,'triangle',.13);
+     tone(dest,now+.165,1130,low,.41,vol,'triangle',.115);
+     nextWail=now+.34
+   }
+   fade(roll,speed*.012);chain.filter.frequency.setTargetAtTime(305+78*speed,now,.08);
+   if(speed>.35&&now>nextChain){
+     let pedal=keys.has('KeyW');nextChain=now+(.21/(speed+.8))*(pedal?2:1);
+     hiss(fx,now,pedal?1380:3600,.029,pedal?.074:.105);tone(fx,now,1020,790,.026,.023)
+   }
+   if(speed>1.3&&keys.has('KeyS')){
+     if(!braking){hiss(fx,now,1780,.48,.145);tone(fx,now,1180,705,.32,.045)}
+     braking=true
+   }else braking=false;
+   if(wasUp&&bike.angle<.04&&bike.mounted){tone(fx,now,143,54,.22,.33);hiss(fx,now,740,.11,.21)}
+   wasUp=bike.angle>=.04;
+   if(!bike.mounted&&!fly&&metres>.0001){
+     foot-=metres;
+     if(foot<=0){
+       let running=metres/Math.max(.001,dt)>4;
+       foot=running?1.65:1.13;side*=-1;
+       let surface=g.getImageData(Math.floor((x+1200)*atlasScale),Math.floor((z+700)*atlasScale),1,1).data;
+       let grass=surface[3]<100,stone=surface[1]>100,stereo=pan(fx,side*.13);
+       tone(stereo,now,(grass?95:154)+Math.random()*18,51,.135,running?.29:.21);
+       hiss(stereo,now,grass?3400:stone?1700:960,grass?.23:.109,.17);
+       hiss(stereo,now+.059,grass?5200:2100,.12,grass?.108:.059)
+     }
+   }else foot=0;
+   listen();chat()
+ }
+ document.addEventListener('visibilitychange',()=>{
+   if(!ac||disabled)return;
+   syncMusic();if(document.hidden)ac.suspend();else ac.resume().catch(()=>{})
+ });
+ function combat(kind){
+   if(!ac)return;
+   const t=ac.currentTime;
+   if(kind==='heal'){tone(fx,t,460,620,.17,.12);tone(fx,t+.09,710,930,.24,.1);return}
+   if(kind==='swing'){hiss(fx,t,930,.19,.24);return}
+   tone(fx,t,kind==='block'?270:138,47,.23,.49);
+   hiss(fx,t,kind==='block'?1800:530,.18,.38)
+ }
+ let disabled=false,timerId;
+ function safe(fn){
+   return (...args)=>{
+     if(disabled)return;
+     try{return fn(...args)}
+     catch(error){
+       disabled=true;clearInterval(timerId);
+       music?.pause();ac?.close?.().catch(()=>{});
+       hud.textContent='Dźwięk niedostępny · gra działa bez dźwięku';
+       console.error('Audio',error)
+     }
+   }
+ }
+ show();
+ function vehicle(car,horn){
+   if(!ac||ac.state!=='running')return;
+   const d=distance(car),vol=clamp(1-d/(horn?40:23),0,1)**2;
+   if(vol<.01)return;
+   const a=bike.mounted?bike.dir+bike.look:yaw;
+   const dest=pan(fx,((car.x-x)*Math.cos(a)+(car.z-z)*Math.sin(a))*scale/Math.max(1,d));
+   const t=ac.currentTime;
+   if(horn){
+     for(const f of [394,493]){
+       tone(dest,t,f,f*.99,.69,.19*vol,'sawtooth',.025);
+       tone(dest,t+.35,f,f,.38,.115*vol,'square',.02)
+     }
+   }else{
+     const f=49+car.speed*4;
+     tone(dest,t,f,f+2,.65,.065*vol,'triangle',.11);
+     hiss(dest,t,340+car.speed*36,.33,.045*vol)
+   }
+ }
+ return {vehicle:safe(vehicle),apply:safe(apply),preview:safe(preview),pauseRide:safe(()=>{if(roll)fade(roll,0)}),begin:safe(begin),controls:safe(controls),update:safe(update),protest:safe(protest),combat:safe(combat),shopVoice:safe((p,i)=>{answer=null;speak(p,i)})}
+})();
