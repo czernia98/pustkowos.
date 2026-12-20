@@ -85,6 +85,7 @@ function createActorMesh(){
  return eye=>{
    count=0;
    buildBike(eye);
+   drawMushrooms(eye,segment);
    drawPeople(eye,segment);
    gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
    gl.bufferSubData(gl.ARRAY_BUFFER,0,parts.subarray(0,count*11));

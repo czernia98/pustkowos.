@@ -12,7 +12,7 @@ layout(location=3) in vec3 size;
 layout(location=4) in vec3 color;
 layout(location=5) in vec2 data;
 uniform vec3 eye,right,up,forward;
-uniform float aspect;
+uniform float aspect,aimZoom;
 uniform bool shadow,bicycle,playerMesh;
 out vec3 P,N,C,L;
 out vec3 local;
@@ -26,6 +26,8 @@ void main(){
  if(data.y==69.||data.y==70.)P.y+=(data.y==69.?-.28:.28)*P.z*(p.y+.5);
  if(data.y==74.||data.y==75.)P.y+=P.x*(data.y==74.?-.15:.15);
  if(data.y==76.&&length(p.xz)>.001)P.xz=.5*normalize(p.xz)*size.xz;
+ if(data.y==81.)P.z+=.58*P.y;
+ if(data.y==82.||data.y==84.)P.y+=.23*P.z;
  if(data.y==46.)P.z+=.49*p.y;
  if(data.y==52.)P.y-=.32*P.z;
  if(data.y==47.)P.z-=.16*p.y;
@@ -44,7 +46,7 @@ void main(){
  vec3 sun=normalize(vec3(-.5,1.,.4)),sx=normalize(cross(sun,vec3(0,1,0)));
  L=vec3(dot(P,sx),dot(P,cross(sx,sun)),-dot(P,sun))/215.;
  vec3 v=P-eye;float z=dot(v,forward);
- gl_Position=shadow?vec4(L,1.):vec4(1.48*dot(v,right)/aspect,1.48*dot(v,up),1.00016*z-.36,z);
+ gl_Position=shadow?vec4(L,1.):vec4(1.48*aimZoom*dot(v,right)/aspect,1.48*aimZoom*dot(v,up),1.00016*z-.36,z);
 }`;
 const fs=`#version 300 es
 precision highp float;
@@ -55,7 +57,7 @@ flat in float T;
 uniform vec3 eye,forward,right,up;
 uniform float aspect;
 uniform highp sampler2DShadow depth;
-uniform highp sampler2D streets,lettering,graffiti,policeSheet,civicSheet,nemoSheet,orlikAtlas,entranceAtlas,marketAtlas,chapelSheet;
+uniform highp sampler2D streets,lettering,graffiti,rescueSheet,policeSheet,civicSheet,nemoSheet,orlikAtlas,entranceAtlas,marketAtlas,chapelSheet;
 uniform float waterTime;
 layout(location=0) out vec4 frag;
 layout(location=1) out vec4 surface;
@@ -69,7 +71,9 @@ void main(){
  float wash=noise(uv*.82),grain=noise(uv*8.);
  vec3 base=mix(C,vec3(.91,.855,.69),.105);
  float sunDot=dot(n,s);
- if(T>=48. && T<52. && abs(local.z)>.499){base=texture(civicSheet,vec2(.5-local.x,(T-48.+.5-local.y)/4.)).rgb;}
+ if(T>=85. && T<=88. && abs(local.z)>.499)base=texture(rescueSheet,vec2(.5-local.x*((T==86.||T==87.)?.25:1.),(T-85.+.5-local.y)/4.)).rgb;
+ else if(T==84. && local.y>.499)base=texture(rescueSheet,vec2(.5-local.x,(.5-local.z)/4.)).rgb;
+ else if(T>=48. && T<52. && abs(local.z)>.499){base=texture(civicSheet,vec2(.5-local.x,(T-48.+.5-local.y)/4.)).rgb;}
  else if(T>=40. && T<44. && abs(local.z)>.499){
    base=texture(policeSheet,vec2(.5-local.x,(T-40.+.5-local.y)/4.)).rgb;
  }else if(T==44. && local.y>.499){
@@ -242,18 +246,32 @@ const ink=`#version 300 es
 precision highp float;
 in vec2 uv;
 uniform highp sampler2D paint,normals,zmap;
+uniform vec4 spores[4];
+uniform float visionAge;
 out vec4 frag;
 float distanceAt(vec2 t){return .18/(1.00008-texture(zmap,t).r);}
 void main(){
  vec2 pixel=1./vec2(textureSize(paint,0));
- vec4 c=texture(paint,uv);
- vec3 n=texture(normals,uv).rgb;
- float z=distanceAt(uv),edge=0.;
+ float t=visionAge;
+ float strength=smoothstep(0.,2.8,t)*(1.-smoothstep(26.,30.,t));
+ float aspect=pixel.y/pixel.x;
+ vec2 centered=(uv-.5)*vec2(aspect,1.);
+ float radius=length(centered);
+ vec2 sampleUV=uv;
+ if(strength>0.){
+   float angle=strength*(.115*sin(t*.71)+.065*sin(t*.37+radius*5.)+.035*sin(8.*radius-1.6*t));
+   vec2 spin=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*centered;
+   spin/=1.+strength*(.07+.035*sin(t*2.-radius*9.))+abs(sin(angle))*max(aspect,1./aspect);
+   sampleUV=.5+spin/vec2(aspect,1.);
+ }
+ vec4 c=texture(paint,sampleUV);
+ vec3 n=texture(normals,sampleUV).rgb;
+ float z=distanceAt(sampleUV),edge=0.;
  vec3 sky=mix(vec3(.92,.916,.785),vec3(.49,.74,.895),smoothstep(.24,1.05,uv.y));
  vec3 color=mix(sky,c.rgb,c.a);
  for(int i=0;i<4;i++){
    vec2 off=i<2?vec2(i==0?1.:-1.,0.):vec2(0.,i==2?1.:-1.);
-   vec2 t=uv+off*pixel;
+   vec2 t=sampleUV+off*pixel;
    float other=distanceAt(t);
    float seam=length(c.rgb-texture(paint,t).rgb);
    float crease=length(n-texture(normals,t).rgb);
@@ -261,8 +279,24 @@ void main(){
    float line=max(.82*smoothstep(.26,.66,crease),.72*smoothstep(.17,.55,seam));
    edge=max(edge,max(border,line*(other>=z?.92:.28)));
  }
- edge*=smoothstep(.76,.97,texture(normals,uv).a)*c.a*(1.-.76*smoothstep(26.,135.,z));
+ edge*=smoothstep(.76,.97,texture(normals,sampleUV).a)*c.a*(1.-.76*smoothstep(26.,135.,z));
  color=mix(color,vec3(.078,.12,.128),edge*.91);
+ for(int i=0;i<4;i++){
+   vec4 m=spores[i];
+   if(m.w<=0.||z<m.z-.32)continue;
+   float d=length((sampleUV-m.xy)*vec2(aspect,1.))/m.w;
+   color+=vec3(1.,.51,.13)*(.52*exp(-2.2*d*d)+.13*exp(-.51*d*d))*(1.-smoothstep(17.,28.,m.z));
+ }
+ if(strength>0.){
+   vec3 axis=normalize(vec3(1.));
+   float hue=1.42*sin(.62*t+radius*3.)+.7*sin(1.1*t-3.*sampleUV.y);
+   vec3 shifted=color*cos(hue)+cross(axis,color)*sin(hue)+axis*dot(axis,color)*(1.-cos(hue));
+   vec3 aura=.5+.5*cos(vec3(0.,2.1,4.2)+radius*12.-1.8*t+sampleUV.x*3.);
+   vec2 split=.009*centered*strength;
+   shifted.r+=.36*(texture(paint,sampleUV+split).r-c.r);
+   shifted.b+=.36*(texture(paint,sampleUV-split).b-c.b);
+   color=mix(color,shifted*1.14+.15*aura,.78*strength);
+ }
  float paper=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
  frag=vec4(color+.016*(paper-.5),1.);
 }`;
@@ -326,7 +360,7 @@ function init(){
    return layer
  });
  gl.useProgram(main);
- for(let [unit,name,source] of [[4,'streets',ground],[5,'lettering',signs],[6,'graffiti',backPrint()],[7,'policeSheet',patrolDecals()],[8,'civicSheet',civicSigns()],[9,'nemoSheet',nemoLabels()],[10,'orlikAtlas',courtAtlas()],[11,'entranceAtlas',entranceSigns()],[12,'marketAtlas',marketArtwork()],[13,'chapelSheet',chapelPoster()]]){
+ for(let [unit,name,source] of [[4,'streets',ground],[5,'lettering',signs],[6,'graffiti',backPrint()],[7,'policeSheet',patrolDecals()],[8,'civicSheet',civicSigns()],[9,'nemoSheet',nemoLabels()],[10,'orlikAtlas',courtAtlas()],[11,'entranceAtlas',entranceSigns()],[12,'marketAtlas',marketArtwork()],[13,'chapelSheet',chapelPoster()],[14,'rescueSheet',rescueAtlas()]]){
    gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(D,gl.createTexture());
    gl.texImage2D(D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
    gl.texParameteri(D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
@@ -354,6 +388,7 @@ function init(){
  gl.useProgram(main);gl.enable(gl.DEPTH_TEST);
  let c=Math.cos(y),s=Math.sin(y),a=Math.cos(p),b=Math.sin(p);
  for(let [key,val] of Object.entries({eye,right:[c,0,s],forward:[s*a,b,-c*a],up:[-s*b,a,c*b]}))gl.uniform3fv(gl.getUniformLocation(main,key),val);
+ gl.uniform1f(gl.getUniformLocation(main,'aimZoom'),throwing.zoom);
  gl.viewport(0,0,canvas.width,canvas.height);gl.uniform1f(gl.getUniformLocation(main,'aspect'),canvas.width/canvas.height);
  buildTraffic(eye);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);meshes.forEach(draw=>draw());
  gl.uniform1i(gl.getUniformLocation(main,'bicycle'),1);
@@ -366,6 +401,10 @@ function init(){
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
  waterDraw();gl.depthMask(false);netDraw();gl.depthMask(true);gl.disable(gl.BLEND);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.DEPTH_TEST);
- gl.useProgram(outline);gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3)
+ gl.useProgram(outline);
+ projectMushrooms(eye,y,p);
+ gl.uniform4fv(gl.getUniformLocation(outline,'spores[0]'),sporeLight);
+ gl.uniform1f(gl.getUniformLocation(outline,'visionAge'),townTime-visionStart);
+ gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3)
  }
 }

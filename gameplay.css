@@ -5,6 +5,9 @@ footer{font-size:13px;padding:8px 13px;bottom:12px;max-width:90vw}
 .meter{height:9px;border-radius:4px;overflow:hidden;background:#ffffff30;margin:5px 0;width:165px}
 .meter i{display:block;height:100%;background:#ff6559;transition:width .18s}
 #stamFill{background:#8fd44b}
+#reticle{position:fixed;pointer-events:none;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);width:15px;height:15px;border:2px solid white;box-shadow:0 0 0 1px #17221988,inset 0 0 0 1px #17221999;border-radius:50%}
+#reticle::after{content:"";position:absolute;inset:6px;border-radius:50%;background:#fff;box-shadow:0 0 2px #111}
+.slot.equipped{outline:2px solid #d5ef91;background:#42634e}
 #quick,#slots{display:grid;gap:6px;grid-template-columns:repeat(3,56px)}
 .slot{box-sizing:border-box;position:relative;background:#28403d;border:1px solid #536864;border-radius:7px;display:grid;place-items:center;min-height:55px;color:#fff;font:12px Segoe UI}
 .slot svg{width:42px;height:40px}.slot span{position:absolute;top:2px;left:5px;font:bold 11px Segoe UI;color:#d5ef91}
@@ -43,3 +46,7 @@ footer{font-size:13px;padding:8px 13px;bottom:12px;max-width:90vw}
 #optionsPanel #optionsResume{background:#d5ef91;color:#152d28}
 #optionsButton:hover,#optionsPanel button:hover{filter:brightness(1.16)}
 @media(max-width:540px){#optionsButton{top:12px;right:8px;padding:8px;font-size:12px}aside{top:12px;left:8px;padding:8px;font-size:12px}#optionsPanel{padding:16px}}
+
+#forageDot,#forageHint{position:fixed;left:50%;pointer-events:none;z-index:5;transform:translate(-50%,-50%)}
+#forageDot{top:50%;width:7px;height:7px;border-radius:50%;background:#fffadd;box-shadow:0 0 0 2px #1c2a23aa}
+#forageHint{top:59%;padding:8px 14px;background:#172920ed;border:1px solid #fbcd7e;border-radius:10px;font-weight:bold;color:#fff4cd}

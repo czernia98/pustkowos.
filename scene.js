@@ -224,6 +224,7 @@ for(let i=0;i<2100;i++){
  if(x>223&&x<284&&z>381&&z<467)continue;
  if(x>230&&z>150&&x<690&&z<460&&rand()<.78)continue;
  let h=8+rand()*13,c=pick(['445d32','597238','304d32','72823d']),pine=rand()<.68;
+ forestTrees.push([x,z]);
  let trunk=h*(pine?.75:.51)+.95;
  box(x,trunk/2,z,.39,trunk,.38,'795d43',0,9);
  for(let k=0;k<5;k++){

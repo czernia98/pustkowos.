@@ -113,6 +113,10 @@ function localCar(c,X,Z){
  return [dx*Math.sin(c.dir)-dz*Math.cos(c.dir),dx*Math.cos(c.dir)+dz*Math.sin(c.dir)]
 }
 function trafficSolid(X,Z){
+ if(ambulance.mode!=='idle'){
+   const [f,r]=localCar(ambulance,X,Z);
+   if(Math.abs(f)<3.15&&Math.abs(r)<1.17)return true
+ }
  return traffic.some(c=>{
    if(c.mode==='away'||Math.abs(c.x-X)>7||Math.abs(c.z-Z)>7)return false;
    const [f,r]=localCar(c,X,Z);return Math.abs(f)<2.32&&Math.abs(r)<1.12
@@ -139,7 +143,7 @@ function walkDriver(p,[u,v],dt){
 }
 function driverTick(c,dt){
  const p=c.driver;
- if(p.fighting||p.returning||townTime-p.hit<4.6)return;
+ if(p.down||p.fighting||p.returning||townTime-p.hit<4.6)return;
  p.drivingWalk=false;
  if(c.timer>0){c.timer-=dt;return}
  const door=carPoint(c,.38,-1.43);
@@ -164,7 +168,7 @@ function driverTick(c,dt){
          // A local pedestrian may collect this car. The previous driver
          // takes their walking circuit, so the population stays constant.
          const q=c.local;
-         if(Math.random()<.65&&!q.fighting&&!q.returning&&townTime-q.hit>5){
+         if(Math.random()<.65&&!q.down&&!q.fighting&&!q.returning&&townTime-q.hit>5){
            p.route=path.slice(1);p.next=0;p.wait=1;p.driver=false;p.job='walk';
            q.route=null;q.driver=true;q.job='driver';q.wait=0;
            c.local=p;c.driver=q
@@ -204,6 +208,14 @@ function moveCar(c,dt){
  const near=inWay&&front<5.4;
  const parking=rev||c.mode==='arrive'&&remaining<14||c.mode==='exit'&&c.travel<10;
  let target=Math.min(parking?1.8:c.cruise,junctionLimit(c));
+ if(ambulance.mode!=='idle'){
+   const [ahead,side]=localCar(c,ambulance.x,ambulance.z);
+   const [along]=localCar(ambulance,c.x,c.z);
+   const clearance=along<0?11:6;
+   if(ahead>0&&ahead<24&&Math.abs(side)<2.65){
+     target=Math.min(target,Math.sqrt(Math.max(0,9*(ahead-clearance))))
+   }
+ }
  if(inWay)target=Math.min(target,Math.sqrt(Math.max(0,8*(front-3.65))));
  if(near&&front<3.75)target=0;
  // Following distance, plus a short look ahead at turning traffic.
@@ -261,6 +273,7 @@ function updateTraffic(dt){
 // Dynamic instances reuse the street renderer and its cel shading.
 function buildTraffic(eye){
  batches[3].length=batches[4].length=0;
+ drawAmbulance();
  for(const c of traffic){
    if(c.mode==='away'||eye[1]<40&&Math.hypot((c.x-470)*scale-eye[0],(c.z-310)*scale-eye[2])>155)continue;
    if(c.police){drawPatrol(c);continue}

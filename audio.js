@@ -1,8 +1,10 @@
 // Native audio keeps local MP3 playback working on file:// URLs.
 const sound=(()=>{
+ const burp=new window.Audio("burp.mp3");
+ burp.preload="auto";
  let ac,master,music,fx,noise,roll,chain,voice,voicePan,speaker,ambient,voices;
  let nextBird=0,nextJet=0,nextVoice=0,nextChain=0,foot=0,side=1,braking=false,wasUp=false;
- let phoneTurn=0,dialogTurn=0,lineIndex=0,answer=null;
+ let dialogTurn=0,answer=null;
  const clips=[],hud=document.getElementById('audioHud');
  function gain(dest,value){
    let g=ac.createGain();g.gain.value=value;g.connect(dest);return g
@@ -56,6 +58,8 @@ const sound=(()=>{
    show()
  }
  function show(){
+   burp.volume=preferences.master*preferences.effects/10000;
+   burp.muted=preferences.muted;
    syncMusic();
    hud.textContent=preferences.muted?'V · Włącz dźwięk':'V · Dźwięk '+preferences.master+'%　N · Muzyka '+preferences.music+'%'
  }
@@ -130,31 +134,33 @@ const sound=(()=>{
    source.start();nextVoice=ac.currentTime+source.buffer.duration+(answer ? .39 : 4.7)
  }
  function protest(p,i){answer=null;speak(p,12+i,true)}
+ function converse(p,q){
+   if(!ac||voice||distance(p)>11.5||shopFloor(x,z)||townTime<checkout.until)return;
+   const id=dialogTurn++%2?3:0;
+   if(!clips[id]||!clips[id+1])return;
+   answer={p:q,id:id+1};
+   speak(p,id)
+ }
  function chat(){
    if(shopFloor(x,z)>0||townTime<checkout.until)return;
-   if(voice||ac.currentTime<nextVoice)return;
-   nextVoice=ac.currentTime+.65;
-   if(answer){
-     const {p,id}=answer;answer=null;
-     if(distance(p)<13&&townTime-p.hit>5){speak(p,id);return}
-   }
-   let near=residents.filter(p=>['call','repair','beer','sit','talk'].includes(p.job)&&distance(p)<11.5&&townTime-p.hit>5);
-   if(!near.length)return;
-   near.sort((a,b)=>distance(a)-distance(b));
-   let p=near[lineIndex%Math.min(near.length,2)],i=lineIndex++;
-   if(p.job==='call')speak(p,6+(p.x===322?1:0)+2*(phoneTurn++%2));
-   else if(p.job==='repair')speak(p,10+i%2);
-   else{
-     let other=residents.find(q=>q!==p&&['talk','beer','sit'].includes(q.job)&&Math.hypot(p.x-q.x,p.z-q.z)*scale<2.1&&townTime-q.hit>5);
-     let id=dialogTurn++%2?3:0;
-     if(other)answer={p:other,id:id+1};
-     speak(p,other?id:id+2)
-   }
+   if(!answer||voice||ac.currentTime<nextVoice)return;
+   const {p,id}=answer;answer=null;
+   if(p.partner&&distance(p)<13&&townTime-p.hit>5)speak(p,id)
  }
- let nextWail=0;
+ let nextWail=0,nextAmbulance=0;
  function update(dt,metres){
    if(!ac||ac.state!=='running')return;
    const now=ac.currentTime,speed=bike.mounted?bike.speed:0;
+   if(ambulance.alarm&&now>=nextAmbulance){
+     const d=distance(ambulance),a=bike.mounted?bike.dir+bike.look:yaw;
+     const dest=pan(fx,((ambulance.x-x)*Math.cos(a)+(ambulance.z-z)*Math.sin(a))*scale/Math.max(1,d));
+     const vol=.17/(1+d*.055),f=ambulance.mode==='arrive'?640:560;
+     for(const [delay,hz] of [[0,f],[.33,f*1.335]]){
+       tone(dest,now+delay,hz,hz*.995,.39,vol,'triangle',.022);
+       tone(dest,now+delay,2*hz,1.99*hz,.36,vol*.19,'sine',.02)
+     }
+     nextAmbulance=now+.66
+   }
    if(patrol.alarm&&now>=nextWail){
      const d=distance(patrol),a=bike.mounted?bike.dir+bike.look:yaw;
      const dest=pan(fx,((patrol.x-x)*Math.cos(a)+(patrol.z-z)*Math.sin(a))*scale/Math.max(1,d));
@@ -189,6 +195,7 @@ const sound=(()=>{
    listen();chat()
  }
  document.addEventListener('visibilitychange',()=>{
+   if(document.hidden)burp.pause();
    if(!ac||disabled)return;
    syncMusic();if(document.hidden)ac.suspend();else ac.resume().catch(()=>{})
  });
@@ -199,6 +206,38 @@ const sound=(()=>{
    if(kind==='swing'){hiss(fx,t,930,.19,.24);return}
    if(kind==='jump'){tone(fx,t,310,560,.2,.13);hiss(fx,t,1500,.15,.15);return}
    if(kind==='land'){tone(fx,t,130,48,.17,.32);hiss(fx,t,850,.1,.19);return}
+   if(kind==='crunch'){
+     hiss(fx,t,1750,.094,.36,1.2);
+     for(let i=0;i<8;i++){
+       const at=t+.014*i+Math.random()*.013;
+       hiss(fx,at,1800+Math.random()*3900,.018+Math.random()*.042,.21/(1+i*.16),1.6)
+     }
+     tone(fx,t+.014,295,91,.098,.12,'triangle');
+     hiss(fx,t+.14,650,.11,.14,1.7);return
+   }
+   if(kind==='gulp'){
+     hiss(fx,t,795,.24,.31,1.8);
+     tone(fx,t,308,113,.145,.22,'sine',.032);
+     tone(fx,t+.087,139,337,.158,.17,'sine',.023);
+     for(let i=0;i<4;i++)tone(fx,t+.045*i,430+Math.random()*180,890,.066,.059);
+     return
+   }
+   if(kind==='burp'){
+     if(!document.hidden&&!burp.muted&&burp.volume>0){
+       burp.currentTime=0;
+       burp.play().catch(err=>console.warn('burp.mp3',err))
+     }
+     return
+   }
+   if(kind==='glass'){
+     hiss(fx,t,4900,.21,.65);tone(fx,t,980,460,.1,.22,'triangle');
+     for(let i=0;i<24;i++){
+       const delay=Math.random()**2*.47,f=1300+Math.random()*6500;
+       tone(fx,t+delay,f,f*.985,.09+Math.random()*.32,.079/(1+delay*9));
+       if(i%4===0)hiss(fx,t+delay,3100+Math.random()*2600,.091,.18)
+     }
+     return
+   }
    if(kind==='drink'){hiss(fx,t,2300,.07,.22);tone(fx,t,880,620,.14,.13);hiss(fx,t+.2,1100,.3,.08);return}
    tone(fx,t,kind==='block'?270:138,47,.23,.49);
    hiss(fx,t,kind==='block'?1800:530,.18,.38)
@@ -210,7 +249,7 @@ const sound=(()=>{
      try{return fn(...args)}
      catch(error){
        disabled=true;clearInterval(timerId);
-       music?.pause();ac?.close?.().catch(()=>{});
+       burp.pause();music?.pause();ac?.close?.().catch(()=>{});
        hud.textContent='Dźwięk niedostępny · gra działa bez dźwięku';
        console.error('Audio',error)
      }
@@ -235,5 +274,5 @@ const sound=(()=>{
      hiss(dest,t,340+car.speed*36,.33,.045*vol)
    }
  }
- return {vehicle:safe(vehicle),apply:safe(apply),preview:safe(preview),pauseRide:safe(()=>{if(roll)fade(roll,0)}),begin:safe(begin),controls:safe(controls),update:safe(update),protest:safe(protest),combat:safe(combat),shopVoice:safe((p,i)=>{answer=null;speak(p,i)})}
+ return {converse:safe(converse),vehicle:safe(vehicle),apply:safe(apply),preview:safe(preview),pauseRide:safe(()=>{if(roll)fade(roll,0)}),begin:safe(begin),controls:safe(controls),update:safe(update),protest:safe(protest),combat:safe(combat),shopVoice:safe((p,i)=>{answer=null;speak(p,i)})}
 })();

@@ -163,10 +163,12 @@ function makeDistrict(){
    if(solid.some(test=>test(x,z,4,1)))continue;
    const ix=Math.floor((x+1200)*atlasScale),iz=Math.floor((z+700)*atlasScale);
    if(pixels[(iz*4096+ix)*4+3])continue;
+   forestTrees.push([x,z]);
    box(x,h*.32,z,.33,h*.68,.33,'674a39',0,9);
    const w=Math.min(8,h*.54);
    box(x,h*.7,z,w,h*.62,w,pick(['436139','526d38','304d39','658342']),0,5,1)
  }
+ scatterMushrooms(pixels);
 }
 // B305. The street frontage follows vertices 14–16 of the cadastral outline.
 function market305(p){

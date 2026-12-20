@@ -1,4 +1,4 @@
-﻿// Coordinates in metres relative to the main door: u right, d into the shop.
+// Coordinates in metres relative to the main door: u right, d into the shop.
 const storeBlock=buildings.find(b=>b[8]==='zabka');
 const shopAngle=storeBlock[4]*rad-Math.PI,sc=Math.cos(shopAngle),ss=Math.sin(shopAngle);
 function shopWorld(u,d){
@@ -100,14 +100,14 @@ function shopSay(person,index,line){
 }
 function atTill(){
  let [u,d]=shopLocal(x,z);
- return !fly&&!bike.mounted&&u>.15&&u<2.1&&d>1.92&&d<4.64
+ return !cashier.down&&!fly&&!bike.mounted&&u>.15&&u<2.1&&d>1.92&&d<4.64
 }
 function purchase(code){
  if(!atTill())return;
  const item={Digit1:['beer',5,'Pięć złotych za piwo. Dziękuję!'],Digit2:['wafer',2,'Prince Polo za dwa złote. Proszę bardzo!'],KeyX:['energy',3,'Energetyk za trzy złote. Proszę bardzo!']}[code];
  if(!item)return;
  if(checkout.money<item[1]){checkout.prompt='Brak środków';checkout.until=townTime+2;return}
- const free=bag.indexOf(null);
+ const free=bag.findIndex((id,i)=>!id&&(!meal?.beer||i!==meal.slot));
  if(free<0){checkout.prompt='Brak miejsca w plecaku';checkout.until=townTime+2;return}
  checkout.money-=item[1];bag[free]=item[0];refreshBag();
  shopSay(cashier,item[0]==='beer'?25:item[0]==='wafer'?27:21,item[2])
@@ -148,7 +148,7 @@ function customerStop(p){
  if(p.next===8){p.wait=11;p.next=0}
 }
 function serveCustomer(p){
- if(p.service==null||p.wait<=0)return;
+ if(cashier.down||p.service==null||p.wait<=0)return;
  const elapsed=townTime-p.service;
  if(elapsed<[0,3.7,7.3][p.reply]||p.reply>=3)return;
  const n=p.reply++;

@@ -40,6 +40,7 @@ function deployPatrol(){
  const c=patrol;
  c.speed=0;c.door=1;c.mode='pursue';c.until=townTime+32;c.lost=0;
  for(const p of c.crew){
+   if(p.down)continue;
    const [u,v]=carPoint(c,.45,p.side*1.48);
    Object.assign(p,{inCar:false,x:u,z:v,doorPoint:[u,v],dir:c.dir,hp:100,navAt:0,way:null,returning:false});
  }
@@ -93,13 +94,13 @@ function patrolTick(c,dt){
  }
  if(c.mode==='pursue'){
    c.lost=c.crew.some(p=>visibleFrom(p,{x,z},36))?0:c.lost+dt;
-   if(!health||fly||c.lost>5||townTime>c.until||c.crew.every(p=>townTime-p.hit<4.6)){
+   if(!health||fly||c.lost>5||townTime>c.until||c.crew.every(p=>p.down||townTime-p.hit<4.6)){
      c.mode='regroup';c.alarm=false;c.regroupAt=townTime;
-     for(const p of c.crew){stopFight(p);p.way=null}
+     for(const p of c.crew){if(p.down)continue;stopFight(p);p.way=null}
    }
  }
  for(const p of c.crew){
-   if(p.inCar||townTime-p.hit<4.6||townTime<p.stunned)continue;
+   if(p.down||p.inCar||townTime-p.hit<4.6||townTime<p.stunned)continue;
    if(c.mode==='regroup'){
      if(p.fighting)continue;
      if(policeStep(p,p.doorPoint,dt)||townTime-c.regroupAt>25){
@@ -119,7 +120,7 @@ function patrolTick(c,dt){
      }
    }
  }
- if(c.crew.every(p=>p.inCar)){
+ if(c.crew.every(p=>p.inCar||p.down)){
    c.mode='patrol';c.cruise=5.8;c.timer=1;c.blocked=0
  }
 }
