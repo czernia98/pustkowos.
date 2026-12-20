@@ -118,15 +118,21 @@ function makeHero(){
      }
    }
    let stride=Math.sin(hero.phase)*hero.walk;
+   let u=ride?clamp(bike.rev/.7,0,1):0;
    const crouch=meal?.gather?Math.sin(Math.PI*clamp((townTime-meal.start)/meal.duration,0,1))**2:0;
-   waist=ride?.666:.935+.036*Math.abs(stride)-.44*crouch;
-   let base=ride?.27:0,lean=ride?.162:.018+hero.walk*.052+.36*crouch;
+   waist=ride?.666+.07*u:.935+.036*Math.abs(stride)-.44*crouch;
+   let base=ride?.27:0,lean=ride?.162-.10*u:.018+hero.walk*.052+.36*crouch;
    for(let j of [-1,1]){
      let swing=j*stride,lift=ride?0:Math.max(0,j*Math.cos(hero.phase))*hero.walk;
      let af=ride?.354+j*.148*Math.cos(bike.crank):.334*swing;
      let ah=ride?.145-j*.148*Math.sin(bike.crank):.094+.165*lift;
      let ar=j*(ride?.143:.124);
-     let dx=af-base,dy=ah-waist,l=Math.hypot(dx,dy),bend=ride?Math.sqrt(Math.max(0,.438**2-l*l/4))/l:0;
+     if(u){
+       af+=u*(.42-af)+.055*u*Math.sin(townTime*5.5+j*1.7);
+       ah+=u*(-.17-ah);
+       ar+=u*(j*.26-ar)
+     }
+     let dx=af-base,dy=ah-waist,l=Math.hypot(dx,dy),bend=ride?Math.sqrt(Math.max(0,(.438+.05*u)**2-l*l/4))/l:0;
      let kf=ride?base+dx/2-dy*bend:.185*swing+.104*lift+.04+.29*crouch;
      let kh=ride?waist+dy/2+dx*bend:.513+.076*lift-.17*crouch;
      let kr=j*(ride?.161:.13);

@@ -71,7 +71,7 @@ function tick(now){
  ui('stamFill').style.width=stamina+'%';
  let key=k=>+keys.has('Key'+k),a=key('W')-key('S'),b=key('D')-key('A'),v=(!health||meal?.gather?0:focused()&&fight.block?.44:1)*(keys.has('ShiftLeft')||keys.has('ShiftRight')?6:2.7)*(fly?Math.max(4,y*.18):1)*dt/Math.max(1,Math.hypot(a,b)),s=Math.sin(yaw),c=Math.cos(yaw);
  if(bike.mounted){
-   helpBar.textContent='W pedałuj · S hamuj · A/D skręcaj · Shift sprint · Ctrl na jednym kole · Spacja skok · C kamera · E zsiądź';
+   helpBar.textContent='W pedałuj · S hamuj (cofanie gdy stoisz) · A/D skręcaj · Shift sprint · Ctrl na jednym kole · Spacja skok · C kamera · E zsiądź';
    ride(dt,a,b);sound.update(dt,0);requestAnimationFrame(tick);return
  }
  helpBar.textContent=holdingBottle()?'Butelka po piwie · Przytrzymaj PPM, aby celować · LPM rzut · '+(throwing.slot<3?(throwing.slot+1):'I – plecak')+' schowaj':nearWalker()?'T · Zagadnij przechodnia':walkHelp;
