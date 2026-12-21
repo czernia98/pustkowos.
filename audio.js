@@ -6,7 +6,7 @@ const sound=(()=>{
  droneAudio.preload="auto";droneAudio.loop=true;
  droneAudio.onerror=()=>{droneAudio=null};
  let ac,master,music,fx,noise,roll,chain,voice,voicePan,speaker,ambient,voices;
- let nextBird=0,nextJet=0,nextVoice=0,nextChain=0,foot=0,side=1,braking=false,wasUp=false;
+ let nextCricket=0,nextBird=0,nextJet=0,nextVoice=0,nextChain=0,foot=0,side=1,braking=false,wasUp=false;
  let dialogTurn=0,answer=null,droneTarget=0,droneLevel=0;
  const clips=[],hud=document.getElementById('audioHud');
  function gain(dest,value){
@@ -118,7 +118,18 @@ const sound=(()=>{
     if(droneTarget>0&&droneAudio.paused)droneAudio.play().catch(()=>{});
     else if(droneTarget===0&&droneLevel<.02){droneAudio.pause();droneLevel=0}
    }
-   if(now>=nextBird){
+   if(daylight.night>.05&&now>=nextCricket){
+     const insect=pan(ambient,Math.random()*1.8-.9),f=3600+Math.random()*780;
+     const gain=.016*daylight.night*(shopFloor(x,z)>0?.12:1);
+     const count=3+Math.floor(Math.random()*3);
+     for(let i=0;i<count;i++){
+       const t=now+i*.104;
+       tone(insect,t,f,f*1.03,.047,gain,'sine',.009);
+       tone(insect,t+.046,f*1.02,f,.036,gain*.64,'sine',.007)
+     }
+     nextCricket=now+.78+Math.random()*1.65
+   }
+   if(now>=nextBird&&daylight.night<.55){
      const p=pan(ambient,Math.random()*1.8-.9),f=1900+Math.random()*1450;
      for(let i=0;i<3+Math.random()*2;i++){
        let t=now+i*.182;let start=f*(1+.07*i);
@@ -159,10 +170,27 @@ const sound=(()=>{
    const {p,id}=answer;answer=null;
    if(p.partner&&distance(p)<13&&townTime-p.hit>5)speak(p,id)
  }
- let nextWail=0,nextAmbulance=0;
+ let fireWail=0,fireNoise=0,nextWail=0,nextAmbulance=0;
  function update(dt,metres){
    if(!ac||ac.state!=='running')return;
    const now=ac.currentTime,speed=bike.mounted?Math.max(bike.speed,bike.rev):0;
+   const engine=districtLife.engine,event=districtLife.event;
+   if(engine.alarm&&now>=fireWail){
+     const d=distance(engine),a=bike.mounted?bike.dir+bike.look:yaw;
+     const dest=pan(fx,((engine.x-x)*Math.cos(a)+(engine.z-z)*Math.sin(a))*scale/Math.max(1,d));
+     for(const [delay,hz] of [[0,440],[.41,587]]){
+       tone(dest,now+delay,hz,hz,.48,.23/(1+d*.065),'sawtooth',.025);
+       tone(dest,now+delay,hz*1.01,hz,.43,.09/(1+d*.065),'triangle',.015)
+     }
+     fireWail=now+.82
+   }
+   if(event?.power&&now>=fireNoise){
+     const volume=clamp(1-distance(event)/46,0,1)*.19;
+     hiss(fx,now,340,.45,volume*event.power);
+     hiss(fx,now,900+Math.random()*1800,.065,volume*event.power*.44);
+     if(engine.mode==='deploy')hiss(fx,now,3200,.49,volume*.52);
+     fireNoise=now+.08+Math.random()*.09
+   }
    if(ambulance.alarm&&now>=nextAmbulance){
      const d=distance(ambulance),a=bike.mounted?bike.dir+bike.look:yaw;
      const dest=pan(fx,((ambulance.x-x)*Math.cos(a)+(ambulance.z-z)*Math.sin(a))*scale/Math.max(1,d));

@@ -54,7 +54,7 @@ function emergencyNetwork(){
  }
  return nodes.filter(q=>q.exit)
 }
-function dispatchAmbulance(c,p){
+function dispatchEmergency(c,p){
  rescueRoads??=emergencyNetwork();
  const goal=[p.x,p.z];
  const candidates=rescueRoads.map(q=>[q,rescueDistance(q.pos,goal)]).sort((a,b)=>a[1]-b[1]);
@@ -182,7 +182,7 @@ function finishRescue(c){
 function updateAmbulance(dt){
  const c=ambulance;
  if(c.mode==='idle'){
-   if(rescueQueue.length&&townTime>=rescueQueue[0].ready)dispatchAmbulance(c,rescueQueue.shift().patient);
+   if(rescueQueue.length&&townTime>=rescueQueue[0].ready)dispatchEmergency(c,rescueQueue.shift().patient);
    return
  }
  const p=c.patient;
@@ -304,9 +304,9 @@ function drawAmbulance(){
    part(3.01,.88,j*.36,.16,.073,.04,blue,light);
    part(2.45,.95,j*1.024,.018,.17,.85,red);
    part(2.45,1.12,j*1.024,.018,.14,.85,navy);
-   part(2.94,1,j*.77,.42,.29,.07,'fff6d8',4);
+   part(2.94,1,j*.77,.42,.29,.07,'fff6d8',94);
    part(2.93,1.09,j*.944,.08,.096,.09,'ff9423');
-   part(-2.96,1.03,j*.972,.122,.74,.1,red);
+   part(-2.96,1.03,j*.972,.122,.74,.1,red,95);
    part(-2.97,1.13,j*.972,.128,.14,.12,white);
    part(-.84,2.34,j*1.03,.024,.15,4.12,red);
    part(-.87,1.33,j*1.03,.025,.21,4.08,navy);

@@ -87,7 +87,7 @@ function createActorMesh(){
    buildBike(eye);
    drawMushrooms(eye,segment);
    drawBatons(eye,segment);
-   drawPeople(eye,segment);
+   drawPeople(eye,segment);districtLife.hoses(segment);
    gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
    gl.bufferSubData(gl.ARRAY_BUFFER,0,parts.subarray(0,count*11));
    gl.drawArraysInstanced(gl.TRIANGLES,0,verts.length/6,count)

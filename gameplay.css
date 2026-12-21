@@ -53,3 +53,25 @@ footer{font-size:13px;padding:8px 13px;bottom:12px;max-width:90vw}
 #batonDot,#batonHint{position:fixed;left:50%;pointer-events:none;z-index:5;transform:translate(-50%,-50%)}
 #batonDot{top:50%;width:7px;height:7px;border-radius:50%;background:#eef5ff;box-shadow:0 0 0 2px #16233caa,0 0 10px #9ec5ffd0}
 #batonHint{top:63%;padding:8px 14px;background:#101c29ed;border:1px solid #9ec5ff;border-radius:10px;font-weight:bold;color:#dcecff}
+
+#townClock,#cyclePanel label,#cyclePanel div{display:flex;align-items:center;gap:8px}
+#townClock{margin-top:5px;font-size:13px;color:#d5ef91;font-variant-numeric:tabular-nums}
+#townClock[data-phase=night]{color:#a7cfff}
+#townClock[data-phase=gold]{color:#ffcb86}
+#townHour{font-size:19px}
+#townClock span:last-child{margin-left:auto;font-size:11px;color:#bfd0cb}
+#cyclePanel{display:grid;gap:10px;padding:14px 0;margin:8px 0;border-block:1px solid #406159}
+#cyclePanel label{justify-content:space-between;font-weight:600}
+#showHour{color:#ffcf8e;font-size:18px;font-variant-numeric:tabular-nums}
+#cyclePanel select{font:inherit;background:#203d39;color:#fff;border:1px solid #51736c;padding:4px 8px;border-radius:6px}
+#optionsPanel #cyclePanel button{padding:7px 4px;flex:1}
+#optionsPanel #cyclePanel button:last-child{background:#324968}
+#optionsPanel #cyclePanel button:nth-child(3){background:#764834}
+#optionsPanel:has(#setHour:active)::backdrop{background:transparent;backdrop-filter:none}
+
+#eventPanel{display:flex;gap:8px;margin:12px 0}
+#eventPanel select{flex:1;min-width:0;background:#203d39;color:#fff;border:1px solid #51736c;padding:6px;border-radius:7px;font:inherit}
+#eventPanel button:disabled{opacity:.5;cursor:default}
+#eventHud{position:fixed;right:24px;top:102px;pointer-events:none;background:#102321eb;border-right:4px solid #ffac65;border-radius:9px;color:#fff3dc;white-space:pre-line;font-size:13px;padding:10px 15px;line-height:1.55;text-align:right}
+#eventHud::first-line{font-weight:700;color:#ffbd82}
+@media(max-width:620px){#eventHud{top:155px;right:8px;font-size:12px}}

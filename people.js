@@ -96,6 +96,10 @@ function startleWalkers(source,victim){
  for(const p of residents){
    if(!p.direction||p===victim||!freeWalker(p)||!visibleFrom(p,source,9))continue;
    endConversation(p);
+   if(p.schedule){
+     p.wait=0;p.greetUntil=0;p.runUntil=townTime+3;p.socialAt=townTime+12;
+     continue
+   }
    const [u,v]=p.route[p.next];
    if((u-p.x)*(source.x-p.x)+(v-p.z)*(source.z-p.z)>0){
      p.next-=p.direction;p.direction*=-1
@@ -111,7 +115,9 @@ function greetWalker(){
  const p=nearWalker();
  if(!p||townTime<p.greetUntil)return;
  const lines=['Cześć! Wybierasz się na stadion?','Dzień dobry! Miłego spaceru!','Hej! Masz ochotę na mecz na Orliku?','Siema! Co tam na osiedlu?'];
- caption.textContent=p.met?'O, znowu ty! Do zobaczenia!':lines[p.id%lines.length];
+ const plan=p.schedule;
+ const reply=plan?.inside?'Jeszcze tylko kasa i wracam.':({work:'Lecę do pracy, zaraz zaczynam zmianę!',shop:'Idę do Żabki. Chcesz coś?',home:'Późno już, wracam do domu.',stroll:'Zakupy zrobione, jeszcze się przejdę.'})[plan?.goal];
+ caption.textContent=reply?reply:p.met?'O, znowu ty! Do zobaczenia!':lines[p.id%lines.length];
  caption.hidden=false;captionUntil=townTime+2.6;
  endConversation(p);
  p.met=true;p.greetUntil=townTime+2.6;p.wait=2.6;p.socialAt=townTime+16;
@@ -135,6 +141,11 @@ function updatePeople(dt){
    }
    if(p.down||p.medic||p.inCar)continue;
    if(p.returning&&townTime-p.hit>=4.6){returnToActivity(p,dt);continue}
+   if(p.schedule){
+     if(p.greetUntil>townTime)p.dir=Math.atan2(x-p.x,p.z-z);
+     if(p.wait>0)p.wait-=dt;
+     continue
+   }
    if(!p.route||p.fighting||townTime-p.hit<4.6)continue;
    if(p.wait>0){
      if(p.job==='customer')serveCustomer(p);
@@ -196,7 +207,7 @@ function drawPeople(eye,segment){
      dir+=Math.atan2(Math.sin(face-dir),Math.cos(face-dir))*react
    }
    const seated=['sit','beer','textSeat'].includes(p.job),sit=p.fighting||p.returning?0:seated*(1-ease(age/.37)*(1-ease((age-4)/.6)));
-   const repair=(p.job==='repair'&&!p.returning)*pose,walk=p.provoked&&p.drivingWalk?1:p.drivingWalk||p.returning||p.route&&p.wait<=0&&!p.blocked?pose:0;
+   const repair=(p.job==='repair'&&!p.returning)*pose,walk=p.provoked&&p.drivingWalk?1:p.drivingWalk||p.returning||!p.schedule&&p.route&&p.wait<=0&&!p.blocked?pose:0;
    let stride=Math.sin(p.step)*walk,bob=.026*Math.abs(stride)+.006*Math.sin(t*3);
    let hip=.93-.38*(p.bend||0)-.32*sit-.39*repair+bob,lean=.04+.28*(p.bend||0)+repair*(.36+.035*Math.sin(t*5));
    if(p.fighting)lean-=.23*Math.max(0,1-(townTime-p.lastHit)/.27);
@@ -211,7 +222,7 @@ function drawPeople(eye,segment){
      return [X+ahead*s+r*c,base+.85+(h-.85)*cs-f*sn-.67*fall,Z-ahead*c+r*s]
    }
    const rod=(u,v,r,color,end=r)=>segment(point(u),point(v),r,color,end);
-   const pants=p.medic?0xce351d:p.officer?0x192638:p.shorts?0x17171c:p.id%2?0x344263:0x484441,shoe=0x302a29,skin=p.skin;
+   const pants=p.firefighter?0x292d34:p.medic?0xce351d:p.officer?0x192638:p.shorts?0x17171c:p.id%2?0x344263:0x484441,shoe=0x302a29,skin=p.skin;
    rod([0,hip-.05,0],[lean,hip+.48,0],.156,p.coat,.192);
    rod([lean,hip+.47,0],[lean+.02,hip+.62,0],.071,skin);
    let head=lean+.046,top=hip+.72;
@@ -223,6 +234,14 @@ function drawPeople(eye,segment){
      rod([lean,hip+.32,0],[lean,hip+.38,0],.2,0xf2f2da);
      rod([lean+.18,hip+.23,.08],[lean+.18,hip+.31,.08],.022,0xfafafa);
      rod([lean+.18,hip+.27,.04],[lean+.18,hip+.27,.12],.02,0xfafafa)
+   }
+   if(p.firefighter||p.roadCrew){
+     const stripe=0xe0ef66;
+     rod([head,top+.055,0],[head,top+.20,0],.176,p.firefighter?0xdc3021:0xf9b52c,.111);
+     rod([head+.03,top+.05,0],[head+.03,top+.075,0],.186,0xf5c541);
+     rod([0,hip+.09,0],[lean*.4,hip+.15,0],.184,stripe);
+     rod([lean,hip+.32,0],[lean,hip+.37,0],.20,stripe);
+     if(p.firefighter)rod([-.16,hip+.03,0],[-.13,hip+.5,0],.104,0xa9bbc0)
    }
    if(p.officer){
      rod([head,top+.064,0],[head,top+.161,0],.139,0x1b2b48,.124);
@@ -250,6 +269,16 @@ function drawPeople(eye,segment){
      let hand=[.15-.27*j*stride+.22*sit,hip-.07+.11*sit,j*.225];
      if(p.job==='cashier'||(p.job==='customer'&&p.wait>0&&p.next===6)){
        elbow=[.17,hip+.19,j*.22];hand=[.49,hip+.19+.07*Math.sin(t*4+j),j*.16]
+     }
+     if(p.spraying){
+       elbow=[.19,hip+.19,j*.22];hand=[.52+.08*j,hip+.32+.035*j,j*.04]
+     }
+     if(p.arguing){
+       elbow=[.26,hip+.31,.24*j];hand=[.46,hip+.48+.23*Math.sin(t*7+j),j*.33]
+     }
+     if(p.bag&&j===1){
+       rod([hand[0],hand[1]-.12,hand[2]],hand,.025,0xe5d6ae);
+       rod([hand[0],hand[1]-.39,hand[2]],[hand[0],hand[1]-.1,hand[2]],.145,0xe5d6ae,.108)
      }
      if(p.job==='dronePilot'){
        elbow=[.16,hip+.27,j*.19];

@@ -14,6 +14,7 @@ layout(location=5) in vec2 data;
 uniform vec3 eye,right,up,forward;
 uniform float aspect,aimZoom;
 uniform bool shadow,bicycle,playerMesh;
+uniform vec3 shadowDir;
 out vec3 P,N,C,L;
 out vec3 local;
 flat out vec3 origin;
@@ -26,6 +27,11 @@ void main(){
  if(data.y==69.||data.y==70.)P.y+=(data.y==69.?-.28:.28)*P.z*(p.y+.5);
  if(data.y==74.||data.y==75.)P.y+=P.x*(data.y==74.?-.15:.15);
  if(data.y==76.&&length(p.xz)>.001)P.xz=.5*normalize(p.xz)*size.xz;
+ if(data.y==97.){
+   P.xz*=.85-1.42*p.y;
+   P.x+=p.y*p.y*size.y*.18;
+ }
+ if(data.y==98.)P*=1.+.14*sin(dot(p,vec3(13.,29.,7.))+pos.y*3.);
  if(data.y==89.)P.xz*=1.-.085*(p.y+.5);
  if(data.y==81.)P.z+=.58*P.y;
  if(data.y==82.||data.y==84.)P.y+=.23*P.z;
@@ -44,7 +50,7 @@ void main(){
    P=mix(pos,size,p.y)+(u*p.x+w*p.z)*mix(data.x,data.y,p.y);
    N=u*normal.x+w*normal.z+axis*normal.y;T=0.;
  }
- vec3 sun=normalize(vec3(-.5,1.,.4)),sx=normalize(cross(sun,vec3(0,1,0)));
+ vec3 sun=normalize(shadowDir),sx=normalize(cross(sun,vec3(0,1,0)));
  L=vec3(dot(P,sx),dot(P,cross(sx,sun)),-dot(P,sun))/215.;
  vec3 v=P-eye;float z=dot(v,forward);
  gl_Position=shadow?vec4(L,1.):vec4(1.48*aimZoom*dot(v,right)/aspect,1.48*aimZoom*dot(v,up),1.00016*z-.36,z);
@@ -60,12 +66,14 @@ uniform float aspect;
 uniform highp sampler2DShadow depth;
 uniform highp sampler2D streets,lettering,graffiti,rescueSheet,policeSheet,civicSheet,nemoSheet,orlikAtlas,entranceAtlas,marketAtlas,chapelSheet;
 uniform float waterTime;
+uniform vec3 sunDir;
+uniform vec4 solar,lamps[12],headlamps[4],beacons[3],fireSource;
 layout(location=0) out vec4 frag;
 layout(location=1) out vec4 surface;
 float hash(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
 void main(){
- vec3 n=normalize(N),v=normalize(eye-P),s=normalize(vec3(-.5,1.,.4));
+ vec3 n=normalize(N),v=normalize(eye-P),s=sunDir;
  vec2 uv=abs(n.y)>.65?P.xz:vec2(P.x+P.z,P.y);
  float opacity=1.;
  float dist=length(eye-P),detail=1.-smoothstep(20.,85.,dist);
@@ -118,7 +126,7 @@ void main(){
    base=mix(base,vec3(.89,.79,.64),.42);
    base*=.96+.07*hash(floor(q));
    if(min(fract(q.x),fract(q.y))<.035)base*=1.-.15*detail;
- }else if(T==4.){
+ }else if(T==4.||T==91.){
    float streak=fract((uv.x-.43*uv.y)*.86);
    base=mix(vec3(.21,.29,.36),vec3(.59,.71,.79),clamp(.43+reflect(-v,n).y*.55+C.r*.36,0.,1.));
    float wx=abs(local.x)>.4999?local.z:local.x;
@@ -237,8 +245,9 @@ void main(){
    col=mix(vec3(.01,.56,.77),vec3(.44,.85,.98),.22*a+.54*shine)+vec3(.39)*glint;
    col+=.13*pow(1.-abs(a-b),20.);
  }
- if(T==45.)col=vec3(.39,.89,1.);
- if(T==4.)col=mix(col,base,.62);
+
+ if(T==4.||T==91.)col=mix(col,base,.62);
+ ${districtIllumination}
  vec2 rel=P.xz+vec2(100.76,18.92);
  vec2 shop=vec2(dot(rel,vec2(.292372,.956305))+11.8,dot(rel,vec2(.956305,-.292372))+7.48);
  if(shop.x> -4.48&&shop.x<4.8&&shop.y>.01&&shop.y<10.&&P.y<6.45){
@@ -253,10 +262,10 @@ void main(){
    float paint=texture(graffiti,local.xy).a;
    vec3 cloth=C;
    if(C.b>C.r+.1)cloth+=.028*(hash(gl_FragCoord.xy)-.5);
-   col=mix(cloth,vec3(1.,.98,.91),paint)*(.69+.32*tone+.07*n.y);
+   col=mix(col,mix(cloth,vec3(1.,.98,.91),paint)*(.69+.32*tone+.07*n.y),.33+.67*day);
  }
- frag=vec4(mix(col,vec3(.79,.855,.84),1.-exp(-mix(.000012,.000000035,smoothstep(70.,350.,eye.y))*dist*dist)),T==58.?mix(.48,.92,1.-clamp(v.y,0.,1.)):opacity);
- surface=vec4(n*.5+.5,T==58.?.5:(T==60.||T==63.)?0.:1.);
+ frag=vec4(mix(col,haze,1.-exp(-mix(.000012,.000000035,smoothstep(70.,350.,eye.y))*dist*dist)),T==58.?mix(.48,.92,1.-clamp(v.y,0.,1.)):opacity);
+ surface=vec4(n*.5+.5,T>=96.?0.:T==58.?.5:(T==60.||T==63.)?0.:1.);
 }`;
 const quad=`#version 300 es
 out vec2 uv;
@@ -271,6 +280,7 @@ uniform highp sampler2D paint,normals,zmap;
 uniform vec4 spores[4];
 uniform vec4 sporesB[4];
 uniform float visionAge;
+${districtSky}
 out vec4 frag;
 float distanceAt(vec2 t){return .18/(1.00008-texture(zmap,t).r);}
 void main(){
@@ -290,7 +300,9 @@ void main(){
  vec4 c=texture(paint,sampleUV);
  vec3 n=texture(normals,sampleUV).rgb;
  float z=distanceAt(sampleUV),edge=0.;
- vec3 sky=mix(vec3(.92,.916,.785),vec3(.49,.74,.895),smoothstep(.24,1.05,uv.y));
+ vec2 screen=(sampleUV-.5)*vec2(aspect,1.)/lens;
+ vec3 sky=vec3(0.);
+ if(c.a<1.)sky=skyColor(normalize(viewForward+viewRight*screen.x+viewUp*screen.y));
  vec3 color=mix(sky,c.rgb,c.a);
  for(int i=0;i<4;i++){
    vec2 off=i<2?vec2(i==0?1.:-1.,0.):vec2(0.,i==2?1.:-1.);
@@ -308,7 +320,7 @@ void main(){
    vec4 m=spores[i];
    if(m.w<=0.||z<m.z-.32)continue;
    float d=length((sampleUV-m.xy)*vec2(aspect,1.))/m.w;
-   color+=vec3(1.,.51,.13)*(.52*exp(-2.2*d*d)+.13*exp(-.51*d*d))*(1.-smoothstep(17.,28.,m.z));
+   color+=vec3(1.,.51,.13)*(1.+solar.z*.65)*(.52*exp(-2.2*d*d)+.13*exp(-.51*d*d))*(1.-smoothstep(17.,28.,m.z));
  }
  for(int i=0;i<4;i++){
    vec4 m=sporesB[i];
@@ -378,7 +390,7 @@ function init(){
  let tex=gl.createTexture(),D=gl.TEXTURE_2D;gl.bindTexture(D,tex);gl.texStorage2D(D,1,gl.DEPTH_COMPONENT24,4096,4096);
  for(let [key,val] of [['MIN_FILTER',gl.LINEAR],['MAG_FILTER',gl.LINEAR],['COMPARE_MODE',gl.COMPARE_REF_TO_TEXTURE],['WRAP_S',gl.CLAMP_TO_EDGE],['WRAP_T',gl.CLAMP_TO_EDGE]])gl.texParameteri(D,gl['TEXTURE_'+key],val);
  const shadowBuffer=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,shadowBuffer);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,D,tex,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
- gl.viewport(0,0,4096,4096);gl.useProgram(light);gl.uniform1i(gl.getUniformLocation(light,'shadow'),1);gl.clear(gl.DEPTH_BUFFER_BIT);meshes.forEach(draw=>draw());gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);
  const outline=program(ink,quad),target=gl.createFramebuffer();
  const layers=['paint','normals','zmap'].map((name,i)=>{
    gl.useProgram(outline);gl.uniform1i(gl.getUniformLocation(outline,name),i+1);
@@ -399,24 +411,36 @@ function init(){
    gl.texParameteri(D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
    gl.generateMipmap(D);gl.uniform1i(gl.getUniformLocation(main,name),unit)
  }
+ let lastSun=[-.5,1,.4];
+ daylight.shadows=dir=>{
+   lastSun=dir;
+   gl.bindFramebuffer(gl.FRAMEBUFFER,shadowBuffer);gl.viewport(0,0,4096,4096);
+   gl.useProgram(light);gl.enable(gl.DEPTH_TEST);
+   gl.uniform1i(gl.getUniformLocation(light,'shadow'),1);
+   gl.uniform3fv(gl.getUniformLocation(light,'shadowDir'),dir);
+   gl.clear(gl.DEPTH_BUFFER_BIT);
+   meshes.forEach((draw,i)=>{if(i!==3&&i!==4)draw()});
+   gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+ };
+ daylight.collect();
  mapEditor.refresh=groundChanged=>{
    if(groundChanged){
      gl.activeTexture(gl.TEXTURE4);
      gl.texImage2D(D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,ground);
      gl.generateMipmap(D)
    }
-   refreshing=true;
-   gl.bindFramebuffer(gl.FRAMEBUFFER,shadowBuffer);gl.viewport(0,0,4096,4096);
-   gl.useProgram(light);gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);
-   meshes.forEach((draw,i)=>{if(i!==3&&i!==4)draw()});
-   gl.bindFramebuffer(gl.FRAMEBUFFER,null);refreshing=false
+   daylight.collect();refreshing=true;daylight.shadows(lastSun);refreshing=false
  };
  let width=0,height=0;
  gl.clearColor(0,0,0,0);
+ let lastView;
+ daylight.preview=()=>{if(lastView)draw([...lastView.eye],lastView.y,lastView.p)};
  return (eye,y,p)=>{
+ lastView={eye:[...eye],y,p};
  projectHit(eye,y,p);
  eye[1]+=elevation(eye[0]/scale+470,eye[2]/scale+310);
  if(!mapEditor.active&&!fly)eye[1]+=churchGround(x,z)-elevation(x,z);
+ daylight.frame(eye);
  gl.bindFramebuffer(gl.FRAMEBUFFER,target);
  if(canvas.width!==width||canvas.height!==height){
    width=canvas.width;height=canvas.height;
@@ -428,7 +452,7 @@ function init(){
    gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);
    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Nie udało się utworzyć bufora konturów')
  }
- gl.useProgram(main);gl.enable(gl.DEPTH_TEST);
+ gl.useProgram(main);gl.enable(gl.DEPTH_TEST);daylight.bind(main,false);
  let c=Math.cos(y),s=Math.sin(y),a=Math.cos(p),b=Math.sin(p);
  for(let [key,val] of Object.entries({eye,right:[c,0,s],forward:[s*a,b,-c*a],up:[-s*b,a,c*b]}))gl.uniform3fv(gl.getUniformLocation(main,key),val);
  gl.uniform1f(gl.getUniformLocation(main,'aimZoom'),throwing.zoom);
@@ -444,7 +468,12 @@ function init(){
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
  waterDraw();gl.depthMask(false);netDraw();gl.depthMask(true);gl.disable(gl.BLEND);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.DEPTH_TEST);
- gl.useProgram(outline);
+ gl.useProgram(outline);daylight.bind(outline,true);
+ gl.uniform3fv(gl.getUniformLocation(outline,'viewRight'),[c,0,s]);
+ gl.uniform3fv(gl.getUniformLocation(outline,'viewUp'),[-s*b,a,c*b]);
+ gl.uniform3fv(gl.getUniformLocation(outline,'viewForward'),[s*a,b,-c*a]);
+ gl.uniform1f(gl.getUniformLocation(outline,'lens'),.74*throwing.zoom);
+ gl.uniform1f(gl.getUniformLocation(outline,'skyTime'),townTime);
  if(mapEditor.active)sporeLight.fill(0);else projectMushrooms(eye,y,p);
  gl.uniform4fv(gl.getUniformLocation(outline,'spores[0]'),sporeLight);
  if(mapEditor.active)batonLight.fill(0);else projectBatons(eye,y,p);

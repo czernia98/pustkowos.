@@ -8,7 +8,7 @@ try{
    if(k==='muted'?typeof v==='boolean':Number.isInteger(v)&&v>=(k==='mouse'?20:0)&&v<=(k==='mouse'?200:100))preferences[k]=v
  }
 }catch{}
-const sliders=[['master','Głośność główna'],['music','Muzyka w tle'],['voices','Rozmowy i okrzyki NPC'],['effects','Kroki, pojazdy, syreny i walka'],['ambient','Ptaki i samolot'],['mouse','Czułość myszy']];
+const sliders=[['master','Głośność główna'],['music','Muzyka w tle'],['voices','Rozmowy i okrzyki NPC'],['effects','Kroki, pojazdy, syreny i walka'],['ambient','Ptaki, świerszcze i samoloty'],['mouse','Czułość myszy']];
 document.getElementById('mixControls').innerHTML=sliders.map(([k,label])=>
  '<label class="mixRow">'+label+'<output id="out-'+k+'"></output><input type="range" id="mix-'+k+'" min="'+(k==='mouse'?20:0)+'" max="'+(k==='mouse'?200:100)+'" step="1"></label>').join('');
 function showOptions(){
@@ -29,7 +29,7 @@ for(const [k] of sliders){
  input.onchange=()=>sound.preview(k)
 }
 document.getElementById('muteAll').onchange=e=>{preferences.muted=e.target.checked;saveOptions()};
-document.getElementById('optionsReset').onclick=()=>{Object.assign(preferences,optionDefaults);saveOptions()};
+document.getElementById('optionsReset').onclick=()=>{Object.assign(preferences,optionDefaults);daylight.reset();saveOptions()};
 function toggleOptions(){
  if(optionsPanelEl.open){optionsPanelEl.close();return}
  keys.clear();fight.block=false;

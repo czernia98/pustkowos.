@@ -50,7 +50,7 @@ const mapEditor=(()=>{
  const undo=[],redo=[],cam={};
  const X=x=>(x-470)*scale,Z=z=>(z-310)*scale,U=x=>x/scale+470,V=z=>z/scale+310;
  const height=(x,z)=>elevation(U(x),V(z));
- const api={group,setup,tick,open:toggle,get active(){return active},refresh:null};
+ const api={each,group,setup,tick,open:toggle,get active(){return active},refresh:null};
  function group(type,build){
    const start=[batches[0].length,batches[1].length];
    build();
@@ -72,7 +72,7 @@ const mapEditor=(()=>{
    fixedLevel=o.y;
    if(garden[o.type])gardenModel(o,B);
    if(o.type==='bench')benchParts(B,0,0);
-   if(o.type==='lamp'){B(0,3,0,.13,6,.13,'47494a');B(.4,6,0,1.1,.16,.4,'626564');B(.68,5.9,0,.61,.09,.34,'fff1ce')}
+   if(o.type==='lamp'){B(0,3,0,.13,6,.13,'47494a');B(.4,6,0,1.1,.16,.4,'626564');B(.68,5.9,0,.61,.09,.34,'fff1ce',92)}
    if(o.type==='bin'){B(0,.46,0,.5,.92,.5,'32614b');B(0,.95,0,.56,.11,.56,'233734');B(0,.76,-.255,.32,.13,.02,'162828')}
    if(o.type==='tree'){
      const s=o.size;B(0,3*s,0,.38*s,6*s,.38*s,'76543c',9);
@@ -108,6 +108,9 @@ const mapEditor=(()=>{
              data[j+3]*o.size,data[j+4]*o.size,data[j+5]*o.size,data[j+6],data[j+7],data[j+8],data[j+9]+angle,data[j+10])
          }
        })
+     }
+     if(o.type==='window')for(let j=start+10;j<batches[0].length;j+=11){
+       if(batches[0][j]===4)batches[0][j]=91
      }
      ranges.push([key,start,batches[0].length,0]);
      if(o.type.startsWith('shrub'))ranges.push([key,leaves,batches[1].length,1])

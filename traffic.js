@@ -113,6 +113,7 @@ function localCar(c,X,Z){
  return [dx*Math.sin(c.dir)-dz*Math.cos(c.dir),dx*Math.cos(c.dir)+dz*Math.sin(c.dir)]
 }
 function trafficSolid(X,Z){
+ if(districtLife.solid(X,Z))return true;
  if(ambulance.mode!=='idle'){
    const [f,r]=localCar(ambulance,X,Z);
    if(Math.abs(f)<3.15&&Math.abs(r)<1.17)return true
@@ -207,7 +208,7 @@ function moveCar(c,dt){
  const inWay=!fly&&health&&front>0&&Math.abs(across)<(bike.mounted?1.86:1.47)&&!(bike.mounted&&bike.air>.28);
  const near=inWay&&front<5.4;
  const parking=rev||c.mode==='arrive'&&remaining<14||c.mode==='exit'&&c.travel<10;
- let target=Math.min(parking?1.8:c.cruise,junctionLimit(c));
+ let target=Math.min(parking?1.8:c.cruise,junctionLimit(c),districtLife.limit(c));
  if(ambulance.mode!=='idle'){
    const [ahead,side]=localCar(c,ambulance.x,ambulance.z);
    const [along]=localCar(ambulance,c.x,c.z);
@@ -263,6 +264,7 @@ function updateTraffic(dt){
  }
  for(const c of traffic){
    c.door=Math.max(0,c.door-dt);c.cooldown-=dt;
+   if(c.incident)continue;
    if(c.police){if(c.timer>0)c.timer-=dt;else patrolTick(c,dt);continue}
    if(!c.driver.inCar){driverTick(c,dt);continue}
    if(c.timer>0){c.timer-=dt;continue}
@@ -273,13 +275,13 @@ function updateTraffic(dt){
 // Dynamic instances reuse the street renderer and its cel shading.
 function buildTraffic(eye){
  batches[3].length=batches[4].length=0;
- drawAmbulance();
+ drawAmbulance();districtLife.draw();
  for(const c of traffic){
    if(c.mode==='away'||eye[1]<40&&Math.hypot((c.x-470)*scale-eye[0],(c.z-310)*scale-eye[2])>155)continue;
    if(c.police){drawPatrol(c);continue}
-   function part(f,y,r,w,h,d,col,round=0,turn=0){
+   function part(f,y,r,w,h,d,col,round=0,turn=0,material=0){
      const [u,v]=carPoint(c,f,r);
-     box(u,y,v,w,h,d,col,c.dir/rad+turn,0,3+round)
+     box(u,y,v,w,h,d,col,c.dir/rad+turn,material,3+round)
    }
    const paint=c.color,glass='344b59',black='232429',brake=c.speed<.3&&c.driver.inCar;
    part(0,.61,0,1.79,.72,4.14,paint);
@@ -291,8 +293,8 @@ function buildTraffic(eye){
      part(j*2.08,.41,0,1.78,.15,.09,black);
      part(j*2.14,.47,0,.56,.14,.025,'f4f3df');
      part(.95,1.02,j*.95,.23,.14,.16,paint);
-     part(2.08,.78,j*.63,.43,.18,.05,'fff6cb');
-     part(-2.08,.78,j*.63,.43,.18,.05,brake?'ff3726':'962332');
+     part(2.08,.78,j*.63,.43,.18,.05,'fff6cb',0,0,94);
+     part(-2.08,.78,j*.63,.43,.18,.05,brake?'ff3726':'962332',0,0,95);
      if(c.mode==='reverse')part(-2.09,.77,j*.33,.16,.13,.05,'fffde1');
      for(const k of [-1,1]){
        part(k*1.35,.34,j*.83,.29,.68,.67,black,1);

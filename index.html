@@ -8,21 +8,31 @@
 <dialog id="pack"><h2>Ekwipunek</h2><b id="count"></b>
 <p>Pierwsze trzy miejsca tworzą pasek szybkiego użycia. Kliknij przedmiot, a potem miejsce docelowe lub przycisk użycia.</p>
 <div id="slots"></div><nav><button id="consume"></button><button id="closeBag">Zamknij · I</button></nav></dialog>
-<canvas id="canvas"></canvas><aside><b>PUSTKÓW OSIEDLE</b><small id="statusText">Ładowanie</small><small style="font-size:10px">EGiB Dębica · GUGiK · © OpenStreetMap contributors (ODbL)</small></aside><footer id="help">F2 edytor · LPM cios · PPM blok · E rower · C kamera · WASD ruch · Shift bieg · Spacja skok · F lot · J Jubilatka · Z Żabka · B blok 49 · M mapa · 4 kościół · 5 szkoła · 6 stadion · H Orlik · 7 NEMO · 0 basen · 8 bank · 9 przychodnia · R powrót</footer>
+<div id="eventHud" hidden></div><canvas id="canvas"></canvas><aside><b>PUSTKÓW OSIEDLE</b><div id="townClock"><strong id="townHour"></strong><span id="townPhase"></span><span>L · zmień porę</span></div><small id="statusText">Ładowanie</small><small style="font-size:10px">EGiB Dębica · GUGiK · © OpenStreetMap contributors (ODbL)</small></aside><footer id="help">F2 edytor · LPM cios · PPM blok · E rower · C kamera · WASD ruch · Shift bieg · Spacja skok · F lot · J Jubilatka · Z Żabka · B blok 49 · M mapa · 4 kościół · 5 szkoła · 6 stadion · H Orlik · 7 NEMO · 0 basen · 8 bank · 9 przychodnia · R powrót</footer>
 <script>onerror=m=>statusText.textContent=m</script>
 <div role="status" id="shout" hidden style="position:fixed;bottom:18%;left:50%;transform:translateX(-50%);background:#fff5cb;color:#282122;border:3px solid #282122;box-shadow:4px 4px #282122;font:bold 21px Segoe UI;padding:9px 18px;border-radius:14px;pointer-events:none"></div>
 <button id="optionsButton" title="Ustawienia (O)">⚙　Ustawienia　[O]<small id="audioHud">V · Dźwięk　 N · Muzyka</small></button>
 <dialog id="optionsPanel" aria-labelledby="optionsTitle">
 <header><h2 id="optionsTitle">Ustawienia</h2><button id="optionsClose" aria-label="Zamknij">✕</button></header>
+<section id="cyclePanel">
+<label for="setHour">Pora dnia <output id="showHour" for="setHour"></output></label>
+<input id="setHour" type="range" min="0" max="1439">
+<div><button data-hour="305">Świt</button><button data-hour="720">Południe</button><button data-hour="1125">Zachód</button><button data-hour="1320">Noc</button></div>
+<label>Długość doby <select id="cycleSpeed"><option value="0">Zatrzymaj czas</option><option value="6">6 min</option><option value="12">12 min</option><option value="24">24 min</option><option value="48">48 min</option><option value="96">96 min</option></select></label>
+</section>
+<div id="eventPanel"><select id="eventKind" aria-label="Wydarzenie">
+<option value="flat">Pożar mieszkania</option><option value="car">Pożar samochodu</option><option value="fault">Awaria auta</option><option value="works">Remont drogi</option><option value="police">Interwencja policji</option><option value="row">Kłótnia sąsiadów</option>
+</select><button id="startEvent">Wywołaj</button></div>
 <div id="mixControls"></div>
 <label class="muteLine"><input type="checkbox" id="muteAll"> Wycisz wszystko (V)</label>
 <p id="saveNote">Zmiany zapisują się automatycznie na tym urządzeniu.</p>
 <nav><button id="optionsReset">Przywróć domyślne</button><button id="optionsResume">Wróć do gry</button></nav>
-</dialog><div id="shopHud" hidden style="position:fixed;bottom:15%;left:50%;transform:translateX(-50%);white-space:pre-line;text-align:center;background:#10352af2;padding:14px 22px;line-height:1.6;border-radius:12px;border-top:4px solid #9ed94c;pointer-events:none"></div><div id="droneHud" hidden style="position:fixed;bottom:15%;left:50%;transform:translateX(-50%);white-space:pre-line;text-align:center;background:#10352af2;padding:14px 22px;line-height:1.6;border-radius:12px;border-top:4px solid #9aa7b5;pointer-events:none"></div><script src="map.js"></script><script src="geodata.js"></script><script src="stadion.js"></script><script src="orlik.js"></script><script src="kosciol.js"></script><script src="district.js"></script><script src="nemo.js"></script><script src="renderer.js"></script><script src="shops.js"></script><script src="store.js"></script><script src="mushrooms.js"></script><script src="batons.js"></script><!--MAPDATA--><script src="editor.js"></script><script src="scene.js"></script><script src="bike.js"></script><script src="drone.js"></script><script src="hero.js"></script><script src="people.js"></script><script src="voices.js"></script><script src="settings.js"></script><script src="audio.js"></script><script src="throwing.js"></script><script src="gameplay.js"></script><script src="traffic.js"></script><script src="police.js"></script><script src="ambulance.js"></script>
+</dialog><div id="shopHud" hidden style="position:fixed;bottom:15%;left:50%;transform:translateX(-50%);white-space:pre-line;text-align:center;background:#10352af2;padding:14px 22px;line-height:1.6;border-radius:12px;border-top:4px solid #9ed94c;pointer-events:none"></div><div id="droneHud" hidden style="position:fixed;bottom:15%;left:50%;transform:translateX(-50%);white-space:pre-line;text-align:center;background:#10352af2;padding:14px 22px;line-height:1.6;border-radius:12px;border-top:4px solid #9aa7b5;pointer-events:none"></div><script src="map.js"></script><script src="geodata.js"></script><script src="stadion.js"></script><script src="orlik.js"></script><script src="kosciol.js"></script><script src="district.js"></script><script src="nemo.js"></script><script src="daylight.js"></script><script src="renderer.js"></script><script src="shops.js"></script><script src="store.js"></script><script src="mushrooms.js"></script><script src="batons.js"></script><!--MAPDATA--><script src="editor.js"></script><script src="scene.js"></script><script src="bike.js"></script><script src="drone.js"></script><script src="hero.js"></script><script src="people.js"></script><script src="voices.js"></script><script src="settings.js"></script><script src="audio.js"></script><script src="throwing.js"></script><script src="gameplay.js"></script><script src="traffic.js"></script><script src="police.js"></script><script src="ambulance.js"></script><script src="districtLife.js"></script>
 <script>
 const helpBar=document.getElementById('help'),walkHelp=helpBar.textContent;
 mapEditor.setup();
-populateStreets();
+daylight.setup();
+populateStreets();districtLife.setup();
 const draw=init(),keys=new Set();let x,z,y,yaw,pitch,fly,last=performance.now();
 function reset(top=false){lowerAim();throwing.zoom=1;parkBike();parkDrone();hero.heading=.65;hero.walk=0;hero.air=0;hero.v=0;hero.shoulder=0;stamina=100;x=top?319:432;z=top?610:395;y=top?Math.max(840,940*innerHeight/innerWidth):1.72;yaw=top?0:.65;pitch=top?-1.57:-.32;fly=top}
 reset();onresize=()=>{canvas.width=innerWidth;canvas.height=innerHeight};onresize();
@@ -42,6 +52,7 @@ if(e.code==='KeyX'){if(drone.view){exitDroneView();return}if(drone.session){dron
 if(e.code==='Space')tryJump();
 if(e.code==='KeyT')greetWalker();
 if(e.code==='KeyG')punch();
+if(e.code==='KeyL'&&!e.repeat)daylight.jump();
 if(e.code==='KeyE'&&!meal&&!fly&&!shopFloor(x,z)){
  if(drone.view){exitDroneView();return}
  if(nearPilot()){startDroneView();return}
@@ -74,7 +85,7 @@ function tick(now){
  let dt=clamp((now-last)/1000,0,.05);last=now;
  if(mapEditor.active){mapEditor.tick(dt);requestAnimationFrame(tick);return}
  if(optionsPanelEl.open||pack.open){requestAnimationFrame(tick);return}
- updatePeople(dt);updateTraffic(dt);updateAmbulance(dt);updateBatons();updateMeal();updateThrows(dt);combatTick(dt);updateStore();updateDrone(dt);
+ daylight.tick(dt);districtLife.tick(dt);updatePeople(dt);updateTraffic(dt);updateAmbulance(dt);updateBatons();updateMeal();updateThrows(dt);combatTick(dt);updateStore();updateDrone(dt);
  stamina=Math.min(100,stamina+10*dt);
  ui('stam').textContent='WYTRZYMAŁOŚĆ  '+Math.round(stamina)+' / 100';
  ui('stamFill').style.width=stamina+'%';
