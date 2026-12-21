@@ -23,7 +23,7 @@ const daylight=(()=>{
  }
  function set(m){
    minutes=(m+1440)%1440;updateClock();
-   if($('optionsPanel').open)api.preview?.()
+   if($('developerPanel').open)api.preview?.()
  }
  function jump(){
    set([305,720,1125,1320].find(v=>v>minutes+1)??305)

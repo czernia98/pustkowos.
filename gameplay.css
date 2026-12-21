@@ -59,19 +59,64 @@ footer{font-size:13px;padding:8px 13px;bottom:12px;max-width:90vw}
 #townClock[data-phase=night]{color:#a7cfff}
 #townClock[data-phase=gold]{color:#ffcb86}
 #townHour{font-size:19px}
-#townClock span:last-child{margin-left:auto;font-size:11px;color:#bfd0cb}
 #cyclePanel{display:grid;gap:10px;padding:14px 0;margin:8px 0;border-block:1px solid #406159}
 #cyclePanel label{justify-content:space-between;font-weight:600}
 #showHour{color:#ffcf8e;font-size:18px;font-variant-numeric:tabular-nums}
 #cyclePanel select{font:inherit;background:#203d39;color:#fff;border:1px solid #51736c;padding:4px 8px;border-radius:6px}
-#optionsPanel #cyclePanel button{padding:7px 4px;flex:1}
-#optionsPanel #cyclePanel button:last-child{background:#324968}
-#optionsPanel #cyclePanel button:nth-child(3){background:#764834}
-#optionsPanel:has(#setHour:active)::backdrop{background:transparent;backdrop-filter:none}
+#developerPanel #cyclePanel button{padding:7px 4px;flex:1}
+#developerPanel #cyclePanel button:last-child{background:#324968}
+#developerPanel #cyclePanel button:nth-child(3){background:#764834}
 
-#eventPanel{display:flex;gap:8px;margin:12px 0}
-#eventPanel select{flex:1;min-width:0;background:#203d39;color:#fff;border:1px solid #51736c;padding:6px;border-radius:7px;font:inherit}
-#eventPanel button:disabled{opacity:.5;cursor:default}
 #eventHud{position:fixed;right:24px;top:102px;pointer-events:none;background:#102321eb;border-right:4px solid #ffac65;border-radius:9px;color:#fff3dc;white-space:pre-line;font-size:13px;padding:10px 15px;line-height:1.55;text-align:right}
 #eventHud::first-line{font-weight:700;color:#ffbd82}
 @media(max-width:620px){#eventHud{top:155px;right:8px;font-size:12px}}
+
+#optionsPanel #openDeveloper{display:flex;width:100%;justify-content:space-between;align-items:center;margin:15px 0;background:#203d39;border:1px solid #48675e;color:#d5ef91}
+#openDeveloper span{font-size:21px;line-height:1}
+#developerPanel{box-sizing:border-box;width:min(732px,95vw);max-height:93vh;padding:0;color:#f4faef;background:#122925;border:1px solid #48675e;border-radius:18px;box-shadow:0 20px 70px #0007;color-scheme:dark}
+#developerPanel::backdrop{background:#07181391;backdrop-filter:blur(3px)}
+#developerPanel header,#devBottom{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 22px}
+#developerPanel h2{margin:0;font-size:23px}
+#developerPanel button,#devFolders summary{cursor:pointer;font:600 14px "Segoe UI";color:inherit;border:0;border-radius:8px;padding:10px 14px;background:#31514b}
+#developerPanel button:hover:not(:disabled),#devFolders summary:hover{background:#41675d}
+#developerPanel button:focus-visible,#devFolders summary:focus-visible{outline:2px solid #d5ef91;outline-offset:1px}
+#developerPanel button:disabled{opacity:.55;cursor:default}
+#devLayout{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:340px;border-block:1px solid #35544c}
+#devFolders{padding:10px;background:#0e211e}
+#devFolders summary{background:transparent;color:#d5ef91}
+#devFolders summary::marker{font-size:12px}
+#devFolders button{display:block;width:100%;text-align:left;background:transparent;padding:8px 8px 8px 30px;font-weight:400;color:#c5d8d1}
+#devFolders button[aria-current]{background:#28483f;color:#fff;box-shadow:inset 3px 0 #d5ef91}
+#devContent{padding:23px}
+#devPath{color:#bbda89;font-size:12px;text-transform:uppercase;letter-spacing:1.6px}
+#devHeading{margin:4px 0 18px;font-size:21px}
+#devActions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px}
+#devActions button{min-height:58px;text-align:left;border:1px solid #53766e}
+#devInfo{color:#bdd2ca;font-size:13px;margin:17px 0 0}
+#developerPanel #devResume{color:#122925;background:#d5ef91}
+#developerPanel input{accent-color:#c3e780;cursor:pointer;margin:0;min-width:0}
+#developerPanel:has(#setHour:active)::backdrop{background:transparent;backdrop-filter:none}
+@media(max-width:600px){
+ #devLayout{display:block}
+ #devFolders{max-height:32vh;overflow:auto}
+ #devContent{padding:15px}
+ #devActions button{min-height:42px}
+ #developerPanel h2{font-size:19px}
+ #developerPanel header,#devBottom{padding:10px 13px}
+ #devBottom{position:sticky;bottom:0;background:#122925}
+}
+
+:root{--radar-size:clamp(158px,min(18vw,26vh),230px)}
+#radar{position:fixed;bottom:18px;right:20px;width:var(--radar-size);height:var(--radar-size);background:none;pointer-events:none;filter:drop-shadow(0 3px 5px #0619107d)}
+#help{max-width:calc(100vw - var(--radar-size) - 90px)}
+@media(max-width:700px),(max-height:520px){
+ :root{--radar-size:clamp(105px,min(24vw,28vh),152px)}
+ #radar{right:7px;bottom:10px}
+ #help{left:10px;max-width:calc(100vw - var(--radar-size) - 58px);font-size:11px}
+}
+@media(max-width:490px){
+
+ #help{display:none}
+ #stats{left:10px;bottom:12px;transform:scale(.54)}
+}
+@media(max-width:350px){#stats{transform:scale(.47)}}

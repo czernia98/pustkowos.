@@ -8,26 +8,33 @@
 <dialog id="pack"><h2>Ekwipunek</h2><b id="count"></b>
 <p>Pierwsze trzy miejsca tworzą pasek szybkiego użycia. Kliknij przedmiot, a potem miejsce docelowe lub przycisk użycia.</p>
 <div id="slots"></div><nav><button id="consume"></button><button id="closeBag">Zamknij · I</button></nav></dialog>
-<div id="eventHud" hidden></div><canvas id="canvas"></canvas><aside><b>PUSTKÓW OSIEDLE</b><div id="townClock"><strong id="townHour"></strong><span id="townPhase"></span><span>L · zmień porę</span></div><small id="statusText">Ładowanie</small><small style="font-size:10px">EGiB Dębica · GUGiK · © OpenStreetMap contributors (ODbL)</small></aside><footer id="help">F2 edytor · LPM cios · PPM blok · E rower · C kamera · WASD ruch · Shift bieg · Spacja skok · F lot · J Jubilatka · Z Żabka · B blok 49 · M mapa · 4 kościół · 5 szkoła · 6 stadion · H Orlik · 7 NEMO · 0 basen · 8 bank · 9 przychodnia · R powrót</footer>
+<div id="eventHud" hidden></div><canvas id="canvas"></canvas><canvas id="radar" width="400" height="400" role="img" aria-label="Minimapa osiedla"></canvas><aside><b>PUSTKÓW OSIEDLE</b><div id="townClock"><strong id="townHour"></strong><span id="townPhase"></span></div><small id="statusText">Ładowanie</small><small style="font-size:10px">EGiB Dębica · GUGiK · © OpenStreetMap contributors (ODbL)</small></aside><footer id="help">WASD ruch · Shift bieg · Spacja skok · E interakcja · T rozmowa · C kamera · LPM cios · PPM blok · I plecak</footer>
 <script>onerror=m=>statusText.textContent=m</script>
 <div role="status" id="shout" hidden style="position:fixed;bottom:18%;left:50%;transform:translateX(-50%);background:#fff5cb;color:#282122;border:3px solid #282122;box-shadow:4px 4px #282122;font:bold 21px Segoe UI;padding:9px 18px;border-radius:14px;pointer-events:none"></div>
 <button id="optionsButton" title="Ustawienia (O)">⚙　Ustawienia　[O]<small id="audioHud">V · Dźwięk　 N · Muzyka</small></button>
-<dialog id="optionsPanel" aria-labelledby="optionsTitle">
-<header><h2 id="optionsTitle">Ustawienia</h2><button id="optionsClose" aria-label="Zamknij">✕</button></header>
-<section id="cyclePanel">
+<dialog id="developerPanel" aria-labelledby="devTitle">
+<header><h2 id="devTitle">Panel dewelopera</h2><button id="devClose" aria-label="Wróć do gry">✕</button></header>
+<div id="devLayout"><nav id="devFolders" aria-label="Foldery"></nav>
+<section id="devContent"><div id="devPath"></div><h3 id="devHeading"></h3>
+<div id="devActions"></div>
+<div id="devClock" hidden><section id="cyclePanel">
 <label for="setHour">Pora dnia <output id="showHour" for="setHour"></output></label>
 <input id="setHour" type="range" min="0" max="1439">
 <div><button data-hour="305">Świt</button><button data-hour="720">Południe</button><button data-hour="1125">Zachód</button><button data-hour="1320">Noc</button></div>
 <label>Długość doby <select id="cycleSpeed"><option value="0">Zatrzymaj czas</option><option value="6">6 min</option><option value="12">12 min</option><option value="24">24 min</option><option value="48">48 min</option><option value="96">96 min</option></select></label>
-</section>
-<div id="eventPanel"><select id="eventKind" aria-label="Wydarzenie">
-<option value="flat">Pożar mieszkania</option><option value="car">Pożar samochodu</option><option value="fault">Awaria auta</option><option value="works">Remont drogi</option><option value="police">Interwencja policji</option><option value="row">Kłótnia sąsiadów</option>
-</select><button id="startEvent">Wywołaj</button></div>
+</section></div>
+<p id="devInfo" role="status"></p></section></div>
+<div id="devBottom"><button id="devBack">‹ Ustawienia</button><button id="devResume">Wróć do gry</button></div>
+</dialog>
+<dialog id="optionsPanel" aria-labelledby="optionsTitle">
+<header><h2 id="optionsTitle">Ustawienia</h2><button id="optionsClose" aria-label="Zamknij">✕</button></header>
+
+<button id="openDeveloper">Panel dewelopera <span aria-hidden="true">›</span></button>
 <div id="mixControls"></div>
 <label class="muteLine"><input type="checkbox" id="muteAll"> Wycisz wszystko (V)</label>
 <p id="saveNote">Zmiany zapisują się automatycznie na tym urządzeniu.</p>
 <nav><button id="optionsReset">Przywróć domyślne</button><button id="optionsResume">Wróć do gry</button></nav>
-</dialog><div id="shopHud" hidden style="position:fixed;bottom:15%;left:50%;transform:translateX(-50%);white-space:pre-line;text-align:center;background:#10352af2;padding:14px 22px;line-height:1.6;border-radius:12px;border-top:4px solid #9ed94c;pointer-events:none"></div><div id="droneHud" hidden style="position:fixed;bottom:15%;left:50%;transform:translateX(-50%);white-space:pre-line;text-align:center;background:#10352af2;padding:14px 22px;line-height:1.6;border-radius:12px;border-top:4px solid #9aa7b5;pointer-events:none"></div><script src="map.js"></script><script src="geodata.js"></script><script src="stadion.js"></script><script src="orlik.js"></script><script src="kosciol.js"></script><script src="district.js"></script><script src="nemo.js"></script><script src="daylight.js"></script><script src="renderer.js"></script><script src="shops.js"></script><script src="store.js"></script><script src="mushrooms.js"></script><script src="batons.js"></script><!--MAPDATA--><script src="editor.js"></script><script src="scene.js"></script><script src="bike.js"></script><script src="drone.js"></script><script src="hero.js"></script><script src="people.js"></script><script src="voices.js"></script><script src="settings.js"></script><script src="audio.js"></script><script src="throwing.js"></script><script src="gameplay.js"></script><script src="traffic.js"></script><script src="police.js"></script><script src="ambulance.js"></script><script src="districtLife.js"></script>
+</dialog><div id="shopHud" hidden style="position:fixed;bottom:15%;left:50%;transform:translateX(-50%);white-space:pre-line;text-align:center;background:#10352af2;padding:14px 22px;line-height:1.6;border-radius:12px;border-top:4px solid #9ed94c;pointer-events:none"></div><div id="droneHud" hidden style="position:fixed;bottom:15%;left:50%;transform:translateX(-50%);white-space:pre-line;text-align:center;background:#10352af2;padding:14px 22px;line-height:1.6;border-radius:12px;border-top:4px solid #9aa7b5;pointer-events:none"></div><script src="map.js"></script><script src="geodata.js"></script><script src="stadion.js"></script><script src="orlik.js"></script><script src="kosciol.js"></script><script src="district.js"></script><script src="nemo.js"></script><script src="daylight.js"></script><script src="renderer.js"></script><script src="shops.js"></script><script src="store.js"></script><script src="mushrooms.js"></script><script src="batons.js"></script><!--MAPDATA--><script src="editor.js"></script><script src="scene.js"></script><script src="bike.js"></script><script src="drone.js"></script><script src="hero.js"></script><script src="people.js"></script><script src="voices.js"></script><script src="settings.js"></script><script src="audio.js"></script><script src="throwing.js"></script><script src="gameplay.js"></script><script src="traffic.js"></script><script src="police.js"></script><script src="ambulance.js"></script><script src="districtLife.js"></script><script src="developer.js"></script><script src="minimap.js"></script>
 <script>
 const helpBar=document.getElementById('help'),walkHelp=helpBar.textContent;
 mapEditor.setup();
@@ -37,8 +44,9 @@ const draw=init(),keys=new Set();let x,z,y,yaw,pitch,fly,last=performance.now();
 function reset(top=false){lowerAim();throwing.zoom=1;parkBike();parkDrone();hero.heading=.65;hero.walk=0;hero.air=0;hero.v=0;hero.shoulder=0;stamina=100;x=top?319:432;z=top?610:395;y=top?Math.max(840,940*innerHeight/innerWidth):1.72;yaw=top?0:.65;pitch=top?-1.57:-.32;fly=top}
 reset();onresize=()=>{canvas.width=innerWidth;canvas.height=innerHeight};onresize();
 canvas.onpointerdown=sound.begin;
-onmousemove=e=>{if(mapEditor.active)return;forageCursor=e.buttons?null:{u:e.clientX/innerWidth,v:1-e.clientY/innerHeight};if(optionsPanelEl.open||pack.open)return;const sens=.002*preferences.mouse/100/throwing.zoom;if(document.pointerLockElement||e.buttons){if(drone.view){drone.dir+=e.movementX*sens;drone.tilt=clamp(drone.tilt-e.movementY*sens,-.85,1.35);return}if(bike.mounted){bike.look=clamp(bike.look+e.movementX*sens,-2.9,2.9);bike.tilt=clamp(bike.tilt-e.movementY*sens,-.76,.86);return}yaw+=e.movementX*sens;pitch=Math.max(-1.57,Math.min(1.57,pitch-e.movementY*sens))}};
+onmousemove=e=>{if(mapEditor.active)return;forageCursor=e.buttons?null:{u:e.clientX/innerWidth,v:1-e.clientY/innerHeight};if(developerPanel.open||optionsPanelEl.open||pack.open)return;const sens=.002*preferences.mouse/100/throwing.zoom;if(document.pointerLockElement||e.buttons){if(drone.view){drone.dir+=e.movementX*sens;drone.tilt=clamp(drone.tilt-e.movementY*sens,-.85,1.35);return}if(bike.mounted){bike.look=clamp(bike.look+e.movementX*sens,-2.9,2.9);bike.tilt=clamp(bike.tilt-e.movementY*sens,-.76,.86);return}yaw+=e.movementX*sens;pitch=Math.max(-1.57,Math.min(1.57,pitch-e.movementY*sens))}};
 onkeydown=e=>{
+if(developerPanel.open)return;
 if(e.ctrlKey&&['KeyW','KeyA','KeyS','KeyD','KeyE','KeyQ','KeyC','KeyG','Space','ShiftLeft','ShiftRight'].includes(e.code))e.preventDefault();
 if(e.code==='KeyO'&&!pack.open&&!e.ctrlKey&&!e.altKey&&!e.metaKey){if(!e.repeat)toggleOptions();return}
 if(optionsPanelEl.open){if(!e.repeat&&['KeyN','KeyV'].includes(e.code))sound.controls(e.code);return}
@@ -52,7 +60,6 @@ if(e.code==='KeyX'){if(drone.view){exitDroneView();return}if(drone.session){dron
 if(e.code==='Space')tryJump();
 if(e.code==='KeyT')greetWalker();
 if(e.code==='KeyG')punch();
-if(e.code==='KeyL'&&!e.repeat)daylight.jump();
 if(e.code==='KeyE'&&!meal&&!fly&&!shopFloor(x,z)){
  if(drone.view){exitDroneView();return}
  if(nearPilot()){startDroneView();return}
@@ -63,28 +70,13 @@ if(e.code==='KeyE'&&!meal&&!fly&&!shopFloor(x,z)){
 }
 if(!bike.mounted&&!fly&&!drone.view&&e.code==='KeyC')hero.third=!hero.third;
 if(bike.mounted&&e.code==='KeyC'){bike.first=!bike.first;bike.look=bike.tilt=0}
-if(meal?.gather)return;
-if(/^Digit[4-9]$/.test(e.code)){
- const [a,b,u,v]=[[-318,198,-295,229],[-233,164,-235,113],[-139,480,-128,494],[-13,363,-19,397],[49,251,57,265],[2,284,-3,309]][+e.code.at(-1)-4];
- reset();[x,z]=localMap(a,b);yaw=Math.atan2(u-a,b-v);pitch=e.code==="Digit4"?.38:e.code==="Digit7"?.09:-.05;hero.heading=yaw;return
-}
-if(e.code==='KeyH'){reset();[x,z]=orlikPoint(-18.45,-11);yaw=-3.613;pitch=-.11;hero.heading=yaw;return}
-if(e.code==='Digit0'){reset();[x,z]=localMap(-22,484);yaw=.08;pitch=-.14;hero.heading=yaw;return}
-if(e.code=='KeyM')reset(true);if(e.code=='KeyR')reset();
-if(e.code=='KeyJ'||e.code=='KeyZ'){
- const market=e.code=='KeyJ';
- const [cx,cz,,,angle]=buildings.find(b=>b[8]===(market?'market':'zabka'));
- reset();yaw=angle*rad-Math.PI;
- x=cx-64*Math.sin(yaw);z=cz+64*Math.cos(yaw);pitch=market?.07:.23;if(!market){[x,z]=shopWorld(0,-7);pitch=.04}
-}
-if(e.code=='KeyB'){reset();x=685;z=166;yaw=-.82;pitch=.17}
-if(e.code=='KeyF'&&!meal&&!bike.mounted&&!drone.view){if(!fly&&shopFloor(x,z)===0)fly=true;else if(valid(x,z,1.72)){fly=false;y=1.72}hero.air=0;hero.v=0}};
+};
 onkeyup=e=>keys.delete(e.code);onblur=()=>{lowerAim();keys.clear();fight.block=false};
 function valid(X,Z,Y){return inside(X,Z)&&(Y>2||!trafficSolid(X,Z))&&!solid.some(t=>t(X,Z,1,Y))}
 function tick(now){
  let dt=clamp((now-last)/1000,0,.05);last=now;
  if(mapEditor.active){mapEditor.tick(dt);requestAnimationFrame(tick);return}
- if(optionsPanelEl.open||pack.open){requestAnimationFrame(tick);return}
+ if(developerPanel.open||optionsPanelEl.open||pack.open){requestAnimationFrame(tick);return}
  daylight.tick(dt);districtLife.tick(dt);updatePeople(dt);updateTraffic(dt);updateAmbulance(dt);updateBatons();updateMeal();updateThrows(dt);combatTick(dt);updateStore();updateDrone(dt);
  stamina=Math.min(100,stamina+10*dt);
  ui('stam').textContent='WYTRZYMAŁOŚĆ  '+Math.round(stamina)+' / 100';

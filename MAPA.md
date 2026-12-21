@@ -25,7 +25,8 @@ Otwórz `index.html` w przeglądarce z obsługą WebGL 2. Kliknij w okno gry, ż
 
 Gra to pojedynczy katalog bez procesu budowania. Skrypty wczytują się w kolejności z `index.html`: dane → modele osiedla → renderer → gra → ruch uliczny → pętla główna.
 
-- **index.html** – główny skrypt: interfejs (HUD, plecak, ustawienia, panel sklepu) i cała pętla gry — `tick()`, obsługa klawiatury i myszy (ruch, rower, lot, teleportacja, ciosy).
+- **index.html** – główny skrypt: interfejs (HUD, plecak, ustawienia, panel sklepu) i cała pętla gry — `tick()`, obsługa klawiatury i myszy (ruch, rower, lot, ciosy).
+- **developer.js** – panel dewelopera w ustawieniach, teleporty, narzędzia do testowania świata i zdarzeń.
 - **renderer.js** – renderer WebGL2: szablony GLSL, partie instancji (`box()`), mapa cieni 4096², sloty tekstur (ulice, szyldy, NEMO, market) i rysowanie klatki z cel-shadingiem i obrysem.
 - **scene.js** – scena świata: kolizje (`solid[]`, `clear[]`, `inside()`, `area()`), raster terenu z drogami i parkingami z autami, drzewa i trawy; wywołuje `makeDistrict()`.
 - **map.js** – plan starego osiedla: obrysy budynków, drogi, ścieżki, alejki i 26 miejsc parkingowych — używany do kolizji gracza i ruchu.

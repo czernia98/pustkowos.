@@ -424,6 +424,7 @@ function init(){
  };
  daylight.collect();
  mapEditor.refresh=groundChanged=>{
+   minimap.invalidate();
    if(groundChanged){
      gl.activeTexture(gl.TEXTURE4);
      gl.texImage2D(D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,ground);
@@ -479,6 +480,7 @@ function init(){
  if(mapEditor.active)batonLight.fill(0);else projectBatons(eye,y,p);
  gl.uniform4fv(gl.getUniformLocation(outline,'sporesB[0]'),batonLight);
  gl.uniform1f(gl.getUniformLocation(outline,'visionAge'),mapEditor.active?31:townTime-visionStart);
- gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3)
+ gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3);
+ minimap.render(y)
  }
 }

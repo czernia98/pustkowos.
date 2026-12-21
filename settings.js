@@ -29,10 +29,10 @@ for(const [k] of sliders){
  input.onchange=()=>sound.preview(k)
 }
 document.getElementById('muteAll').onchange=e=>{preferences.muted=e.target.checked;saveOptions()};
-document.getElementById('optionsReset').onclick=()=>{Object.assign(preferences,optionDefaults);daylight.reset();saveOptions()};
+document.getElementById('optionsReset').onclick=()=>{Object.assign(preferences,optionDefaults);saveOptions()};
 function toggleOptions(){
  if(optionsPanelEl.open){optionsPanelEl.close();return}
- keys.clear();fight.block=false;
+ lowerAim();keys.clear();fight.block=false;
  if(document.pointerLockElement)document.exitPointerLock();
  sound.begin();sound.pauseRide();showOptions();optionsPanelEl.showModal()
 }

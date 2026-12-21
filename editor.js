@@ -254,7 +254,7 @@ const mapEditor=(()=>{
     <label>Szerokość w m<input id="ed-size" type="number" min="1" max="4000"></label>
     <label>Obrót w °<input id="ed-angle" type="number" value="0" step=".1"></label>
     <button id="ed-clear">Usuń podkład</button></div></details>
-    <button id="ed-close">F2 · Wróć do gry</button></div>
+    <button id="ed-close">Wróć do gry</button></div>
     <div id="ed-guide">PPM obrót · WASD lot · Q/E wysokość · Scroll zoom · Shift szybciej · Esc anuluj</div>
     <div id="ed-status" role="status"></div>`;
    document.body.append(root);overlay=id('view');ctx=overlay.getContext('2d');
@@ -294,7 +294,7 @@ const mapEditor=(()=>{
      Object.assign(cam,{x:X(x)-Math.sin(yaw)*6,z:Z(z)+Math.cos(yaw)*6,h:9,yaw,pitch:-.76});
      cancel()
    }else{
-     cancel();if(dirty)notifyPlayer('Zmiany na mapie są niezapisane · F2 i Ctrl+S',4)
+     cancel();if(dirty)notifyPlayer('Niezapisane zmiany · otwórz edytor w panelu dewelopera',4)
    }
  }
  function topView(force){
@@ -380,7 +380,6 @@ const mapEditor=(()=>{
    mode='pick';commit(newKey(),{type:'path',points:stroke,width:1.8});stroke=[];return true
  }
  function keyDown(e){
-   if(e.code==='F2'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)toggle();return}
    if(!active)return;
    e.stopImmediatePropagation();
    if(e.code==='Escape'){cancel();return}

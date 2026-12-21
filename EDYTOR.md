@@ -1,6 +1,6 @@
 # Pustków Osiedle – edytor mapy
 
-Kliknij dwukrotnie **Edytor.cmd** w folderze PS. Jeśli gra jest już włączona, naciśnij **F2**. Kolejne naciśnięcie F2 pozwala sprawdzić zmiany w grze bez przeładowywania strony.
+Kliknij dwukrotnie **Edytor.cmd** w folderze PS. W grze wybierz **Ustawienia → Panel dewelopera → Świat → Edytor mapy → Otwórz edytor**. Kliknij **Wróć do gry**, aby sprawdzić zmiany bez przeładowywania strony.
 
 ## Pierwsza poprawka
 

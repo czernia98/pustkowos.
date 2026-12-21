@@ -74,11 +74,7 @@ const districtLife=(()=>{
      commuters.push(p);
      if(daylight.hour<start||daylight.hour>=s.back){s.stop='home';[p.x,p.z]=home;p.inCar=true}
    }
-   document.getElementById('startEvent').onclick=()=>{
-     toggleOptions();
-     if(incident){notifyPlayer('Trwa już inne zdarzenie',2);return}
-     if(!begin(document.getElementById('eventKind').value))notifyPlayer('Brak wolnego pojazdu lub miejsca. Spróbuj za chwilę.',3)
-   }
+
  }
  function advance(p,line,d){
    const [u,v]=line.at(d),[a,b]=line.at(Math.min(line.length,d+.24));
@@ -192,7 +188,7 @@ const districtLife=(()=>{
      }
    }
    if(kind==='car'||kind==='flat'){e.power=1;e.stage='112 · przyjęto zgłoszenie'}
-   incident=e;hud.hidden=false;document.getElementById('startEvent').disabled=true;
+   incident=e;hud.hidden=false;
    return true
  }
  function finish(){
@@ -208,7 +204,6 @@ const districtLife=(()=>{
    }
    for(const p of [...crew,...extras]){p.inCar=true;p.spraying=false}
    incident=null;nextEvent=townTime+55+Math.random()*65;hud.hidden=true;
-   document.getElementById('startEvent').disabled=false
  }
  function police(e,dt){
    const c=patrol;
@@ -442,5 +437,5 @@ const districtLife=(()=>{
      }
    }
  }
- return {setup,tick,draw,hoses,limit,solid:blocked,engine,get event(){return incident}}
+ return {setup,tick,draw,hoses,request:kind=>!incident&&Object.hasOwn(names,kind)&&begin(kind),limit,solid:blocked,engine,get event(){return incident}}
 })();
