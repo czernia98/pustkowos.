@@ -70,6 +70,13 @@ const minimap=(()=>{
    if(fill){ctx.fillStyle=fill;ctx.fill()}
    if(border){ctx.lineWidth=width;ctx.strokeStyle=border;ctx.stroke()}
  }
+ function markers(badge){
+   shops.forEach(p=>badge(p,'shop','#22734f'));
+   if(!bike.mounted)badge(bike,'bike','#176784');
+   if(ambulance.lights)badge(ambulance,'cross','#c23e34');
+   if(patrol.alarm)badge(patrol,'alert','#245bb2');
+   if(districtLife.event)badge(districtLife.event,'alert','#dc4b23',true);
+ }
  function render(angle){
    if(mapEditor.active)return;
    if(dirty)rebuild();
@@ -99,11 +106,7 @@ const minimap=(()=>{
      ctx.strokeStyle=paper;ctx.lineWidth=type==='cross'?3.4:type==='alert'?2.9:1.55;
      ctx.stroke(icons[type]);ctx.restore()
    }
-   shops.forEach(p=>badge(p,'shop','#22734f'));
-   if(!bike.mounted)badge(bike,'bike','#176784');
-   if(ambulance.lights)badge(ambulance,'cross','#c23e34');
-   if(patrol.alarm)badge(patrol,'alert','#245bb2');
-   if(districtLife.event)badge(districtLife.event,'alert','#dc4b23',true);
+   markers(badge);
    ctx.restore();
    ctx.save();ctx.rotate((drone.view?drone.dir:bike.mounted?bike.dir:fly?angle:hero.heading)-angle);
    ctx.lineWidth=3.1;ctx.strokeStyle=ink;ctx.stroke(icons.arrow);ctx.fillStyle=paper;ctx.fill(icons.arrow);ctx.restore();
@@ -112,5 +115,65 @@ const minimap=(()=>{
    ctx.font='bold 13px Segoe UI, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
    ctx.fillStyle=paper;ctx.fillText('N',nx,nz)
  }
- return {render,invalidate(){dirty=true}}
+ const panel=document.getElementById('townMap'),view=document.getElementById('mapView');
+ const map=view.getContext('2d');
+ let zoom=1,panX=0,panY=0,restoreLock=false;
+ function drawMap(){
+   if(!panel.open)return;
+   if(dirty)rebuild();
+   const w=view.clientWidth,h=view.clientHeight,dpr=Math.min(devicePixelRatio,2);
+   if(view.width!==Math.round(w*dpr))view.width=Math.round(w*dpr);
+   if(view.height!==Math.round(h*dpr))view.height=Math.round(h*dpr);
+   map.setTransform(dpr,0,0,dpr,0,0);map.clearRect(0,0,w,h);
+   const k=zoom*Math.min(w/atlas.width,h/atlas.height);
+   const dw=k*atlas.width,dh=k*atlas.height;
+   const limitX=Math.max(0,(dw-w)/2),limitY=Math.max(0,(dh-h)/2);
+   panX=clamp(panX,-limitX,limitX);panY=clamp(panY,-limitY,limitY);
+   map.save();map.translate((w-dw)/2+panX,(h-dh)/2+panY);
+   map.drawImage(atlas,0,0,dw,dh);
+   map.lineJoin=map.lineCap='round';
+   function mark(p,type,color){
+     map.save();map.translate((p.x-left)*k,(p.z-top)*k);
+     map.beginPath();map.arc(0,0,type==='arrow'?15:10,0,tau);
+     map.fillStyle=color;map.fill();map.strokeStyle=paper;map.lineWidth=2;map.stroke();
+     if(type==='arrow'){
+       map.rotate(bike.mounted?bike.dir:fly?yaw:hero.heading);
+       map.fillStyle=paper;map.fill(icons.arrow)
+     }else map.stroke(icons[type]);
+     map.restore()
+   }
+   markers(mark);
+   mark(bike.mounted?bike:{x,z},'arrow','#126bb0');
+   map.restore();
+   map.fillStyle=ink;map.beginPath();map.arc(w-27,27,17,0,tau);map.fill();
+   map.fillStyle=paper;map.font='bold 14px Segoe UI, sans-serif';map.textAlign='center';
+   map.fillText('N',w-27,32)
+ }
+ view.onwheel=e=>{
+   e.preventDefault();
+   const next=clamp(zoom*Math.exp(-e.deltaY*.0015),1,6),ratio=next/zoom;
+   panX=panX*ratio+(e.offsetX-view.clientWidth/2)*(1-ratio);
+   panY=panY*ratio+(e.offsetY-view.clientHeight/2)*(1-ratio);
+   zoom=next;drawMap()
+ };
+ view.onpointerdown=e=>{if(e.button===0)view.setPointerCapture(e.pointerId)};
+ view.onpointermove=e=>{
+   if(!view.hasPointerCapture(e.pointerId))return;
+   panX+=e.movementX;panY+=e.movementY;drawMap()
+ };
+ window.addEventListener('resize',drawMap);
+ function toggleMap(){
+   if(panel.open){
+     panel.close();
+     if(restoreLock)canvas.requestPointerLock()?.catch(()=>{});
+     return
+   }
+   keys.clear();lowerAim();fight.block=false;
+   restoreLock=document.pointerLockElement===canvas;
+   if(restoreLock)document.exitPointerLock();
+   zoom=1;panX=panY=0;
+   panel.showModal();drawMap()
+ }
+ document.getElementById('closeMap').onclick=toggleMap;
+ return {render,toggleMap,get open(){return panel.open},invalidate(){dirty=true}}
 })();

@@ -87,7 +87,7 @@ function createActorMesh(){
    buildBike(eye);
    drawMushrooms(eye,segment);
    drawBatons(eye,segment);
-   drawPeople(eye,segment);districtLife.hoses(segment);
+   drawPeople(eye,segment);drawCats(eye,segment);districtLife.hoses(segment);
    gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
    gl.bufferSubData(gl.ARRAY_BUFFER,0,parts.subarray(0,count*11));
    gl.drawArraysInstanced(gl.TRIANGLES,0,verts.length/6,count)
@@ -125,7 +125,7 @@ function ride(dt,gas,steer){
     if(valid(X,Z,1.72+b.air)){b.dir=dir;b.x=X;b.z=Z;b.spin+=sv*dt/R}
     else b.speed=0
    }
-   checkImpacts();
+   checkCatImpacts();checkImpacts();
    deathCamera();
    return
  }
@@ -159,7 +159,7 @@ function ride(dt,gas,steer){
    b.dir=dir;b.x=x=X;b.z=z=Z;b.spin+=dist/R;
    if(gas>0)b.crank+=dist*1.77
  }else b.speed=0;
- checkImpacts();
+ checkCatImpacts();checkImpacts();
  let heading=b.dir+b.look;
  if(b.first){
    let eye=bikePoint([.55,1.36,0]);
