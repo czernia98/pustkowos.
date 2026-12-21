@@ -1,5 +1,6 @@
 const ui=id=>document.getElementById(id);
 const items={
+ tent:{name:'Namiot',icon:'<path fill="#68834b" stroke="#d4dfac" stroke-width="2" d="M3 52 21 13 43 16 61 48 36 52Z"/><path fill="#abc47d" d="M4 51 21 15 36 51Z"/><path fill="#283a2f" d="M11 51 21 25 29 51Z"/><path stroke="#ffbf64" stroke-width="3" d="M18 7 37 53M24 7 3 53"/>'},
  mushroom:{name:'Muchomor',icon:'<path fill="#fff2c5" d="M27 29h10l4 24q-9 8-18 0Z"/><path fill="#ffe5ae" d="M23 41l9-10 10 10Z"/><path fill="#fa3a2a" stroke="#fdad68" stroke-width="2" d="M5 31Q11 7 32 7T59 31Q34 43 5 31Z"/><g fill="#fff9df"><circle cx="23" cy="17" r="4"/><circle cx="38" cy="13" r="3"/><circle cx="15" cy="27" r="3"/><circle cx="32" cy="27" r="4"/><circle cx="48" cy="24" r="3"/></g>'},
  bottle:{name:'Butelka po piwie',icon:'<path fill="#84431a" stroke="#f1ba70" stroke-width="2" d="M27 6H37V22Q45 26 45 34V57H19V34Q19 26 27 22Z"/><path stroke="#f8dabb" stroke-width="3" d="M26 7H38M24 33V50"/><path fill="#cb9c55" d="M19 36H45V46H19Z"/>'},
  wafer:{name:'Prince Polo',hp:25,icon:'<g transform="rotate(-28 32 32)"><path fill="#f3bd35" d="M3 19H61V45H3Z"/><path fill="#862f23" d="M8 22H56V42H8Z"/><path fill="#fff5c9" d="M14 25l5 4 4-6 4 6 5-4-1 6H15Z"/><text x="12" y="39" font-size="9" font-weight="bold" fill="#fff">PRINCE</text></g>'},
@@ -15,13 +16,13 @@ function notifyPlayer(text,duration=1.6){
 function refreshBag(){
  function cell(id,i){
    let item=items[id];
-   return '<button class="slot '+(selected===i?'selected':'')+(throwing.slot===i?' equipped':'')+'" data-index="'+i+'"><span>'+(i+1)+'</span>'+(item?'<svg viewBox="0 0 64 64">'+item.icon+'</svg>'+(pack.open?item.name+'<br>'+(id==='mushroom'?'Halucynacje · 30 s':id==='bottle'?'Do rzucania':id==='baton'?'Broń · cios ×1,5 · zasięg ×1,5':item.hp?'+ '+item.hp+' HP':'Wytrzym. → 100%'):''):'—')+'</button>'
+   return '<button class="slot '+(selected===i?'selected':'')+(throwing.slot===i?' equipped':'')+'" data-index="'+i+'"><span>'+(i+1)+'</span>'+(item?'<svg viewBox="0 0 64 64">'+item.icon+'</svg>'+(pack.open?item.name+'<br>'+(id==='tent'?'Sprzęt biwakowy':id==='mushroom'?'Halucynacje · 30 s':id==='bottle'?'Do rzucania':id==='baton'?'Broń · cios ×1,5 · zasięg ×1,5':item.hp?'+ '+item.hp+' HP':'Wytrzym. → 100%'):''):'—')+'</button>'
  }
  ui('quick').innerHTML=bag.slice(0,3).map(cell).join('');
  ui('slots').innerHTML=bag.map(cell).join('');
  ui('count').textContent=bag.filter(Boolean).length+' / 10  ·  '+checkout.money+' zł  ·  '+health+' HP  ·  '+Math.round(stamina)+' wytrzym.';
- ui('consume').disabled=!bag[selected]||!health;
- ui('consume').textContent=bag[selected]==='mushroom'?'Zjedz muchomora':bag[selected]==='bottle'?(throwing.slot===selected?'Schowaj butelkę':'Weź do ręki'):bag[selected]==='baton'?'Pałka · używana w walce':'Użyj przedmiotu';
+ ui('consume').disabled=!bag[selected]||!health||bag[selected]==='tent';
+ ui('consume').textContent=bag[selected]==='tent'?'Namiot w plecaku':bag[selected]==='mushroom'?'Zjedz muchomora':bag[selected]==='bottle'?(throwing.slot===selected?'Schowaj butelkę':'Weź do ręki'):bag[selected]==='baton'?'Pałka · używana w walce':'Użyj przedmiotu';
  ui('hp').textContent='ŻYCIE   '+health+' / 100';ui('fill').style.width=health+'%';
  ui('stam').textContent='WYTRZYMAŁOŚĆ   '+Math.round(stamina)+' / 100';ui('stamFill').style.width=stamina+'%';
  checkout.beer=bag.filter(i=>i==='beer').length;checkout.wafer=bag.filter(i=>i==='wafer').length;checkout.energy=bag.filter(i=>i==='energy').length
@@ -52,6 +53,7 @@ function useItem(i){
  if(pack.open)pack.close();
  fight.block=false;fight.pending=false;
  const id=bag[i];
+ if(id==='tent')return notifyPlayer('Namiot w plecaku');
  if(id==='bottle')return equipBottle(i);
  if(id==='baton')return notifyPlayer('Pałka służy do bicia  ·  LPM / G');
  throwing.slot=-1;lowerAim();

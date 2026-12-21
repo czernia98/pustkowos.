@@ -21,14 +21,19 @@ districtRoads();sportsSurfaces();
 function paintRect(x,z,w,d,a,color){
  g.save();g.translate(x,z);g.rotate(a*rad);g.fillStyle=color;g.fillRect(-w/2,-d/2,w,d);g.restore()
 }
-function line([w,...p],walk,edge=false){
+function line(route,walk,edge=false,color=null){
+ if(route===postAccess){
+   if(edge)paintPostAccess();
+   return
+ }
+ const [w,...p]=route;
  g.beginPath();g.moveTo(p[0],p[1]);
  for(let i=2;i<p.length;i+=2){
    let x=p[i-2],z=p[i-1],u=p[i]-x,v=p[i+1]-z;
    g.lineTo(p[i],p[i+1]);
    if(!edge)area(x+u/2,z+v/2,Math.hypot(u,v)+w,w+2,Math.atan2(v,u)/rad)
  }
- g.strokeStyle=edge?'#0000ff':walk?'#00ff00':'#ff0000';g.lineWidth=w+(edge?1.2:0);g.stroke()
+ g.strokeStyle=color??(edge?'#0000ff':walk?'#00ff00':'#ff0000');g.lineWidth=w+(edge?1.2:0);g.stroke()
 }
 // Paint walkways first so a crossing never cuts a road in half.
 for(let edge of [true,false]){

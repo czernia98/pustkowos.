@@ -257,14 +257,99 @@ function moveCar(c,dt){
  else if(rev){startLine(c,c.routes.exit,'exit');c.timer=.35}
  else {c.mode='away';c.timer=1+Math.random()*5}
 }
+// One reusable driver. The ambulance also returns this car to 'away' after a KO.
+let garageCar=null,garageSearch=null,nextGarage=8+Math.random()*12;
+function garageExit(g){
+ // Intersect the driveway with the gravel lane, then head north and west out of town.
+ const road=roadPoints(roads.indexOf(postAccess));
+ const points=[carPoint(g,-g.depth/2,0),carPoint(g,2.4,0)];
+ for(let i=1;i<road.length;i++){
+   const [a,r]=localCar(g,...road[i-1]),[b,s]=localCar(g,...road[i]);
+   if(r<0||s>0)continue;
+   const distance=a+(b-a)*r/(r-s);
+   points.push(carPoint(g,distance,0));
+   for(let j=i-1;j>=0;j--)if(rescueDistance(points.at(-1),road[j])>4)points.push(road[j]);
+   break
+ }
+ return drivingLine([...points,localMap(-462,217),localMap(-485,111),
+   localMap(-541,130),localMap(-600,149),localMap(-680,175)])
+}
+function* findGarage(g){
+ const start=carPoint({x,z,dir:Math.random()*Math.PI*2},8+Math.random()*12,0);
+ if(!valid(...start,1.72)||rescueDistance(start,[g.x,g.z])<6)return;
+ const path=yield* districtLife.path(start,carPoint(g,.68,0),true);
+ if(!path||rescueDistance(start,[x,z])>25||!valid(...start,1.72))return;
+ if(!garageCar){
+   resident(0,0,0,'driver',0);
+   garageCar={driver:residents.at(-1),id:traffic.length,engineAt:0};
+   traffic.push(garageCar)
+ }
+ const c=garageCar;
+ Object.assign(c.driver,{x:start[0],z:start[1],driver:true,inCar:false,drivingWalk:true,
+   coat:trafficPick([0xb34638,0x28607a,0x4d7041,0x383740,0xb57934])});
+ startLine(c,garageExit(g),'parked');
+ Object.assign(c,{garage:g,path,walked:0,stage:'approach',timer:0,door:0,cooldown:Infinity,
+   cruise:5.5+Math.random()*2,color:trafficPick(['a63238','364857','e0dcd2','326759','254d84','d79435'])})
+}
+function updateGarages(dt){
+ const c=garageCar;
+ if(c?.garage){
+   const g=c.garage,p=c.driver;
+   p.openingGate=0;
+   if(p.down)c.mode='away';
+   if(c.mode==='exit'&&c.travel>g.depth/2+4.5)c.stage='close';
+   if(c.mode==='away'||c.stage==='close'){
+     // Leave the doorway clear if the player walked in behind the car.
+     const [f,r]=localCar(g,x,z);
+     if(g.open===1&&!fly&&f> -g.depth&&f<2.1&&Math.abs(r)<g.width/2+.3)return;
+     g.open=Math.max(0,g.open-dt/1.45);
+     if(!g.open){c.garage=null;nextGarage=townTime+45+Math.random()*55}
+     return
+   }
+   if(c.mode!=='parked'||p.fighting||p.returning||townTime-p.hit<4.6)return;
+   if(c.stage==='approach'){
+     c.walked=Math.min(c.path.length,c.walked+dt*1.65);
+     if(walkDriver(p,c.path.at(c.walked),dt)&&c.walked===c.path.length)c.stage='open'
+   }else if(c.stage==='open'){
+     p.dir=g.dir+Math.PI;
+     g.open=Math.min(1,g.open+dt/1.45);
+     const angle=garageSwing(g);
+     p.openingGate=Math.min(1,angle*1.6);
+     const [u,v]=carPoint(g,.68+(g.width/2-.16)*Math.sin(angle),0);
+     p.x=u;p.z=v;p.step+=dt*5;p.drivingWalk=true;
+     if(g.open===1)c.stage='side'
+   }else if(c.stage==='side'){
+     if(walkDriver(p,carPoint(g,1.9,-1.23),dt))c.stage='enter'
+   }else if(c.stage==='enter'){
+     if(walkDriver(p,carPoint(c,.38,-1.23),dt)){
+       p.dir=g.dir+Math.PI/2;c.door=1;c.stage='board'
+     }
+   }else if(c.door<=.55){
+     p.inCar=true;c.mode='exit';c.timer=.75
+   }
+   return
+ }
+ if(townTime<nextGarage||!health||fly)return;
+ if(c&&(c.mode!=='away'||c.driver.down))return;
+ if(!garageSearch){
+   const near=garages.filter(g=>Math.hypot(x-g.x,z-g.z)*scale<48);
+   if(!near.length){nextGarage=townTime+2;return}
+   garageSearch=findGarage(trafficPick(near))
+ }
+ if(garageSearch.next().done){garageSearch=null;nextGarage=townTime+1}
+}
+function garageSwing(g){
+ return g.open*g.open*(3-2*g.open)*Math.PI/2
+}
 function updateTraffic(dt){
+ updateGarages(dt);
  for(const node of junctions){
    const c=node.owner;
    if(c&&(c.mode==='parked'||c.mode==='away'||Math.hypot(c.x-node.pos[0],c.z-node.pos[1])*scale>11))node.owner=null
  }
  for(const c of traffic){
    c.door=Math.max(0,c.door-dt);c.cooldown-=dt;
-   if(c.incident)continue;
+   if(c.incident||c===garageCar&&c.mode!=='exit')continue;
    if(c.police){if(c.timer>0)c.timer-=dt;else patrolTick(c,dt);continue}
    if(!c.driver.inCar){driverTick(c,dt);continue}
    if(c.timer>0){c.timer-=dt;continue}
@@ -279,8 +364,13 @@ function buildTraffic(eye){
  for(const c of traffic){
    if(c.mode==='away'||eye[1]<40&&Math.hypot((c.x-470)*scale-eye[0],(c.z-310)*scale-eye[2])>155)continue;
    if(c.police){drawPatrol(c);continue}
+   const floor=c.garage?c.garage.level+.1:null;
    function part(f,y,r,w,h,d,col,round=0,turn=0,material=0){
      const [u,v]=carPoint(c,f,r);
+     if(floor!==null){
+       const blend=clamp((c.garage.depth/2+2-c.travel-f)/2,0,1);
+       y+=blend*(floor-elevation(u,v))
+     }
      box(u,y,v,w,h,d,col,c.dir/rad+turn,material,3+round)
    }
    const paint=c.color,glass='344b59',black='232429',brake=c.speed<.3&&c.driver.inCar;

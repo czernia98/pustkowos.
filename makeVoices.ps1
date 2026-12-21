@@ -36,11 +36,17 @@ $sentences=@(
 "Dziękuję, do widzenia.",
 "Pięć złotych za piwo. Dziękuję!",
 "Nie, dziękuję.",
-"Prince Polo za dwa złote. Proszę bardzo!"
+"Prince Polo za dwa złote. Proszę bardzo!",
+"Siema, chcesz polatać dronem?",
+"Elo byku chcesz drona?",
+"Siema wariacie obczaj moją zabawkę, chcesz polatać?",
+"No i co fajne nie? Chcesz jeszcze ?",
+"Dobrze Ci poszło, jak coś to wbijaj po więcej.",
+"Uszanowanie, czego pan u mnie szuka?"
 )
 $clips=@()
 for($i=0;$i -lt $sentences.Count;$i++){
- $name=if($i%2 -eq 0){"Microsoft Adam"}else{"Microsoft Paulina"}
+ $name=if($i -ge 28 -or $i%2 -eq 0){"Microsoft Adam"}else{"Microsoft Paulina"}
  $engine.Voice=[Windows.Media.SpeechSynthesis.SpeechSynthesizer]::AllVoices | Where-Object DisplayName -eq $name
  $stream=Wait-SpeechResult ($engine.SynthesizeTextToStreamAsync($sentences[$i])) $streamType
  $reader=$readerType::new($stream.GetInputStreamAt(0))

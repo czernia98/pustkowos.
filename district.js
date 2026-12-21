@@ -21,8 +21,29 @@ function buildGround(){
      x+4,b,z,dx,1,dz,x+4,d,z+4,dx,1,dz,x,c,z+4,dx,1,dz)
  }
 }
+// B393. Local +v faces the street, +u faces the access road.
+const postAngle=-Math.atan2(5.3,27.7);
+function postPoint(u,v){
+ const c=Math.cos(postAngle),s=Math.sin(postAngle);
+ return localMap(-471.3+c*u-s*v,374.25+s*u+c*v)
+}
+// Junction west of B393, in metres east along the main road and north up the side street.
+function postCorner(e,n){
+ const length=Math.hypot(167,34);
+ return localMap(-483+(167*e-34*n)/length,419-(34*e+167*n)/length)
+}
+let postAccess,postGravel,postPaving;
 function districtRoads(){
- for(const [type,p] of district.lines){
+ for(const [type,points] of district.lines){
+   const p=points;
+   // Separate the sidewalk from the carriageway and round the corner towards B393.
+   if(type==='pedestrian'&&p.length===2&&p[0][0]===-517&&p[0][1]===252&&p[1][0]===-483&&p[1][1]===419){
+     roads.push([5.8/scale,...p.flatMap(v=>localMap(...v))]);
+     const walk=[postCorner(4.3,Math.hypot(167,34)),postCorner(4.3,7),
+       postCorner(4.7,6),postCorner(5.8,5.25),postCorner(30.8,6.1)];
+     paths.push([2.1/scale,...walk.flat()]);
+     continue
+   }
    const foot=['path','footway','pedestrian','cycleway','track'].includes(type);
    const width=foot?2.1:type==='tertiary'?6.6:type==='service'?4.1:5.5;
    let run=[];
@@ -38,6 +59,41 @@ function districtRoads(){
    }
    finish()
  }
+ // From the street between B292 and B295, past B304 and the shop to B393.
+ const gravel=[[-476.6,220.96],[-474.3,230],[-473.2,238],[-473.9,248],
+   [-474.6,264],[-474.1,284],[-474.8,301],[-477.1,310],[-476.1,316],
+   fishingWorld(-13,-4.65),fishingWorld(6,-4.65),[-463.5,359],[-459.4,380]];
+ const paving=[[-458.1,386.8],[-452.5,411.58]];
+ const route=(width,points)=>[width/scale,...points.flatMap(v=>localMap(...v))];
+ postGravel=route(4.1,gravel);
+ postPaving=route(2.5,[gravel[gravel.length-1],...paving]);
+ postAccess=route(4.1,[...gravel,...paving]);
+ roads.push(postAccess)
+}
+// Red outline opposite B304. u follows the row south, v points towards the gravel road.
+const garageAngle=Math.atan2(139,34),garageFront=7.7,garageLength=12*3.45;
+function garagePoint(u,v){
+ const c=Math.cos(garageAngle),s=Math.sin(garageAngle);
+ return localMap(-457.8+c*u-s*v,287.7+s*u+c*v)
+}
+function paintPostAccess(){
+ // Join both ends of the crossing to the sidewalks at the rounded corner.
+ for(const landing of [
+   [2.1/scale,...postCorner(-15,4.7),...postCorner(-3.55,5.1)],
+   [2.1/scale,...postCorner(3.55,5.2),...postCorner(5.8,5.25)]
+ ])line(landing,true);
+ // Continuous gravel apron from the road to the doors.
+ g.beginPath();
+ g.moveTo(...garagePoint(-garageLength/2,garageFront));
+ g.lineTo(...garagePoint(garageLength/2,garageFront));
+ for(const p of [[-477,310],[-474.8,301],[-474.1,284],[-474.5,269]])g.lineTo(...localMap(...p));
+ g.closePath();g.fillStyle='#000000';g.fill();
+ // Gravel runs continuously from the lane to the shop steps and garage.
+ paintRect(...localMap(...fishingWorld(0,-1.5)),9.6/scale,3/scale,FISH_ANGLE,'#000000');
+ paintRect(...localMap(...fishingWorld(-6.425,-.9)),3.45/scale,4.8/scale,FISH_ANGLE,'#000000');
+ line(postGravel,false,false,'#000000');
+ line(postPaving,true,false,'#ffffff');
+ line([2.15/scale,...postPoint(0,14.4),...postPoint(0,17.4),...postPoint(10.8,17.4)],true,false,'#ffffff')
 }
 function sportsSurfaces(){
  paintRect(...localMap(-297.5,213),23/scale,17/scale,-3,'#00ff00');
@@ -97,7 +153,7 @@ function makeDistrict(){
    if(u>-30&&u<30&&v>=-30&&v<=19)heightGrid[j*316+i]=201
  }
  levelOrlik();levelChurchSteps();buildGround();
- buildNemo();outdoorPool();
+ buildNemo();outdoorPool();garageRow304();
  for(const {p,H,kind} of district.structures){
    const xs=p.map(a=>a[0]),zs=p.map(a=>a[1]);
    const e=(Math.min(...xs)+Math.max(...xs))/2,s=(Math.min(...zs)+Math.max(...zs))/2;
@@ -111,7 +167,9 @@ function makeDistrict(){
    if(p.length===16&&Math.hypot(e+268.6,s-218.9)<.1){oldChurch298();continue}
    if(p.length===17&&Math.hypot(e+290.25,s-313)<.1){market305(p);continue}
    if(church){largeChurch015(p);continue}
+   if(p.length===4&&Math.hypot(e+461.75,s-336.65)<.1){fishing394(p);continue}
    const col=school?'e5c992':water?'b5dce0':kind==='m'?pick(['d9d3bb','e5dec7','d6d7bf']):'baa998';
+   if(p.length===4&&Math.hypot(e+471.3,s-374.25)<.1){postOffice393();continue}
    fixedLevel=elevation(X,Z);
    const top=H;
    roof(p,top+fixedLevel);
@@ -166,7 +224,7 @@ function makeDistrict(){
      for(let j of [-3.6,3.6])B(j,2.36,-.6,.06,.06,1.2,'ffffff')
    }
  }
- buildOrlik();sportsQuarter();stadiumFence();
+ buildOrlik();sportsQuarter();stadiumFence();postGarden393();
  const pixels=g.getImageData(0,0,4096,4096).data;
  for(const [e,s,h] of district.trees){
    if(Math.hypot(e+297,s-238)<20)continue;
@@ -179,6 +237,11 @@ function makeDistrict(){
    if(solid.some(test=>test(x,z,4,1)))continue;
    const ix=Math.floor((x+1200)*atlasScale),iz=Math.floor((z+700)*atlasScale);
    if(pixels[(iz*4096+ix)*4+3])continue;
+   // These two surveyed trees form the pair of tall pines in front of the post office.
+   if((e===-472&&s===399)||(e===-469&&s===397)){
+     postPine(x,z,h+3);
+     continue
+   }
    forestTrees.push([x,z]);
    mapEditor.group('tree',()=>{
    box(x,h*.32,z,.33,h*.68,.33,'674a39',0,9);
@@ -188,6 +251,219 @@ function makeDistrict(){
  }
  galleryBlocks.plant(pixels);
  scatterMushrooms(pixels);
+}
+// Origin at the threshold. Positive forward distance points out onto the apron.
+const garages=[];
+function garageShell(x,z,a,width,depth,height,color){
+ const g={x,z,dir:a+Math.PI,width,depth,level:fixedLevel,open:0,parts:[]};
+ garages.push(g);
+ const G=frame(x,z,a/rad);
+ for(const side of [-1,1])G(side*(width/2-.04),height/2,-depth/2,.08,height,depth,color,13);
+ G(0,(height-.13)/2,-depth+.04,width,height-.13,.08,color,13);
+ // Keep the entire footprint reserved for scenery, even while the doors are open.
+ const c=Math.cos(a),s=Math.sin(a);
+ area(x+s*depth/2/scale,z-c*depth/2/scale,width/scale,depth/scale,a/rad);
+ solid.push((X,Z,r=0,Y=1)=>{
+   if(Y>height+.3||Math.abs(X-x)>16+r||Math.abs(Z-z)>16+r)return false;
+   const dx=(X-x)*scale,dz=(Z-z)*scale,pad=r*scale;
+   const f=dz*c-dx*s,right=dx*c+dz*s;
+   if(g.open===1&&f>0&&f<width/2+pad&&Math.abs(Math.abs(right)-width/2)<pad+.06)return true;
+   return f<pad&&f>-depth-pad&&Math.abs(right)<width/2+pad&&
+     (g.open<1||Math.abs(right)>width/2-.08-pad||f< -depth+.08+pad)
+ });
+ // Build closed doors with the walls. Keep their instance offsets for hinge animation.
+ return (u,y,v,w,h,d,col,material=0,batch=0)=>{
+   const offset=batches[batch].length;
+   G(u,y,v,w,h,d,col,material,batch);
+   g.parts.push({batch,offset,u,v})
+ }
+}
+function garageRow304(){
+ const pitch=garageLength/12,depth=5.45,front=depth/2,v=garageFront-front;
+ const doors=['aeb6b7','969e9c','a7aeab','697972','b5babc','93877a','9fa9aa'];
+ const trim='42494a';
+
+ for(let i=0;i<12;i++){
+   const u=(i-5.5)*pitch;
+   const G=frame(...garagePoint(u,v),garageAngle/rad);
+   fixedLevel=elevation(...garagePoint(u,garageFront))+.04;
+   const zinc=doors[(i*3+2)%doors.length];
+   G(0,-.12,0,pitch,.42,depth+.16,'96928a');
+   const D=garageShell(...garagePoint(u,garageFront),garageAngle,pitch,depth,2.42,'a7aeaf');
+   G(0,2.46,0,pitch-.01,.095,depth+.28,i%4?'707b7f':'626c70',14);
+   G(-pitch/2+.03,2.53,0,.06,.065,depth+.28,trim,14);
+   G(0,2.52,front+.08,pitch,.14,.12,trim);
+   D(0,1.29,.04,.05,2.39,.08,trim);
+   for(const j of [-1,1]){
+     G(j*1.67,1.29,front+.04,.1,2.4,.09,trim);
+     D(j*.82,1.27,.04,1.58,2.32,.055,zinc,15);
+     for(const y of [.46,1.98])D(j*1.59,y,.1,.22,.07,.045,trim,0,1)
+   }
+   D(.09,1.15,.1,.105,.23,.055,trim);
+   D(.17,1.19,.16,.2,.035,.055,'d0d0bf',0,1)
+ }
+ fixedLevel=null
+}
+function postPine(x,z,h){
+ forestTrees.push([x,z]);
+ mapEditor.group('tree',()=>{
+   const B=frame(x,z,0);
+   B(0,h*.36,0,.41,h*.75,.41,'654532',9);
+   B(0,h*.785,0,.28,h*.23,.28,'a56b44',9);
+   for(let i=0;i<8;i++){
+     const a=i*2.4+x,r=i<5?1.55:.75;
+     frame(x,z,a/rad)(.7,h*.72+i*.39,0,.13,2.1,.13,'80593e',7,1);
+     B(r*Math.cos(a),h*.79+i*.42,r*Math.sin(a),3.7,3.2,3.55,i%2?'435b35':'314e32',5,1)
+   }
+ })
+}
+function postGarden393(){
+ for(const [u,v,h] of [[-11.7,16.3,14],[5.3,25.9,17],[8.1,21.5,15],[7.7,30,16]])
+   postPine(...postPoint(u,v),h);
+ // Short sections follow the sloping lawn and can be moved individually in the editor.
+ function hedge(u,v,angle){
+   const B=frame(...postPoint(u,v),angle);
+   mapEditor.group('hedge2',()=>{
+     B(0,.14,0,1.9,.38,.55,'354629');
+     B(0,.59,0,2.03,.82,.87,'365529',90)
+   })
+ }
+ for(let i=0;i<10;i++)hedge(-12+2*i,32.8,postAngle/rad);
+ for(let i=0;i<12;i++)hedge(-13,31.8-2*i,postAngle/rad+90);
+
+ // Beyond the trimmed corner the hedge runs up the street and turns towards B292.
+ // Keep its irregular profile stable without affecting the district's random sequence.
+ let seed=292;
+ const next=()=> (seed=seed*16807%2147483647)/2147483647;
+ const yaw=-Math.atan2(34,167)/rad;
+ function roughHedge(e,n,angle){
+   const B=frame(...postCorner(e,n),angle+next()*5-2.5);
+   const height=.89+.34*next(),sparse=next()<.14;
+   mapEditor.group('hedge2',()=>{
+     B(0,.14,0,1.92,.34,.54,'41452a');
+     for(const side of [-1,1]){
+       const worn=sparse&&side===1;
+       const h=worn ? .3+next()*.22 : height+next()*.18;
+       const x=side*(.46+.08*next()),z=.2*next()-.1;
+       const color=worn?'757041':next()<.35?'526532':'365627';
+       B(x,h/2+.1,z,.99+next()*.11,h,.77+.24*next(),color,90);
+       B(x+.22*next()-.11,h+.05,z,.69+.26*next(),.3+.24*next(),.8,color,5,1);
+       if(worn)B(x,.49,z,.046,.8,.046,'796040',7,1)
+     }
+   })
+ }
+ for(let n=34;n<=184;n+=2){
+   if(n===124||n===126)continue; // Passage opposite B304.
+   roughHedge(7.25+.17*Math.sin(n*.27),n,yaw-90)
+ }
+ for(let e=8;e<=26;e+=2)roughHedge(e,185+.05*(e-8),yaw)
+}
+function postOffice393(){
+ const angle=postAngle/rad,B=frame(...postPoint(0,0),angle);
+ const white='eeeede',grey='9296a2',dark='303943',trim='e4e3d6';
+ fixedLevel=elevation(...postPoint(0,14.1));
+ B(0,.02,0,13.8,2.24,28.24,'504643',6);
+ B(0,7.16,0,13.74,12.08,28.2,white,6);
+ area(...postPoint(0,0),13.8/scale,28.2/scale,angle,13.2);
+
+ // The roof profile slopes along the rotated frame's depth.
+ const R=frame(...postPoint(0,0),angle-90);
+ for(const side of [-1,1]){
+   R(0,14.11,side*3.65,29.24,.2,7.3,'414954',side>0?67:68);
+   for(const end of [-1,1])R(end*14,13.33,side*3.435,.22,1.56,6.87,grey,side>0?69:70);
+   B(side*7.28,13.03,0,.16,.17,29.25,dark);
+   for(const end of [-1,1])B(side*6.92,6.56,end*14.1,.11,13.2,.12,dark)
+ }
+ B(0,15.15,0,.26,.18,29.35,dark);
+ for(const z of [-8,5,11]){
+   B(2.6,14.74,z,1.05,1.35,.67,'b4b1a6',6);
+   B(2.6,15.45,z,1.19,.12,.8,dark);
+   for(const x of [2.28,2.6,2.92])B(x,15.22,z+.34,.2,.17,.03,dark)
+ }
+
+ // Each facade frame has its positive depth pointing outdoors.
+ function pane(F,x,y,barred=false,door=false){
+   const h=door?2.36:1.55,w=door?1.03:1.53;
+   mapEditor.group('window',()=>{
+     F(x,y,.06,w,h,.14,trim);
+     F(x,y,.138,w-.15,h-.15,.035,'405365',4);
+     F(x,y,.17,.072,h,.05,trim);
+     F(x,y-h/2,.13,w+.14,.065,.31,'737779');
+     if(barred){
+       for(let i=-3;i<=3;i++)F(x+i*.19,y,.21,.025,h,.03,dark);
+       for(const dy of [-.38,.38])F(x,y+dy,.22,w,.028,.03,dark)
+     }
+   })
+ }
+ for(const side of [-1,1]){
+   const F=frame(...postPoint(0,side*14.1),angle+(side<0?180:0));
+   F(0,12.36,.018,13.73,1.68,.04,grey,6);
+   pane(F,0,13.36);
+   F(3.35,8.52,.02,1.52,4.7,.05,grey,6);
+   for(let floor=0;floor<4;floor++){
+     const y=3+floor*3;
+     if(floor)F(-1.68,y,.02,3.36,1.54,.05,grey,6);
+     for(const x of [-3.35,0,3.35])if(floor||x||side<0)pane(F,x,y,!floor&&side>0)
+   }
+
+   const S=frame(...postPoint(side*6.87,0),angle-side*90);
+   for(const x of [-8,-4.7,0,4.7,8]){
+     for(let i=0;i<4;i++)pane(S,x,3+i*3);
+     S(x,.6,.05,1.06,.59,.12,'252e33')
+   }
+   for(const end of [-1,1]){
+     const x=end*12.32;
+     pane(S,x,3);
+     for(const dx of [-1.56,1.56]){
+       S(x+dx,6.2,1.5,.25,13.9,.26,white,6);
+       area(...postPoint(side*8.37,-side*(x+dx)),.26/scale,.25/scale,angle,13.15)
+     }
+     for(let i=1;i<=3;i++){
+       const y=1.36+i*3;
+       pane(S,x-.75,y+1.23,false,true);pane(S,x+.62,y+1.64);
+       S(x,y,.85,3.5,.18,1.73,white);
+       S(x,y,1.73,3.55,.21,.09,dark);
+       for(const dx of [-1.71,1.71])S(x+dx,y,.86,.09,.21,1.74,dark);
+       for(let j=1;j<=4;j++){
+         S(x,y+j*.27,1.68,3.4,.093,.058,dark);
+         for(const dx of [-1.67,1.67])S(x+dx,y+j*.27,.84,.06,.093,1.68,dark)
+       }
+     }
+     S(x,13.19,.98,3.74,.11,2.02,dark,14)
+   }
+ }
+
+ // The lettering atlas reads from right to left on a +Z face.
+ function plaque(row,text,x,y,z,w,h,bg,fg){
+   const ctx=signs.getContext('2d');
+   ctx.save();ctx.translate(512,row*64+32);ctx.scale(-16*h/w,1);
+   ctx.fillStyle='#'+bg;ctx.fillRect(-32*w/h,-32,64*w/h,64);
+   ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 49px Arial';
+   ctx.fillStyle='#'+fg;ctx.fillText(text,0,1,59*w/h);ctx.restore();
+   B(x,y,z,w,h,.055,bg,20+row)
+ }
+ plaque(13,'26',-5.48,4.49,14.15,.88,.68,white,dark);
+ mapEditor.group('door',()=>{
+   B(0,1.75,14.18,2.5,2.9,.17,'453b3b');
+   for(const side of [-1,1]){
+     B(side*.48,1.69,14.29,.93,2.49,.08,'303138');
+     B(side*.23,1.83,14.34,.22,1.94,.04,'516070',4);
+     B(side*1.52,1.86,15.78,.075,2.78,.075,'514442')
+   }
+   B(.1,1.59,14.4,.045,.41,.075,'c9c4aa');
+   B(0,3.25,15.02,3.42,.15,1.96,'524444',14);
+   plaque(14,'Poczta Polska',0,3.26,16.02,3.32,.42,'b41428','fff8eb');
+   for(let i=0;i<3;i++)B(0,.12-i*.085,15.01+i*.32,2.92,.78-i*.17,1.8+i*.64,'99958f')
+ });
+ area(...postPoint(0,15.25),3.12/scale,2.42/scale,angle,.51);
+ // Red letter box beside the steps.
+ B(3.45,.49,15.45,.09,1.5,.09,'87342e');
+ B(3.45,1.18,15.45,.58,.5,.32,'cc1526');
+ B(3.45,1.45,15.45,.63,.07,.39,'ed2834');
+ B(3.45,1.3,15.62,.42,.055,.03,'361d20');
+ B(3.45,1.12,15.62,.23,.12,.02,'f5e5c4');
+ area(...postPoint(3.45,15.45),.58/scale,.32/scale,angle,1.49);
+ fixedLevel=null
 }
 // B305. The street frontage follows vertices 14–16 of the cadastral outline.
 function market305(p){
