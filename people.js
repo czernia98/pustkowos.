@@ -171,7 +171,7 @@ function checkImpacts(){
  if(!bike.mounted||bike.speed<1.05||bike.air>.3)return;
  let s=Math.sin(bike.dir),c=Math.cos(bike.dir);
  for(let p of residents){
-   if(p.down||p.medic||p.inCar)continue;
+   if(p.noKO||p.down||p.medic||p.inCar)continue;
    if(p.job==='cashier'||townTime-p.hit<6.2)continue;
    const dx=(p.x-bike.x)*scale,dz=(p.z-bike.z)*scale;
    let along=dx*s-dz*c,across=dx*c+dz*s;
@@ -211,12 +211,13 @@ function drawPeople(eye,segment){
      return [X+ahead*s+r*c,base+.85+(h-.85)*cs-f*sn-.67*fall,Z-ahead*c+r*s]
    }
    const rod=(u,v,r,color,end=r)=>segment(point(u),point(v),r,color,end);
-   const pants=p.medic?0xce351d:p.officer?0x192638:p.id%2?0x344263:0x484441,shoe=0x302a29,skin=p.skin;
+   const pants=p.medic?0xce351d:p.officer?0x192638:p.shorts?0x17171c:p.id%2?0x344263:0x484441,shoe=0x302a29,skin=p.skin;
    rod([0,hip-.05,0],[lean,hip+.48,0],.156,p.coat,.192);
    rod([lean,hip+.47,0],[lean+.02,hip+.62,0],.071,skin);
    let head=lean+.046,top=hip+.72;
    rod([head,top-.12,0],[head,top+.085,0],.094,skin,.118);
-   rod([head-.018,top+.044,0],[head-.026,top+.138,0],.133,p.hair,.091);
+   if(p.hair)rod([head-.018,top+.044,0],[head-.026,top+.138,0],.133,p.hair,.091);
+   if(p.beard)rod([head+.034,top-.045,0],[head+.052,top-.125,0],.098,p.beard,.06);
    if(p.medic){
      rod([0,hip+.07,0],[lean*.4,hip+.15,0],.18,0xedf6b1);
      rod([lean,hip+.32,0],[lean,hip+.38,0],.2,0xf2f2da);
@@ -243,12 +244,16 @@ function drawPeople(eye,segment){
      let ankle=[.29*j*stride+.39*sit+.09*repair,.105+walk*.13*Math.max(0,j*Math.cos(p.step)),j*.115];
      let knee=[.06+.16*j*stride+.38*sit+.25*repair,.51+.093*sit-.23*repair+.084*Math.abs(stride),j*.13];
      rod([0,hip,j*.093],knee,.098,pants,.076);
-     rod(knee,ankle,.079,pants,.048);
+     rod(knee,ankle,.079,p.shorts?skin:pants,.048);
      rod([ankle[0]-.06,ankle[1]-.033,ankle[2]],[ankle[0]+.178,ankle[1]-.043,ankle[2]],.069,shoe,.056);
      let shoulder=[lean,hip+.406,j*.164],elbow=[lean-.095*j*stride,hip+.114,j*.224];
      let hand=[.15-.27*j*stride+.22*sit,hip-.07+.11*sit,j*.225];
      if(p.job==='cashier'||(p.job==='customer'&&p.wait>0&&p.next===6)){
        elbow=[.17,hip+.19,j*.22];hand=[.49,hip+.19+.07*Math.sin(t*4+j),j*.16]
+     }
+     if(p.job==='dronePilot'){
+       elbow=[.16,hip+.27,j*.19];
+       hand=[.34,hip+.29+.012*Math.sin(t*3+j),j*.055]
      }
      if(p.job==='call'&&j===1){elbow=[.22,hip+.25,.32];hand=[.084,top-.035,.167]}
      if(p.job.startsWith('text')){elbow=[.1,hip+.139,j*.224];hand=[.378,hip+.31+.018*Math.sin(10*t+j),j*.062]}
@@ -299,6 +304,15 @@ function drawPeople(eye,segment){
      rod(shoulder,elbow,.073,p.coat,.056);rod(elbow,hand,.055,p.coat,.037);
      rod(hand,[hand[0]+.046,hand[1]+.019,hand[2]],.043,skin)
    }
+   if(!react&&!p.fighting&&p.job==='dronePilot'){
+     const c=[.34,hip+.28,0];
+     rod([c[0],c[1]-.06,-.1],[c[0],c[1]-.06,.1],.016,0x3a3d43);
+     rod([c[0]-.05,c[1]-.075,0],[c[0]+.05,c[1]-.075,0],.03,0xb9bfc7,.045);
+     rod([c[0]+.045,c[1]-.055,0],[c[0]+.105,c[1]+.02,0],.013,0x2e3138);
+     rod([c[0]-.045,c[1]-.055,0],[c[0]-.105,c[1]+.02,0],.013,0x2e3138);
+     rod([c[0],c[1]+.015,-.028],[c[0]+.03,c[1]+.05,-.028],.011,0x565b63);
+     rod([c[0],c[1]+.015,.028],[c[0]+.03,c[1]+.05,.028],.011,0x565b63)
+   }
    if(!react&&!p.fighting&&p.job==='call')rod([.098,top-.089,.131],[.072,top+.063,.131],.034,0x202428);
    if(!react&&!p.fighting&&p.job.startsWith('text')){
      rod([.383,hip+.26,0],[.423,hip+.43,0],.048,0x1b2532);
@@ -306,3 +320,7 @@ function drawPeople(eye,segment){
    }
  }
 }
+// The drone pilot by blok 49: white shirt, bald with a beard, black shorts, controller in both hands.
+resident(685,169,2.6,'dronePilot',0xffffff);
+const pilot=residents[residents.length-1];
+pilot.hair=null;pilot.beard=0x4a3b2a;pilot.shorts=1;pilot.noKO=true;

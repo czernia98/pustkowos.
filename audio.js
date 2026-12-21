@@ -2,9 +2,12 @@
 const sound=(()=>{
  const burp=new window.Audio("burp.mp3");
  burp.preload="auto";
+ const droneAudio=new window.Audio("drone.mp3");
+ droneAudio.preload="auto";droneAudio.loop=true;
+ droneAudio.onerror=()=>{droneAudio=null};
  let ac,master,music,fx,noise,roll,chain,voice,voicePan,speaker,ambient,voices;
  let nextBird=0,nextJet=0,nextVoice=0,nextChain=0,foot=0,side=1,braking=false,wasUp=false;
- let dialogTurn=0,answer=null;
+ let dialogTurn=0,answer=null,droneTarget=0,droneLevel=0;
  const clips=[],hud=document.getElementById('audioHud');
  function gain(dest,value){
    let g=ac.createGain();g.gain.value=value;g.connect(dest);return g
@@ -60,6 +63,7 @@ const sound=(()=>{
  function show(){
    burp.volume=preferences.master*preferences.effects/10000;
    burp.muted=preferences.muted;
+   if(droneAudio)droneAudio.volume=preferences.muted?0:preferences.master*preferences.effects/10000*droneLevel;
    syncMusic();
    hud.textContent=preferences.muted?'V · Włącz dźwięk':'V · Dźwięk '+preferences.master+'%　N · Muzyka '+preferences.music+'%'
  }
@@ -106,6 +110,14 @@ const sound=(()=>{
  function timer(){
    if(document.hidden||ac.state!=='running')return;
    const now=ac.currentTime;
+   if(droneAudio){
+    if(Math.abs(droneTarget-droneLevel)>.01){
+     droneLevel+=(droneTarget-droneLevel)*.18;
+     droneAudio.volume=preferences.muted?0:preferences.master*preferences.effects/10000*droneLevel
+    }
+    if(droneTarget>0&&droneAudio.paused)droneAudio.play().catch(()=>{});
+    else if(droneTarget===0&&droneLevel<.02){droneAudio.pause();droneLevel=0}
+   }
    if(now>=nextBird){
      const p=pan(ambient,Math.random()*1.8-.9),f=1900+Math.random()*1450;
      for(let i=0;i<3+Math.random()*2;i++){
@@ -195,9 +207,9 @@ const sound=(()=>{
    listen();chat()
  }
  document.addEventListener('visibilitychange',()=>{
-   if(document.hidden)burp.pause();
+   if(document.hidden){burp.pause();if(droneAudio)droneAudio.pause()}
    if(!ac||disabled)return;
-   syncMusic();if(document.hidden)ac.suspend();else ac.resume().catch(()=>{})
+   syncMusic();if(document.hidden)ac.suspend();else{ac.resume().catch(()=>{});if(droneTarget>0&&droneAudio)droneAudio.play().catch(()=>{})}
  });
  function combat(kind){
    if(!ac)return;
@@ -250,7 +262,7 @@ const sound=(()=>{
      try{return fn(...args)}
      catch(error){
        disabled=true;clearInterval(timerId);
-       burp.pause();music?.pause();ac?.close?.().catch(()=>{});
+       burp.pause();music?.pause();droneAudio?.pause();droneTarget=0;ac?.close?.().catch(()=>{});
        hud.textContent='Dźwięk niedostępny · gra działa bez dźwięku';
        console.error('Audio',error)
      }
@@ -275,5 +287,9 @@ const sound=(()=>{
      hiss(dest,t,340+car.speed*36,.33,.045*vol)
    }
  }
- return {converse:safe(converse),vehicle:safe(vehicle),apply:safe(apply),preview:safe(preview),pauseRide:safe(()=>{if(roll)fade(roll,0)}),begin:safe(begin),controls:safe(controls),update:safe(update),protest:safe(protest),combat:safe(combat),shopVoice:safe((p,i)=>{answer=null;speak(p,i)})}
+ function droneSound(on){
+   droneTarget=on?1:0;
+   if(on&&droneAudio&&droneAudio.paused)droneAudio.play().catch(()=>{})
+ }
+ return {converse:safe(converse),vehicle:safe(vehicle),apply:safe(apply),preview:safe(preview),pauseRide:safe(()=>{if(roll)fade(roll,0)}),begin:safe(begin),controls:safe(controls),update:safe(update),protest:safe(protest),combat:safe(combat),shopVoice:safe((p,i)=>{answer=null;speak(p,i)}),pilotVoice:safe((p,i)=>{answer=null;speak(p,i)}),drone:safe(droneSound)}
 })();
