@@ -107,6 +107,14 @@ footer{font-size:13px;padding:8px 13px;bottom:12px;max-width:90vw}
 }
 
 :root{--radar-size:clamp(158px,min(18vw,26vh),230px)}
+#townMap{width:94vw;height:94vh;padding:0;border:1px solid #536864;border-radius:14px;background:#102321;color:white;overflow:hidden}
+#townMap::backdrop{background:#071813c9}
+#townMap header{display:flex;align-items:center;justify-content:space-between;padding:0 16px;height:54px}
+#townMap header span{font-size:13px;color:#c3d6ce}
+#closeMap{border:0;border-radius:7px;padding:9px 14px;background:#cfef8a;color:#14251d;font-weight:bold;cursor:pointer}
+#mapView{width:100%;height:calc(100% - 54px);background:#294741;cursor:grab;touch-action:none}
+#mapView:active{cursor:grabbing}
+@media(max-width:650px){#townMap header span{display:none}}
 #radar{position:fixed;bottom:18px;right:20px;width:var(--radar-size);height:var(--radar-size);background:none;pointer-events:none;filter:drop-shadow(0 3px 5px #0619107d)}
 #help{max-width:calc(100vw - var(--radar-size) - 90px)}
 @media(max-width:700px),(max-height:520px){

@@ -140,6 +140,47 @@ const sound=(()=>{
    if(now>=nextJet){jet(now);nextJet=now+65+Math.random()*70}
  }
  function distance(p){return Math.hypot((p.x-x)*scale,(p.z-z)*scale,y-1.6)}
+ const catSounds=new Set();
+ function positionCatSound(source){
+   const d=distance(source),a=bike.mounted?bike.dir+bike.look:yaw;
+   const right=((source.x-x)*Math.cos(a)+(source.z-z)*Math.sin(a))*scale;
+   source.stereo.pan.setTargetAtTime(clamp(right/Math.max(1,d),-1,1),ac.currentTime,.025);
+   fade(source.volume,clamp(1-d/16,0,1)**1.4,.025)
+ }
+ function catSound(X,Z,dur){
+   if(!ac||ac.state!=='running'||distance({x:X,z:Z})>=16)return;
+   const stereo=pan(ambient,0),volume=gain(stereo,0),source={x:X,z:Z,stereo,volume};
+   positionCatSound(source);catSounds.add(source);
+   const osc=ac.createOscillator(),env=gain(volume,0),t=ac.currentTime;
+   osc.connect(env);osc.onended=()=>catSounds.delete(source);
+   osc.start(t);osc.stop(t+dur);
+   return {osc,env,t}
+ }
+ function meow(X,Z,loud=false){
+   const stretch=loud?1.7:1,dur=.4*stretch,voice=catSound(X,Z,dur);
+   if(!voice)return;
+   const {osc,env,t}=voice,jitter=.9+Math.random()*.2,peak=loud?.075:.05;
+   osc.frequency.setValueAtTime(380*jitter,t);
+   osc.frequency.linearRampToValueAtTime(720*jitter,t+.12*stretch);
+   osc.frequency.linearRampToValueAtTime(460*jitter,t+dur);
+   env.gain.setValueAtTime(0,t);
+   env.gain.linearRampToValueAtTime(peak,t+.035);
+   env.gain.setValueAtTime(peak,t+.2*stretch);
+   env.gain.linearRampToValueAtTime(0,t+dur)
+ }
+ function purr(X,Z,dur){
+   const voice=catSound(X,Z,dur);
+   if(!voice)return;
+   const {osc,env,t}=voice,mod=ac.createOscillator(),depth=gain(env.gain,0);
+   osc.frequency.value=150;mod.frequency.value=25;mod.connect(depth);
+   for(const node of [env,depth]){
+     node.gain.setValueAtTime(0,t);
+     node.gain.linearRampToValueAtTime(.015,t+.12);
+     node.gain.setValueAtTime(.015,t+dur-.18);
+     node.gain.linearRampToValueAtTime(0,t+dur)
+   }
+   mod.start(t);mod.stop(t+dur)
+ }
  function listen(){
    if(!speaker)return;
    let a=bike.mounted?bike.dir+bike.look:yaw,dx=(speaker.x-x)*scale,dz=(speaker.z-z)*scale;
@@ -232,6 +273,7 @@ const sound=(()=>{
        hiss(stereo,now+.059,grass?5200:2100,.12,grass?.108:.059)
      }
    }else foot=0;
+   for(const source of catSounds)positionCatSound(source);
    listen();chat()
  }
  document.addEventListener('visibilitychange',()=>{
@@ -319,5 +361,5 @@ const sound=(()=>{
    droneTarget=on?1:0;
    if(on&&droneAudio&&droneAudio.paused)droneAudio.play().catch(()=>{})
  }
- return {converse:safe(converse),vehicle:safe(vehicle),apply:safe(apply),preview:safe(preview),pauseRide:safe(()=>{if(roll)fade(roll,0)}),begin:safe(begin),controls:safe(controls),update:safe(update),protest:safe(protest),combat:safe(combat),shopVoice:safe((p,i)=>{answer=null;speak(p,i)}),pilotVoice:safe((p,i)=>{answer=null;speak(p,i)}),drone:safe(droneSound)}
+ return {meow:safe(meow),purr:safe(purr),converse:safe(converse),vehicle:safe(vehicle),apply:safe(apply),preview:safe(preview),pauseRide:safe(()=>{if(roll)fade(roll,0)}),begin:safe(begin),controls:safe(controls),update:safe(update),protest:safe(protest),combat:safe(combat),shopVoice:safe((p,i)=>{answer=null;speak(p,i)}),pilotVoice:safe((p,i)=>{answer=null;speak(p,i)}),drone:safe(droneSound)}
 })();
