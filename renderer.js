@@ -26,6 +26,7 @@ void main(){
  if(data.y==69.||data.y==70.)P.y+=(data.y==69.?-.28:.28)*P.z*(p.y+.5);
  if(data.y==74.||data.y==75.)P.y+=P.x*(data.y==74.?-.15:.15);
  if(data.y==76.&&length(p.xz)>.001)P.xz=.5*normalize(p.xz)*size.xz;
+ if(data.y==89.)P.xz*=1.-.085*(p.y+.5);
  if(data.y==81.)P.z+=.58*P.y;
  if(data.y==82.||data.y==84.)P.y+=.23*P.z;
  if(data.y==46.)P.z+=.49*p.y;
@@ -127,6 +128,27 @@ void main(){
    if(room>.74&&local.y>.28-(room-.74)*1.8)base=mix(base,vec3(.77,.74,.66),.65+.14*sin(local.y*103.)*detail);
    base*=1.-.28*smoothstep(.38,.5,max(abs(wx),abs(local.y)));
    if(streak<.135||abs(streak-.19)<.012)base+=.085*detail;
+ }else if(T==89.){
+   // Exposed aggregate, with a circular metal insert on the upper face.
+   vec2 stoneUV=abs(n.y)>.6?P.xz:vec2(P.x+.73*P.z,P.y);
+   vec2 tile=stoneUV*96.;
+   float chip=hash(floor(tile));
+   float speck=1.-smoothstep(.19,.48,length(fract(tile)-.5));
+   base=vec3(.62,.605,.58)+.09*(grain-.5);
+   base+=detail*speck*(chip-.52)*.8;
+   if(chip>.83)base+=detail*speck*vec3(.075,.035,.01);
+   if(local.y>.499&&n.y>.65){
+     float r=length(local.xz);
+     if(r<.447)base=vec3(.64,.71,.78)+.13*local.x;
+     if(r<.417)base=mix(vec3(.045,.065,.078),vec3(.33,.4,.46),smoothstep(.26,.417,r));
+   }
+ }else if(T==90.){
+   vec2 hedgeUV=abs(n.y)>.6?P.xz:vec2(dot(P.xz,vec2(n.z,-n.x)),P.y);
+   float mass=noise(hedgeUV*5.)+.45*noise(hedgeUV*12.);
+   float leaf=noise(hedgeUV*35.);
+   base=C*(.65+.43*mass+.16*local.y)+vec3(.14,.17,.036)*detail*smoothstep(.51,.8,leaf);
+   base+=vec3(.065,.083,.012)*max(0.,n.y);
+   sunDot+=.32*(mass-.72);
  }else if(T==5.){
    uv=vec2(P.x+.61*P.z,P.y-.32*P.z);
    float leaves=noise(uv*5.)*.67+noise(uv*12.)*.33;
@@ -247,6 +269,7 @@ precision highp float;
 in vec2 uv;
 uniform highp sampler2D paint,normals,zmap;
 uniform vec4 spores[4];
+uniform vec4 sporesB[4];
 uniform float visionAge;
 out vec4 frag;
 float distanceAt(vec2 t){return .18/(1.00008-texture(zmap,t).r);}
@@ -287,6 +310,12 @@ void main(){
    float d=length((sampleUV-m.xy)*vec2(aspect,1.))/m.w;
    color+=vec3(1.,.51,.13)*(.52*exp(-2.2*d*d)+.13*exp(-.51*d*d))*(1.-smoothstep(17.,28.,m.z));
  }
+ for(int i=0;i<4;i++){
+   vec4 m=sporesB[i];
+   if(m.w<=0.||z<m.z-.32)continue;
+   float d=length((sampleUV-m.xy)*vec2(aspect,1.))/m.w;
+   color+=vec3(.78,.87,1.)*(.26*exp(-2.2*d*d)+.07*exp(-.51*d*d))*(1.-smoothstep(17.,28.,m.z));
+ }
  if(strength>0.){
    vec3 axis=normalize(vec3(1.));
    float hue=1.42*sin(.62*t+radius*3.)+.7*sin(1.1*t-3.*sampleUV.y);
@@ -316,6 +345,7 @@ function init(){
  // Static triangle groups share the normal lighting and depth passes.
  const custom=[...churchSurfaces.entries()];
  batches.splice(7,0,...custom.map(([hex])=>[0,0,0,1,1,1,...hex.match(/../g).map(v=>parseInt(v,16)/255),0,0]));
+ let refreshing=false;
  let meshes=batches.map((instances,index)=>{
  const k=index>=7?0:index%3,dynamic=index===3||index===4;
  let instanceBuffer;
@@ -335,7 +365,7 @@ function init(){
  return ()=>{
    if(!instances.length)return;
    gl.bindVertexArray(vao);
-   if(dynamic){
+   if(dynamic||refreshing&&index<2){
      gl.bindBuffer(gl.ARRAY_BUFFER,instanceBuffer);
      gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(instances),gl.STREAM_DRAW)
    }
@@ -346,7 +376,7 @@ function init(){
  gl.enable(gl.DEPTH_TEST);
  let tex=gl.createTexture(),D=gl.TEXTURE_2D;gl.bindTexture(D,tex);gl.texStorage2D(D,1,gl.DEPTH_COMPONENT24,4096,4096);
  for(let [key,val] of [['MIN_FILTER',gl.LINEAR],['MAG_FILTER',gl.LINEAR],['COMPARE_MODE',gl.COMPARE_REF_TO_TEXTURE],['WRAP_S',gl.CLAMP_TO_EDGE],['WRAP_T',gl.CLAMP_TO_EDGE]])gl.texParameteri(D,gl['TEXTURE_'+key],val);
- gl.bindFramebuffer(gl.FRAMEBUFFER,gl.createFramebuffer());gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,D,tex,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
+ const shadowBuffer=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,shadowBuffer);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,D,tex,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
  gl.viewport(0,0,4096,4096);gl.useProgram(light);gl.uniform1i(gl.getUniformLocation(light,'shadow'),1);gl.clear(gl.DEPTH_BUFFER_BIT);meshes.forEach(draw=>draw());gl.bindFramebuffer(gl.FRAMEBUFFER,null);
  const outline=program(ink,quad),target=gl.createFramebuffer();
  const layers=['paint','normals','zmap'].map((name,i)=>{
@@ -368,12 +398,24 @@ function init(){
    gl.texParameteri(D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
    gl.generateMipmap(D);gl.uniform1i(gl.getUniformLocation(main,name),unit)
  }
+ mapEditor.refresh=groundChanged=>{
+   if(groundChanged){
+     gl.activeTexture(gl.TEXTURE4);
+     gl.texImage2D(D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,ground);
+     gl.generateMipmap(D)
+   }
+   refreshing=true;
+   gl.bindFramebuffer(gl.FRAMEBUFFER,shadowBuffer);gl.viewport(0,0,4096,4096);
+   gl.useProgram(light);gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);
+   meshes.forEach((draw,i)=>{if(i!==3&&i!==4)draw()});
+   gl.bindFramebuffer(gl.FRAMEBUFFER,null);refreshing=false
+ };
  let width=0,height=0;
  gl.clearColor(0,0,0,0);
  return (eye,y,p)=>{
  projectHit(eye,y,p);
  eye[1]+=elevation(eye[0]/scale+470,eye[2]/scale+310);
- if(!fly)eye[1]+=churchGround(x,z)-elevation(x,z);
+ if(!mapEditor.active&&!fly)eye[1]+=churchGround(x,z)-elevation(x,z);
  gl.bindFramebuffer(gl.FRAMEBUFFER,target);
  if(canvas.width!==width||canvas.height!==height){
    width=canvas.width;height=canvas.height;
@@ -392,19 +434,21 @@ function init(){
  gl.viewport(0,0,canvas.width,canvas.height);gl.uniform1f(gl.getUniformLocation(main,'aspect'),canvas.width/canvas.height);
  buildTraffic(eye);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);meshes.forEach(draw=>draw());
  gl.uniform1i(gl.getUniformLocation(main,'bicycle'),1);
- renderActors(eye);
+ if(!mapEditor.active)renderActors(eye);
  gl.uniform1i(gl.getUniformLocation(main,'bicycle'),0);
  gl.uniform1i(gl.getUniformLocation(main,'playerMesh'),1);
- renderHero();
+ if(!mapEditor.active)renderHero();
  gl.uniform1i(gl.getUniformLocation(main,'playerMesh'),0);
  gl.uniform1f(gl.getUniformLocation(main,'waterTime'),townTime);
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
  waterDraw();gl.depthMask(false);netDraw();gl.depthMask(true);gl.disable(gl.BLEND);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.DEPTH_TEST);
  gl.useProgram(outline);
- projectMushrooms(eye,y,p);
+ if(mapEditor.active)sporeLight.fill(0);else projectMushrooms(eye,y,p);
  gl.uniform4fv(gl.getUniformLocation(outline,'spores[0]'),sporeLight);
- gl.uniform1f(gl.getUniformLocation(outline,'visionAge'),townTime-visionStart);
+ if(mapEditor.active)batonLight.fill(0);else projectBatons(eye,y,p);
+ gl.uniform4fv(gl.getUniformLocation(outline,'sporesB[0]'),batonLight);
+ gl.uniform1f(gl.getUniformLocation(outline,'visionAge'),mapEditor.active?31:townTime-visionStart);
  gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3)
  }
 }

@@ -70,7 +70,8 @@ for(let [row,[x,z,w,d,a]] of parking.entries()){
 }
 box(481,-.1,335,33,.36,33,'caab80',0,0,1);area(481,335,81,81,0);
 for(let x of [472,489]){for(let j of [-1,1])for(let k of [-1,1])box(x+j*2,1.25,335+k*2,.14,2.5,.14,'b5422d');box(x,1.12,335,2,.18,2,'ca9637');box(x,2.6,335,2.4,.28,2.4,'398587')}
-function bench(B,x,z){
+function bench(B,x,z){mapEditor.group('bench',()=>benchParts(B,x,z))}
+function benchParts(B,x,z){
  for(let i=0;i<5;i++)B(x,.49,z+i*.105-.21,1.96,.059,.093,i%2?'98603f':'af7449');
  for(let i=0;i<3;i++)B(x,.69+i*.127,z+.25,1.96,.109,.052,'995d3c');
  for(let j of [-.77,.77]){
@@ -87,7 +88,8 @@ function block49(B,W,D,H,levels,mint){
  B(0,.29,0,W+.06,.58,D+.06,'82988a');
  B(0,H,0,W+.23,.18,D+.26,'535d5b');
  B(0,H-.34,front-.8,W,.61,1.66,white,6);
- function window49(u,y,v,w,h,side,n){
+ function window49(...args){mapEditor.group('window',()=>pane49(...args))}
+ function pane49(u,y,v,w,h,side,n){
    B(u,y,v+side*.045,w+.13,h+.13,.1,trim);
    B(u,y,v+side*.103,w,h,.03,'455961',4);
    for(let i=1;i<n;i++)B(u-w/2+w*i/n,y,v+side*.13,.065,h,.05,white);
@@ -105,9 +107,11 @@ function block49(B,W,D,H,levels,mint){
    let u=i*bay;
    B(u,H/2,front-recess/2,3.55,H,recess,'c2d7c6',6);
    B(u,H/2,back,3.4,H,.15,mint,6);
+   mapEditor.group('door',()=>{
    B(u,1.19,back-.14,1.95,2.38,.22,rail);
-   window49(u,1.47,back-.27,1.56,1.52,-1,2);
+   pane49(u,1.47,back-.27,1.56,1.52,-1,2);
    B(u,2.56,back-.85,3,.16,1.88,'475852');
+   });
    B(u,H+.38,back+2,1.4,.74,.85,'b3b7a9');
    for(let k=-1;k<=1;k++)B(u+k*.41,H+.83,back+2,.21,.23,.23,'505958');
    for(let j of [-1,1]){
@@ -146,8 +150,10 @@ function block49(B,W,D,H,levels,mint){
  for(let j of [-1,1]){
    B(j*W/2,H/2,-D/4,.24,H,D/2,'bfc4b0',6);
    for(let l=0;l<levels;l++){
+     mapEditor.group('window',()=>{
      B(j*(W/2+.14),2.13+l*2.88,-3.45,.07,.87,.68,trim);
      B(j*(W/2+.19),2.13+l*2.88,-3.45,.05,.73,.54,'455961',4)
+     });
    }
    // Raised green digits on the end wall.
    ['1010111','1010101','1110111','0010001','0010111'].forEach((row,r)=>{
@@ -195,6 +201,7 @@ for(let [x,z,w,d,a,f,col,name,model] of buildings){
  for(let level=0;level<f;level++){
  let y=level*2.88+1.92,big=f==1||(!level&&name=='Żabka'),width=big?step-.22:door?1.15:1.75;
  if(big)y=2.2;
+ mapEditor.group(door&&!level?'door':'window',()=>{
  B(u,y,v+j*.07,width+.16,big?2:1.56,.14,'f4f1de');
  B(u,y,v+j*.15,width,big?1.83:1.4,.045,['40505b','687580','344452','899092'][Math.floor(detail()*4)],4);
  B(u,y,v+j*.19,.07,big?1.9:1.46,.06,'f4f2e7');
@@ -206,10 +213,11 @@ for(let [x,z,w,d,a,f,col,name,model] of buildings){
    B(u-.96,1.34,v+j*.125,.22,.33,.15,'464545');
    B(u,2.5,v+j*.52,.55,.09,.24,'fff3c8')
  }
+ });
  if(level&&i%4==1&&j==1&&W>20){B(u,y-.95,v+j*.65,2.82,.15,1.38,'bcb8ae');B(u,y-.46,v+j*1.28,2.74,.91,.09,col);for(let k of [-1,1])B(u+k*1.34,y-.46,v+.67,.08,.91,1.25,'dbd6ca')}
  }}
  B(j*W/2,H/2,0,.09,H-.18,D-.16,col,6);
- for(let l=0;l<f;l++){B(j*(W/2+.08),1.9+l*2.88,0,.13,1.55,1.35,'eee9de');B(j*(W/2+.16),1.9+l*2.88,0,.04,1.39,1.2,'586571',4)}
+ for(let l=0;l<f;l++)mapEditor.group("window",()=>{B(j*(W/2+.08),1.9+l*2.88,0,.13,1.55,1.35,'eee9de');B(j*(W/2+.16),1.9+l*2.88,0,.04,1.39,1.2,'586571',4)});
  if(name){let y=name=='JUBILATKA'?4.98:3.47,v=j*(D/2+.31);
  B(0,y,v,Math.min(W,12),1.08,.14,name=='Żabka'?'218a45':col);
  let ctx=document.createElement('canvas').getContext('2d');ctx.canvas.width=140;ctx.canvas.height=16;ctx.font='bold 14px Arial';ctx.fillText(name,1,13);let data=ctx.getImageData(0,0,140,16).data;
@@ -225,6 +233,7 @@ for(let i=0;i<2100;i++){
  if(x>230&&z>150&&x<690&&z<460&&rand()<.78)continue;
  let h=8+rand()*13,c=pick(['445d32','597238','304d32','72823d']),pine=rand()<.68;
  forestTrees.push([x,z]);
+ mapEditor.group('tree',()=>{
  let trunk=h*(pine?.75:.51)+.95;
  box(x,trunk/2,z,.39,trunk,.38,'795d43',0,9);
  for(let k=0;k<5;k++){
@@ -240,10 +249,11 @@ for(let i=0;i<2100;i++){
  if(h<14&&!clear.some(t=>t(x,z,5))){
    for(let j=0;j<5;j++)box(x+1.9*Math.cos(j*2.4),.48+.12*j,z+1.9*Math.sin(j*2.4),1.46,1.16,1.38,j%2?'75893f':'556f36',0,5,1)
  }
+ });
 }
 for(let [x,z] of [[420,412],[448,374],[520,355],[495,290],[290,252],[300,471],[221,317],[600,210],[341,232],[540,418]]){
- let B=frame(x,z,-17);B(0,3,0,.13,6,.13,'47494a');B(.4,6,0,1.1,.16,.4,'626564');B(.68,5.9,0,.61,.09,.34,'fff1ce');
- bench(B,2,0)
+ let B=frame(x,z,-17);mapEditor.group("lamp",()=>{B(0,3,0,.13,6,.13,'47494a');B(.4,6,0,1.1,.16,.4,'626564');B(.68,5.9,0,.61,.09,.34,'fff1ce');
+ });bench(B,2,0)
 }
 for(let i=0;i<10600;i++){
  let x=115+rand()*695,z=35+rand()*540;

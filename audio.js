@@ -150,7 +150,7 @@ const sound=(()=>{
  let nextWail=0,nextAmbulance=0;
  function update(dt,metres){
    if(!ac||ac.state!=='running')return;
-   const now=ac.currentTime,speed=bike.mounted?bike.speed:0;
+   const now=ac.currentTime,speed=bike.mounted?Math.max(bike.speed,bike.rev):0;
    if(ambulance.alarm&&now>=nextAmbulance){
      const d=distance(ambulance),a=bike.mounted?bike.dir+bike.look:yaw;
      const dest=pan(fx,((ambulance.x-x)*Math.cos(a)+(ambulance.z-z)*Math.sin(a))*scale/Math.max(1,d));
@@ -174,7 +174,7 @@ const sound=(()=>{
      let pedal=keys.has('KeyW');nextChain=now+(.21/(speed+.8))*(pedal?2:1);
      hiss(fx,now,pedal?1380:3600,.029,pedal?.074:.105);tone(fx,now,1020,790,.026,.023)
    }
-   if(speed>1.3&&keys.has('KeyS')){
+   if(bike.rev<=0&&speed>1.3&&keys.has('KeyS')){
      if(!braking){hiss(fx,now,1780,.48,.145);tone(fx,now,1180,705,.32,.045)}
      braking=true
    }else braking=false;
@@ -239,6 +239,7 @@ const sound=(()=>{
      return
    }
    if(kind==='drink'){hiss(fx,t,2300,.07,.22);tone(fx,t,880,620,.14,.13);hiss(fx,t+.2,1100,.3,.08);return}
+   if(kind==='baton'){tone(fx,t,112,36,.27,.55);hiss(fx,t,740,.12,.36,1.5);return}
    tone(fx,t,kind==='block'?270:138,47,.23,.49);
    hiss(fx,t,kind==='block'?1800:530,.18,.38)
  }

@@ -122,13 +122,24 @@ function makeDistrict(){
        let n=Math.max(1,Math.floor(L/3.5)),floors=water?1:Math.min(6,Math.max(1,Math.round(H/3.3)));
        for(let j=0;j<n;j++)for(let l=0;l<floors;l++){
          const f=(j+.5)*L/n-L/2,h=(l+.52)*H/floors;
+         if(L>9&&!l&&Math.abs(f)<.8)continue;
+         mapEditor.group('window',()=>{
          B(f,h,0,water?2.9:1.75,water?3.8:1.52,.32,'ecede5');
          B(f,h,0,water?2.72:1.61,water?3.64:1.37,.35,'425d71',4);
          B(f,h,0,.07,1.42,.37,'eeeeea')
+         });
        }
        if(L>9){
+         mapEditor.group("door",()=>{
+         if(n%2){
+           const h=.52*H/floors;
+           B(0,h,0,water?2.9:1.75,water?3.8:1.52,.32,'ecede5');
+           B(0,h,0,water?2.72:1.61,water?3.64:1.37,.35,'425d71',4);
+           B(0,h,0,.07,1.42,.37,'eeeeea')
+         }
          B(0,1.14,0,1.45,2.29,.43,'39494b');
          B(0,2.42,0,2.43,.16,2.6,water?'268096':'707674')
+         });
        }
        if(water)B(0,top-.53,0,L,.77,.44,'217ea8')
      }
@@ -164,9 +175,11 @@ function makeDistrict(){
    const ix=Math.floor((x+1200)*atlasScale),iz=Math.floor((z+700)*atlasScale);
    if(pixels[(iz*4096+ix)*4+3])continue;
    forestTrees.push([x,z]);
+   mapEditor.group('tree',()=>{
    box(x,h*.32,z,.33,h*.68,.33,'674a39',0,9);
    const w=Math.min(8,h*.54);
    box(x,h*.7,z,w,h*.62,w,pick(['436139','526d38','304d39','658342']),0,5,1)
+   });
  }
  scatterMushrooms(pixels);
 }

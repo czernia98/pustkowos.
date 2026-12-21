@@ -4,7 +4,8 @@ const items={
  bottle:{name:'Butelka po piwie',icon:'<path fill="#84431a" stroke="#f1ba70" stroke-width="2" d="M27 6H37V22Q45 26 45 34V57H19V34Q19 26 27 22Z"/><path stroke="#f8dabb" stroke-width="3" d="M26 7H38M24 33V50"/><path fill="#cb9c55" d="M19 36H45V46H19Z"/>'},
  wafer:{name:'Prince Polo',hp:25,icon:'<g transform="rotate(-28 32 32)"><path fill="#f3bd35" d="M3 19H61V45H3Z"/><path fill="#862f23" d="M8 22H56V42H8Z"/><path fill="#fff5c9" d="M14 25l5 4 4-6 4 6 5-4-1 6H15Z"/><text x="12" y="39" font-size="9" font-weight="bold" fill="#fff">PRINCE</text></g>'},
  beer:{name:'Piwo',hp:15,icon:'<path fill="#b06928" d="M26 6H38V20Q46 25 46 32V56H18V32Q18 25 26 20Z"/><path fill="#f8d458" d="M24 4H40V10H24ZM18 30H46V50H18Z"/><circle fill="#216046" cx="32" cy="40" r="9"/><path stroke="#fff3ba" stroke-width="3" d="M32 34V46M28 36L32 40L36 36"/>'},
- energy:{name:'VOLT',hp:0,icon:'<g><ellipse cx="32" cy="15" rx="11" ry="3.5" fill="#d9dde0"/><path fill="#c2322e" d="M21 15v34a11 3.5 0 0 0 22 0V15Z"/><ellipse cx="32" cy="49" rx="11" ry="3.5" fill="#9a2521"/><rect x="21" y="24" width="22" height="13" fill="#fff3e0"/><text x="23" y="34" font-size="8" font-weight="bold" fill="#c2322e">VOLT</text></g>'}
+ energy:{name:'VOLT',hp:0,icon:'<g><ellipse cx="32" cy="15" rx="11" ry="3.5" fill="#d9dde0"/><path fill="#c2322e" d="M21 15v34a11 3.5 0 0 0 22 0V15Z"/><ellipse cx="32" cy="49" rx="11" ry="3.5" fill="#9a2521"/><rect x="21" y="24" width="22" height="13" fill="#fff3e0"/><text x="23" y="34" font-size="8" font-weight="bold" fill="#c2322e">VOLT</text></g>'},
+ baton:{name:'Pałka',icon:'<path d="M12 52 L45 19" stroke="#161a21" stroke-width="10" stroke-linecap="round"/><path d="M41 23 L52 12" stroke="#474b54" stroke-width="13" stroke-linecap="round"/>'}
 };
 const bag=Array(10).fill(null),pack=ui('pack');
 let health=100,stamina=100,selected=-1,noticeEnd=0;
@@ -14,13 +15,13 @@ function notifyPlayer(text,duration=1.6){
 function refreshBag(){
  function cell(id,i){
    let item=items[id];
-   return '<button class="slot '+(selected===i?'selected':'')+(throwing.slot===i?' equipped':'')+'" data-index="'+i+'"><span>'+(i+1)+'</span>'+(item?'<svg viewBox="0 0 64 64">'+item.icon+'</svg>'+(pack.open?item.name+'<br>'+(id==='mushroom'?'Halucynacje · 30 s':id==='bottle'?'Do rzucania':item.hp?'+ '+item.hp+' HP':'Wytrzym. → 100%'):''):'—')+'</button>'
+   return '<button class="slot '+(selected===i?'selected':'')+(throwing.slot===i?' equipped':'')+'" data-index="'+i+'"><span>'+(i+1)+'</span>'+(item?'<svg viewBox="0 0 64 64">'+item.icon+'</svg>'+(pack.open?item.name+'<br>'+(id==='mushroom'?'Halucynacje · 30 s':id==='bottle'?'Do rzucania':id==='baton'?'Broń · cios ×1,5 · zasięg ×1,5':item.hp?'+ '+item.hp+' HP':'Wytrzym. → 100%'):''):'—')+'</button>'
  }
  ui('quick').innerHTML=bag.slice(0,3).map(cell).join('');
  ui('slots').innerHTML=bag.map(cell).join('');
  ui('count').textContent=bag.filter(Boolean).length+' / 10  ·  '+checkout.money+' zł  ·  '+health+' HP  ·  '+Math.round(stamina)+' wytrzym.';
  ui('consume').disabled=!bag[selected]||!health;
- ui('consume').textContent=bag[selected]==='mushroom'?'Zjedz muchomora':bag[selected]==='bottle'?(throwing.slot===selected?'Schowaj butelkę':'Weź do ręki'):'Użyj przedmiotu';
+ ui('consume').textContent=bag[selected]==='mushroom'?'Zjedz muchomora':bag[selected]==='bottle'?(throwing.slot===selected?'Schowaj butelkę':'Weź do ręki'):bag[selected]==='baton'?'Pałka · używana w walce':'Użyj przedmiotu';
  ui('hp').textContent='ŻYCIE   '+health+' / 100';ui('fill').style.width=health+'%';
  ui('stam').textContent='WYTRZYMAŁOŚĆ   '+Math.round(stamina)+' / 100';ui('stamFill').style.width=stamina+'%';
  checkout.beer=bag.filter(i=>i==='beer').length;checkout.wafer=bag.filter(i=>i==='wafer').length;checkout.energy=bag.filter(i=>i==='energy').length
@@ -52,6 +53,7 @@ function useItem(i){
  fight.block=false;fight.pending=false;
  const id=bag[i];
  if(id==='bottle')return equipBottle(i);
+ if(id==='baton')return notifyPlayer('Pałka służy do bicia  ·  LPM / G');
  throwing.slot=-1;lowerAim();
  if(id==='mushroom'){
    meal={mushroom:true,sips:0,start:townTime,duration:2.16};
@@ -96,13 +98,13 @@ ui('slots').onclick=e=>{
  [bag[i],bag[selected]]=[bag[selected],bag[i]];selected=-1}
  refreshBag()
 };
-const fight={block:false,attack:-10,ready:0,combo:0,pending:false,guard:0,shake:0,down:0,opponent:null,flash:null};
+const fight={block:false,attack:-10,ready:0,combo:0,pending:false,guard:0,shake:0,down:0,ko:0,koBike:false,koSide:1,koX:0,koZ:0,koHdg:0,opponent:null,flash:null};
 function facing(p){
  let dx=(p.x-x)*scale,dz=(p.z-z)*scale;
  return (dx*Math.sin(yaw)-dz*Math.cos(yaw))/Math.max(.001,Math.hypot(dx,dz))
 }
 function targetNPC(){
- let best=null,range=1.68;
+ let best=null,range=bag.includes('baton')?2.52:1.68;
  for(let p of residents){
    let d=Math.hypot(p.x-x,p.z-z)*scale;
    if(p.down||p.medic||p.inCar||d>range||townTime-p.hit<4.6||facing(p)<.44||Math.abs(shopFloor(p.x,p.z)-shopFloor(x,z))>.43)continue;
@@ -150,9 +152,10 @@ function returnToActivity(p,dt){
 }
 function strike(){
  let p=targetNPC();if(!p)return;
- damageNPC(p,[0,21,26,38][fight.combo],yaw,false)
+ const baton=bag.includes('baton');
+ damageNPC(p,Math.round([0,21,26,38][fight.combo]*(baton?1.5:1)),yaw,false,baton)
 }
-function damageNPC(p,damage,dir,thrown){
+function damageNPC(p,damage,dir,thrown,baton){
  if(p.down||p.medic)return;
  reportCrime('Napaść na przechodnia');
  if(!p.fighting){
@@ -161,7 +164,7 @@ function damageNPC(p,damage,dir,thrown){
  if(thrown){p.way=null;p.provoked=true;p.punchAt=0;p.nextPunch=townTime+.71}
  p.hp=Math.max(0,p.hp-damage);p.lastHit=townTime;p.stunned=townTime+(thrown||fight.combo===3?.46:.18);
  p.dir=Math.atan2(x-p.x,p.z-z);fight.opponent=p;
- sound.combat('hit');burst(p,(p.hp?thrown?'TRAFIENIE!':['','BAM!','BACH!','ŁUP!'][fight.combo]:'K.O.!')+'  −'+damage);
+ sound.combat(baton?'baton':'hit');burst(p,(p.hp?(thrown?'TRAFIENIE!':baton?['','TRACH!','TRZES!','ŁUP!'][fight.combo]:['','BAM!','BACH!','ŁUP!'][fight.combo]):'K.O.!')+'  −'+damage);
  let push=thrown?.22:fight.combo===3?.46:.12;
  let X=p.x+Math.sin(dir)*push/scale,Z=p.z-Math.cos(dir)*push/scale;
  if(!p.officer&&valid(X,Z,y)&&Math.hypot(X-p.home.x,Z-p.home.z)*scale<(p.driver?6:2.8)){p.x=X;p.z=Z}
@@ -175,7 +178,7 @@ function combatTick(dt){
  ui('hurt').style.opacity=Math.min(.85,fight.shake*3);
  if(!health){
    if(townTime<fight.down)return;
-   reset();health=100;refreshBag();notifyPlayer('Powrót na osiedle')
+   reset();fight.ko=0;fight.down=0;health=100;refreshBag();notifyPlayer('Powrót na osiedle')
  }
  if(fly||bike.mounted){fight.guard=0;fight.block=false;fight.pending=false}
  if(fight.pending&&townTime-fight.attack>=.14){fight.pending=false;strike()}
@@ -191,7 +194,14 @@ function combatTick(dt){
        health=Math.max(0,health-damage);refreshBag();sound.combat(blocked?'block':'hit');
        fight.shake=blocked?.06:.24;notifyPlayer(blocked?'BLOK  −2 HP':'−14 HP',.52);
        if(!health){
-         fight.down=townTime+2.6;fight.pending=false;fight.block=false;keys.clear();
+         fight.down=townTime+2.6;fight.ko=townTime;
+         fight.koBike=bike.mounted;fight.koSide=bike.turn<0?-1:1;
+         fight.koX=bike.mounted?bike.x:x;fight.koZ=bike.mounted?bike.z:z;
+         fight.koHdg=bike.mounted?bike.dir:hero.heading;
+         fight.pending=false;fight.block=false;fight.guard=0;meal=null;keys.clear();
+         hero.air=0;hero.v=0;hero.walk=0;hero.phase=0;
+         const bi=bag.indexOf('baton');
+         if(bi>=0){bag[bi]=null;refreshBag();spawnBaton(fight.koX+Math.cos(fight.koHdg)*.5/scale,fight.koZ+Math.sin(fight.koHdg)*.5/scale,townTime+60)}
          residents.filter(q=>q.fighting).forEach(stopFight);fight.opponent=null;ui('enemy').hidden=true;
          notifyPlayer('K.O. · Zaraz wracasz na osiedle',2.6);return
        }

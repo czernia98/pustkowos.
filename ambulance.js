@@ -9,6 +9,12 @@ const rescueQueue=[],ambulance={
 function callAmbulance(p){
  endConversation(p);
  Object.assign(p,{down:true,returning:false,drivingWalk:false,wait:0,hp:0,greetUntil:0});
+ if(p.officer){
+   const a=p.fall??p.dir;
+   let bx=p.x+Math.cos(a)*.5/scale,bz=p.z+Math.sin(a)*.5/scale;
+   if(!inside(bx,bz)||solid.some(t=>t(bx,bz,1,.35)))[bx,bz]=[p.x,p.z];
+   spawnBaton(bx,bz,0,p)
+ }
  rescueQueue.push({patient:p,ready:townTime+5});
  notifyPlayer('112 · Wezwano pogotowie',2.4)
 }
@@ -223,7 +229,7 @@ function updateAmbulance(dt){
      const target=carPoint(c,-3.55,m.side*1.36);
      m.x+=(target[0]-m.x)*Math.min(1,dt*4);m.z+=(target[1]-m.z)*Math.min(1,dt*4);m.dir=c.dir
    }
-   if(k===1){p.inCar=true;p.bed=null;[bed.x,bed.z]=carPoint(c,-4.7,0);rescueStage(c,'board')}
+   if(k===1){const b=batons.find(b=>b.owner===p);if(b)removeBaton(b);p.inCar=true;p.bed=null;[bed.x,bed.z]=carPoint(c,-4.7,0);rescueStage(c,'board')}
  }else if(c.mode==='board'){
    c.rear=clamp(1-t,0,1);c.door=Math.sin(Math.PI*clamp((t-1.25)/1.55,0,1));
    for(const m of c.crew){
