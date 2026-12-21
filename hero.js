@@ -144,6 +144,7 @@ function makeHero(){
  }
  let waist;
  return ()=>{
+   if(drone.view)return;
    const dead=!health&&fight.ko>0,ride=bike.mounted&&!dead;
    const eating=meal&&!ride&&!fly,boxing=focused()&&!eating,handsOnly=!ride&&!hero.visible;
    const follow=townTime-throwing.release,carrying=holdingBottle(),throwPose=carrying||(!ride&&!fly&&follow<.37&&!meal);

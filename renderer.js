@@ -338,6 +338,7 @@ function program(f,vertexSource=vs){
 function init(){
  const renderActors=createActorMesh();
  const renderHero=makeHero();
+ const renderDrone=createDroneMesh();
  const main=program(fs),light=program('#version 300 es\nprecision highp float;flat in float T;void main(){if(T==60.||T==63.)discard;}');
  batches.push([0,0,0,1,1,1,.4,.5,.3,0,1],[0,0,0,1,1,1,.34,.36,.39,0,0]);
  batches.push([-39.45,1.80,427.28,56,.012,25,0,.7,.92,-28*rad,58]);
@@ -434,7 +435,7 @@ function init(){
  gl.viewport(0,0,canvas.width,canvas.height);gl.uniform1f(gl.getUniformLocation(main,'aspect'),canvas.width/canvas.height);
  buildTraffic(eye);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);meshes.forEach(draw=>draw());
  gl.uniform1i(gl.getUniformLocation(main,'bicycle'),1);
- if(!mapEditor.active)renderActors(eye);
+ if(!mapEditor.active){renderActors(eye);renderDrone(eye)}
  gl.uniform1i(gl.getUniformLocation(main,'bicycle'),0);
  gl.uniform1i(gl.getUniformLocation(main,'playerMesh'),1);
  if(!mapEditor.active)renderHero();

@@ -30,7 +30,7 @@ let meal=null;
 function updateMeal(){
  if(!meal)return;
  const elapsed=townTime-meal.start;
- if(!health||fly||bike.mounted){if(meal.beer){bag[meal.slot]='bottle';refreshBag()}meal=null;return}
+ if(!health||fly||bike.mounted||drone.view){if(meal.beer){bag[meal.slot]='bottle';refreshBag()}meal=null;return}
  updateForaging(elapsed);
  if(elapsed>=meal.duration){
    const done=meal;meal=null;
@@ -48,7 +48,7 @@ function useItem(i){
  if(!health)return;
  if(!bag[i])return notifyPlayer('Puste miejsce · zakupy w Żabce [Z]');
  if(meal)return;
- if(fly||bike.mounted)return notifyPlayer('Użyj przedmiotu na piechotę');
+ if(fly||bike.mounted||drone.view)return notifyPlayer('Użyj przedmiotu na piechotę');
  if(pack.open)pack.close();
  fight.block=false;fight.pending=false;
  const id=bag[i];
@@ -71,7 +71,7 @@ function useItem(i){
  notifyPlayer(item.name+(gain?'  +'+gain+' HP':''))
 }
 function tryJump(){
- if(!health||fly||meal||fight.block)return;
+ if(!health||fly||meal||fight.block||drone.view)return;
  if(bike.mounted?bike.air>0:hero.air>0)return;
  if(stamina<20){if(townTime>noticeEnd)notifyPlayer('Zmęczony');return}
  stamina-=20;refreshBag();
@@ -107,14 +107,14 @@ function targetNPC(){
  let best=null,range=bag.includes('baton')?2.52:1.68;
  for(let p of residents){
    let d=Math.hypot(p.x-x,p.z-z)*scale;
-   if(p.down||p.medic||p.inCar||d>range||townTime-p.hit<4.6||facing(p)<.44||Math.abs(shopFloor(p.x,p.z)-shopFloor(x,z))>.43)continue;
+   if(p.noKO||p.down||p.medic||p.inCar||d>range||townTime-p.hit<4.6||facing(p)<.44||Math.abs(shopFloor(p.x,p.z)-shopFloor(x,z))>.43)continue;
    if(!valid((x+p.x)/2,(z+p.z)/2,y))continue;
    range=d;best=p
  }
  return best
 }
 function punch(){
- if(holdingBottle()||meal||bike.mounted||fly||pack.open||!health||fight.block||townTime<fight.ready)return;
+ if(holdingBottle()||meal||bike.mounted||fly||pack.open||!health||fight.block||townTime<fight.ready||drone.view)return;
  fight.combo=townTime-fight.attack<.86?fight.combo%3+1:1;
  fight.attack=townTime;fight.ready=townTime+(fight.combo===3?.59:.33);
  fight.pending=true;fight.guard=townTime+1.35;hero.heading=yaw;sound.combat('swing')
@@ -156,7 +156,7 @@ function strike(){
  damageNPC(p,Math.round([0,21,26,38][fight.combo]*(baton?1.5:1)),yaw,false,baton)
 }
 function damageNPC(p,damage,dir,thrown,baton){
- if(p.down||p.medic)return;
+ if(p.noKO||p.down||p.medic)return;
  reportCrime('Napaść na przechodnia');
  if(!p.fighting){
    p.home??={x:p.x,z:p.z,dir:p.dir};p.returning=false;p.hp=100;p.fighting=true;p.nextPunch=townTime+.66;p.punchAt=0
@@ -180,7 +180,7 @@ function combatTick(dt){
    if(townTime<fight.down)return;
    reset();fight.ko=0;fight.down=0;health=100;refreshBag();notifyPlayer('Powrót na osiedle')
  }
- if(fly||bike.mounted){fight.guard=0;fight.block=false;fight.pending=false}
+ if(fly||bike.mounted||drone.view){fight.guard=0;fight.block=false;fight.pending=false}
  if(fight.pending&&townTime-fight.attack>=.14){fight.pending=false;strike()}
  for(let p of residents){
    if(!p.fighting)continue;
@@ -189,7 +189,7 @@ function combatTick(dt){
    p.dir=Math.atan2(x-p.x,p.z-z);
    if(p.punchAt&&townTime>=p.punchAt){
      p.punchAt=0;
-     if(d<1.53&&valid((p.x+x)/2,(p.z+z)/2,y)){
+     if(d<1.53&&!drone.view&&valid((p.x+x)/2,(p.z+z)/2,y)){
        let blocked=fight.block&&facing(p)>.28,damage=blocked?2:p.officer?17:14;
        health=Math.max(0,health-damage);refreshBag();sound.combat(blocked?'block':'hit');
        fight.shake=blocked?.06:.24;notifyPlayer(blocked?'BLOK  −2 HP':'−14 HP',.52);
@@ -236,7 +236,7 @@ canvas.onmousedown=e=>{
  if(e.button===2&&holdingBottle()){aimBottle();return}
  if(e.button===0&&throwing.aim){throwBottle();return}
  if(e.button===0)punch();
- if(e.button===2&&!bike.mounted&&!fly&&!throwing.aim)fight.block=true
+ if(e.button===2&&!bike.mounted&&!fly&&!drone.view&&!throwing.aim)fight.block=true
 };
 window.onmouseup=e=>{if(e.button===2){fight.block=false;lowerAim()}};
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement){fight.block=false;lowerAim()}});

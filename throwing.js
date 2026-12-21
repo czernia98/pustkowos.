@@ -1,7 +1,7 @@
 // Inventory slots keep their identity when moved. Only the empty glass bottle is throwable.
 const throwing={slot:-1,aim:false,zoom:1,release:-10,shots:[],shards:[]};
 function holdingBottle(){
- return throwing.slot>=0&&bag[throwing.slot]==='bottle'&&health>0&&!bike.mounted&&!fly&&!meal
+ return throwing.slot>=0&&bag[throwing.slot]==='bottle'&&health>0&&!bike.mounted&&!fly&&!meal&&!drone.view
 }
 function lowerAim(){
  throwing.aim=false;
