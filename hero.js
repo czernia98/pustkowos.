@@ -1,5 +1,6 @@
 const hero={third:true,visible:false,phase:0,walk:0,heading:.65,air:0,v:0};
 function playerCamera(dt,dx,dz){
+ if(!health&&fight.ko>0){deathCamera();return}
  const speed=Math.hypot(dx,dz)*scale/Math.max(.001,dt);
  hero.phase+=speed*dt*(speed>4?3.5:4.7);
  hero.walk+=(Math.min(1,speed/2.5)-hero.walk)*(1-Math.exp(-14*dt));
@@ -9,7 +10,10 @@ function playerCamera(dt,dx,dz){
    hero.heading+=Math.atan2(Math.sin(a),Math.cos(a))*(1-Math.exp(-13*dt))
  }
  let X=(x-470)*scale,Z=(z-310)*scale;
- const forage=meal?.gather||mushrooms.some(m=>!m.picked&&Math.abs(m.x-x)<10&&Math.hypot(m.x-x,m.z-z)*scale<4);
+ // Baton assist only when a pickup is actually possible — carrying a baton (or riding, flying,
+ // aiming, mid-meal, airborne, indoors) must not pull the camera / turn the model.
+ const batonForage=!fly&&!bike.mounted&&!meal&&!throwing.aim&&health&&hero.air<=0&&!shopFloor(x,z)&&!bag.includes('baton')&&batons.some(b=>Math.abs(b.x-x)<10&&Math.hypot(b.x-x,b.z-z)*scale<4);
+ const forage=meal?.gather||mushrooms.some(m=>!m.picked&&Math.abs(m.x-x)<10&&Math.hypot(m.x-x,m.z-z)*scale<4)||batonForage;
  hero.shoulder=(hero.shoulder||0)*Math.exp(-dt*8)+(forage ? .6 : 0)*(1-Math.exp(-dt*8));
  let back=0,tilt=clamp(pitch-.07,-1.05,.17),s=Math.sin(yaw),c=Math.cos(yaw);
  if(hero.third&&!throwing.aim&&!fly&&!shopFloor(x,z)){
@@ -26,6 +30,37 @@ function playerCamera(dt,dx,dz){
  let shake=fight.shake*.093*Math.sin(townTime*112);
  if(!hero.visible)return draw([(x-470)*scale,y+hero.air,(z-310)*scale],yaw+shake,pitch+shake);
  draw([X-s*back*Math.cos(tilt),1.08-back*Math.sin(tilt)+hero.air*.45,Z+c*back*Math.cos(tilt)],yaw+shake,tilt+shake)
+}
+// K.O. corpse: the fall reuses the NPC down-curve (hip pivot, forward slide, drop);
+// a bike death adds an arc as the rider slides off the frame to the side.
+function corpseState(){
+ const t=townTime-fight.ko;
+ const q=clamp(t/.45,0,1),fall=q*q*(3-2*q);
+ let X=fight.koX,Z=fight.koZ,dir=fight.koHdg,lift=0;
+ if(fight.koBike){
+   const d=.22+.55*fall;
+   X+=d*fight.koSide*Math.cos(dir);
+   Z+=d*fight.koSide*Math.sin(dir);
+   lift=1.2*fall*(1-fall)
+ }
+ return{t,fall,X,Z,dir,lift}
+}
+function deathCamera(){
+ hero.visible=true;
+ const{t,fall,X,Z,dir,lift}=corpseState();
+ let px=(X-470)*scale+Math.sin(dir)*.86*fall*scale,
+     pz=(Z-310)*scale-Math.cos(dir)*.86*fall*scale,
+     by=elevation(X,Z)+shopFloor(X,Z)+.18+lift;
+ if(fight.koBike){
+   px=.6*px+.4*(bike.x-470)*scale;
+   pz=.6*pz+.4*(bike.z-310)*scale;
+   by=.6*by+.4*(elevation(bike.x,bike.z)+.8)
+ }
+ const sh=t>.45?Math.max(0,1-(t-.45)/.5)*.05*Math.sin(t*73):0;
+ const orbit=dir+2.35+t*.4+sh;
+ const ex=px+Math.sin(orbit)*3.2,ez=pz-Math.cos(orbit)*3.2;
+ draw([ex,by+1.3-elevation(ex/scale+470,ez/scale+310),ez],Math.atan2(px-ex,-(pz-ez)),Math.atan2(-1.3,3.2));
+ statusText.textContent=fight.koBike?'K.O.  ·  Spadłeś ze składaka':'K.O.'
 }
 // Hand-painted lettering drawn onto a transparent texture for the sweatshirt.
 function backPrint(){
@@ -102,22 +137,39 @@ function makeHero(){
      oval(Math.cos(a)*r*size,.077+size*(i===0?.098:i%2?.083:.048),Math.sin(a)*r*size,.013*size,.009*size,.013*size,0xfff8d7)
    }
  }
+ function heldBaton(forward){
+   const map=rows=>rows.map(([a,r])=>forward?[0,a,0,r,r]:[a,0,0,r,r]);
+   loft(map([[-.115,0],[-.106,.024],[.44,.024],[.49,0]]),0x161a21,10);
+   loft(map([[.04,0],[.04,.033],[.077,.033],[.077,0]]),0x474b54,10)
+ }
  let waist;
  return ()=>{
-   const ride=bike.mounted;
+   const dead=!health&&fight.ko>0,ride=bike.mounted&&!dead;
    const eating=meal&&!ride&&!fly,boxing=focused()&&!eating,handsOnly=!ride&&!hero.visible;
    const follow=townTime-throwing.release,carrying=holdingBottle(),throwPose=carrying||(!ride&&!fly&&follow<.37&&!meal);
    if(handsOnly&&!boxing&&!eating&&!throwPose&&!throwing.shots.length&&!throwing.shards.length)return;
-   cursor=0;heroGround=churchGround(x,z);
-   let s=Math.sin(hero.heading),c=Math.cos(hero.heading);
+   cursor=0;
+   let kx=x,kz=z,kh=hero.heading,fall=0,lift=0;
+   if(dead){
+     ({X:kx,Z:kz,dir:kh,fall,lift}=corpseState());
+     heroGround=churchGround(kx,kz)+shopFloor(kx,kz);
+   }else heroGround=churchGround(x,z);
+   let s=Math.sin(kh),c=Math.cos(kh);
    world=ride?bikePoint:([f,h,r])=>[(x-470)*scale+s*f+c*r,h+y-1.72+hero.air,(z-310)*scale-c*f+s*r];
+   if(dead){
+     const a=fall*1.555,cs=Math.cos(a),sn=Math.sin(a);
+     world=([f,h,r])=>{
+       const ahead=f*cs+(h-.85)*sn+fall*.86;
+       return [(kx-470)*scale+ahead*s+r*c,.85+(h-.85)*cs-f*sn-.67*fall+lift,(kz-310)*scale-ahead*c+r*s]
+     }
+   }
    if(handsOnly&&(eating||throwPose)){
      world=([f,h,r])=>{
        const a=f*Math.cos(pitch)-(h-1.72)*Math.sin(pitch);
        return [(x-470)*scale+s*a+c*r,y+hero.air+f*Math.sin(pitch)+(h-1.72)*Math.cos(pitch),(z-310)*scale-c*a+s*r]
      }
    }
-   let stride=Math.sin(hero.phase)*hero.walk;
+   let stride=dead?0:Math.sin(hero.phase)*hero.walk;
    let u=ride?clamp(bike.rev/.7,0,1):0;
    const crouch=meal?.gather?Math.sin(Math.PI*clamp((townTime-meal.start)/meal.duration,0,1))**2:0;
    waist=ride?.666+.07*u:.935+.036*Math.abs(stride)-.44*crouch;
@@ -143,6 +195,7 @@ function makeHero(){
      }
      let hand=ride?[.765,.947,j*.243]:[.048-.281*swing,waist-.118+.067*Math.abs(swing),j*.298];
      let elbow=ride?[.53,.968,j*.296]:[.005-.165*swing,waist+.152,j*.294];
+     if(dead){hand=[.4,.9,j*.5];elbow=[.08,1.02,j*.44]}
      if(handsOnly&&!eating&&!boxing&&!throwPose)continue;
      if((eating||throwPose)&&handsOnly&&j<0)continue;
      if(throwPose&&j===1){
@@ -189,12 +242,13 @@ function makeHero(){
          if(meal.gather?.picked){
            const m=meal.gather,grip=world;
            const progress=clamp((t-.54)/.28,0,1),k=progress*progress*(3-2*progress);
-           const origin=[(m.x-470)*scale,churchGround(m.x,m.z)-heroGround+.105,(m.z-310)*scale];
+           const ground=churchGround(m.x,m.z)+shopFloor(m.x,m.z);
+           const origin=[(m.x-470)*scale,ground-heroGround+(m.kind==='baton'?.08:.105),(m.z-310)*scale];
            world=point=>{
              const target=grip(point),offset=[point[2],point[1],point[0]];
              return target.map((value,i)=>value*k+(origin[i]+offset[i]*1.35)*(1-k))
            };
-           heldMushroom(0)
+           if(m.kind==='baton')heldBaton(false);else heldMushroom(0)
          }else if(meal.mushroom)heldMushroom(meal.sips)
        }else if(beer){
          loft([[-.125,0],[-.12,.044],[.062,.044],[.11,.02],[.187,.017],[.192,.02],[.205,.02],[.206,0]].map(([h,r])=>[h,0,0,r,r]),0x63330f);
@@ -218,7 +272,8 @@ function makeHero(){
      }
      if(boxing){
        const age=townTime-fight.attack,strong=fight.combo===3;
-       const hit=j===(fight.combo===2?1:-1)?clamp(age/.14,0,1)*clamp(1-(age-.14)/(strong?.31:.17),0,1):0;
+       const active=j===(fight.combo===2?1:-1);
+       const hit=active?clamp(age/.14,0,1)*clamp(1-(age-.14)/(strong?.31:.17),0,1):0;
        let guard=fight.block?.12:0;
        let lateral=j*(.162-.126*hit-guard*.51+(strong?.19*Math.sin(Math.PI*hit):0));
        hand=[.355+hit*(strong?.61:.51),1.515+guard+.06*hit,lateral];
@@ -230,6 +285,11 @@ function makeHero(){
        }
        oval(...hand,.086,.084,.077,skin);
        for(let k=-1;k<=2;k++)oval(hand[0]+.069,hand[1]+.017,hand[2]+(k-.5)*.032,.033,.048,.021,skin);
+       if(active&&bag.includes('baton')){
+         const body=world;
+         world=([f,h,r])=>body([hand[0]+f,hand[1]+h,hand[2]+r]);
+         heldBaton(true);world=body
+       }
        continue
      }
      let [f,h,r]=hand,[ef,eh,er]=elbow;

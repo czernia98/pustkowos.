@@ -1,7 +1,7 @@
 <!doctype html><meta charset=utf-8><title>Pustków Osiedle</title>
 <style>body{margin:0;background:#182321;color:white;font:15px Segoe UI}canvas{background:linear-gradient(#709fcb,#d5e4ef 52%,#dde3dd);display:block;width:100vw;height:100vh}aside,footer{position:fixed;left:24px;padding:14px 20px;background:#102321df;border-radius:9px;pointer-events:none}aside{top:24px;border-left:4px solid #d5ef91}footer{bottom:22px}b{color:#d5ef91;letter-spacing:2px}small{display:block;margin-top:6px}</style>
 <link rel="stylesheet" href="gameplay.css">
-<div id="forageDot" hidden></div><div id="forageHint" hidden>E · Zbierz muchomora</div><div id="reticle" hidden></div><div id="hurt"></div>
+<div id="forageDot" hidden></div><div id="forageHint" hidden>E · Zbierz muchomora</div><div id="batonDot" hidden></div><div id="batonHint" hidden>E · Podnieś pałkę</div><div id="reticle" hidden></div><div id="hurt"></div>
 <div id="stats"><div><strong id="hp"></strong><div class="meter"><i id="fill"></i></div><strong id="stam"></strong><div class="meter"><i id="stamFill"></i></div><small>I · Plecak　 1–3 · Użyj</small></div><div id="quick"></div></div>
 <div id="enemy" hidden><span id="enemyName"></span><div class="meter"><i id="enemyHp"></i></div></div>
 <div id="notice" hidden></div><div id="impact" hidden></div>
@@ -18,12 +18,12 @@
 <label class="muteLine"><input type="checkbox" id="muteAll"> Wycisz wszystko (V)</label>
 <p id="saveNote">Zmiany zapisują się automatycznie na tym urządzeniu.</p>
 <nav><button id="optionsReset">Przywróć domyślne</button><button id="optionsResume">Wróć do gry</button></nav>
-</dialog><div id="shopHud" hidden style="position:fixed;bottom:15%;left:50%;transform:translateX(-50%);white-space:pre-line;text-align:center;background:#10352af2;padding:14px 22px;line-height:1.6;border-radius:12px;border-top:4px solid #9ed94c;pointer-events:none"></div><script src="map.js"></script><script src="geodata.js"></script><script src="stadion.js"></script><script src="orlik.js"></script><script src="kosciol.js"></script><script src="district.js"></script><script src="nemo.js"></script><script src="renderer.js"></script><script src="shops.js"></script><script src="store.js"></script><script src="mushrooms.js"></script><script src="scene.js"></script><script src="bike.js"></script><script src="hero.js"></script><script src="people.js"></script><script src="voices.js"></script><script src="settings.js"></script><script src="audio.js"></script><script src="throwing.js"></script><script src="gameplay.js"></script><script src="traffic.js"></script><script src="police.js"></script><script src="ambulance.js"></script>
+</dialog><div id="shopHud" hidden style="position:fixed;bottom:15%;left:50%;transform:translateX(-50%);white-space:pre-line;text-align:center;background:#10352af2;padding:14px 22px;line-height:1.6;border-radius:12px;border-top:4px solid #9ed94c;pointer-events:none"></div><script src="map.js"></script><script src="geodata.js"></script><script src="stadion.js"></script><script src="orlik.js"></script><script src="kosciol.js"></script><script src="district.js"></script><script src="nemo.js"></script><script src="renderer.js"></script><script src="shops.js"></script><script src="store.js"></script><script src="mushrooms.js"></script><script src="batons.js"></script><script src="scene.js"></script><script src="bike.js"></script><script src="hero.js"></script><script src="people.js"></script><script src="voices.js"></script><script src="settings.js"></script><script src="audio.js"></script><script src="throwing.js"></script><script src="gameplay.js"></script><script src="traffic.js"></script><script src="police.js"></script><script src="ambulance.js"></script>
 <script>
 const helpBar=document.getElementById('help'),walkHelp=helpBar.textContent;
 populateStreets();
 const draw=init(),keys=new Set();let x,z,y,yaw,pitch,fly,last=performance.now();
-function reset(top=false){lowerAim();throwing.zoom=1;parkBike();hero.heading=.65;hero.walk=0;hero.air=0;hero.v=0;stamina=100;x=top?319:432;z=top?610:395;y=top?Math.max(840,940*innerHeight/innerWidth):1.72;yaw=top?0:.65;pitch=top?-1.57:-.32;fly=top}
+function reset(top=false){lowerAim();throwing.zoom=1;parkBike();hero.heading=.65;hero.walk=0;hero.air=0;hero.v=0;hero.shoulder=0;stamina=100;x=top?319:432;z=top?610:395;y=top?Math.max(840,940*innerHeight/innerWidth):1.72;yaw=top?0:.65;pitch=top?-1.57:-.32;fly=top}
 reset();onresize=()=>{canvas.width=innerWidth;canvas.height=innerHeight};onresize();
 canvas.onpointerdown=sound.begin;
 onmousemove=e=>{forageCursor=e.buttons?null:{u:e.clientX/innerWidth,v:1-e.clientY/innerHeight};if(optionsPanelEl.open||pack.open)return;const sens=.002*preferences.mouse/100/throwing.zoom;if(document.pointerLockElement||e.buttons){if(bike.mounted){bike.look=clamp(bike.look+e.movementX*sens,-2.9,2.9);bike.tilt=clamp(bike.tilt-e.movementY*sens,-.76,.86);return}yaw+=e.movementX*sens;pitch=Math.max(-1.57,Math.min(1.57,pitch-e.movementY*sens))}};
@@ -41,7 +41,12 @@ if(e.code==='KeyX'){if(atTill())purchase('KeyX');return}
 if(e.code==='Space')tryJump();
 if(e.code==='KeyT')greetWalker();
 if(e.code==='KeyG')punch();
-if(e.code==='KeyE'&&!meal&&!fly&&!shopFloor(x,z)&&!gatherMushroom())useBike();
+if(e.code==='KeyE'&&!meal&&!fly&&!shopFloor(x,z)){
+ if(!gatherMushroom()){
+  if(batonBlocked)notifyPlayer('Masz już pałkę · kolejnej nie podniesiesz');
+  else if(!gatherBaton())useBike()
+ }
+}
 if(!bike.mounted&&!fly&&e.code==='KeyC')hero.third=!hero.third;
 if(bike.mounted&&e.code==='KeyC'){bike.first=!bike.first;bike.look=bike.tilt=0}
 if(meal?.gather)return;
@@ -65,7 +70,7 @@ function valid(X,Z,Y){return inside(X,Z)&&(Y>2||!trafficSolid(X,Z))&&!solid.some
 function tick(now){
  let dt=clamp((now-last)/1000,0,.05);last=now;
  if(optionsPanelEl.open||pack.open){requestAnimationFrame(tick);return}
- updatePeople(dt);updateTraffic(dt);updateAmbulance(dt);updateMeal();updateThrows(dt);combatTick(dt);updateStore();
+ updatePeople(dt);updateTraffic(dt);updateAmbulance(dt);updateBatons();updateMeal();updateThrows(dt);combatTick(dt);updateStore();
  stamina=Math.min(100,stamina+10*dt);
  ui('stam').textContent='WYTRZYMAŁOŚĆ  '+Math.round(stamina)+' / 100';
  ui('stamFill').style.width=stamina+'%';

@@ -239,6 +239,7 @@ const sound=(()=>{
      return
    }
    if(kind==='drink'){hiss(fx,t,2300,.07,.22);tone(fx,t,880,620,.14,.13);hiss(fx,t+.2,1100,.3,.08);return}
+   if(kind==='baton'){tone(fx,t,112,36,.27,.55);hiss(fx,t,740,.12,.36,1.5);return}
    tone(fx,t,kind==='block'?270:138,47,.23,.49);
    hiss(fx,t,kind==='block'?1800:530,.18,.38)
  }

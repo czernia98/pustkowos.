@@ -247,6 +247,7 @@ precision highp float;
 in vec2 uv;
 uniform highp sampler2D paint,normals,zmap;
 uniform vec4 spores[4];
+uniform vec4 sporesB[4];
 uniform float visionAge;
 out vec4 frag;
 float distanceAt(vec2 t){return .18/(1.00008-texture(zmap,t).r);}
@@ -286,6 +287,12 @@ void main(){
    if(m.w<=0.||z<m.z-.32)continue;
    float d=length((sampleUV-m.xy)*vec2(aspect,1.))/m.w;
    color+=vec3(1.,.51,.13)*(.52*exp(-2.2*d*d)+.13*exp(-.51*d*d))*(1.-smoothstep(17.,28.,m.z));
+ }
+ for(int i=0;i<4;i++){
+   vec4 m=sporesB[i];
+   if(m.w<=0.||z<m.z-.32)continue;
+   float d=length((sampleUV-m.xy)*vec2(aspect,1.))/m.w;
+   color+=vec3(.78,.87,1.)*(.26*exp(-2.2*d*d)+.07*exp(-.51*d*d))*(1.-smoothstep(17.,28.,m.z));
  }
  if(strength>0.){
    vec3 axis=normalize(vec3(1.));
@@ -404,6 +411,8 @@ function init(){
  gl.useProgram(outline);
  projectMushrooms(eye,y,p);
  gl.uniform4fv(gl.getUniformLocation(outline,'spores[0]'),sporeLight);
+ projectBatons(eye,y,p);
+ gl.uniform4fv(gl.getUniformLocation(outline,'sporesB[0]'),batonLight);
  gl.uniform1f(gl.getUniformLocation(outline,'visionAge'),townTime-visionStart);
  gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3)
  }

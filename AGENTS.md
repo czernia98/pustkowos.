@@ -22,14 +22,17 @@ ale na WSL2 wolimy HTTP: nazwa katalogu repo kończy się kropką, a ścieżki `
 
 Klik na płótnie blokuje mysz; sterowania w stopce `index.html`.
 
-## Weryfikacja
+## Weryfikacja (Tylko jezeli używasz modelu Qwen, w przeciwnym wypadku nie rób tego)
 
 - `node --check *.js` — składnia wszystkich plików gry.
-- Headless: playwright-core + chromium `--use-gl=swiftshader`. Pełna scena to ~0,7 s rendera
-  na tej maszynie — testy funkcjonalne nie czekają w czasie rzeczywistym: zastąp metody
-  `WebGL2RenderingContext` stubami no-op (`checkFramebufferStatus` → `FRAMEBUFFER_COMPLETE`),
-  napędżaj `tick(performance.now())` ręcznie i wymień `requestAnimationFrame` wewnątrz partii wywołań.
-- `tick(now)` przyjmuje znacznik rAF jako parametr — wywołanie bez argumentu daje `dt = NaN`.
+- Headless (playwright-core + chromium) ma dwa tryby: **logika** (stub GL przez `getContext`,
+  oś czasu absolutna) i **zrzuty** (realny GL `--use-angle=swiftshader-webgl`, zmierzone
+  zwolnienie czasu gry ~3–33×). Pułapki (martwy serwer, ready-check na `last`/TDZ,
+  utrata kontekstu, nigdy patch `WebGL2RenderingContext.prototype`) i gotowy harness:
+  **skill `pustkowos-testing`** (`.qwen/skills/`).
+- `tick(now)` przyjmuje znacznik rAF jako parametr — wywołanie bez argumentu daje `dt = NaN`,
+  a napędzanie czasem względnym (np. `performance.now()+16`) się anuluje (`last=now`)
+  — działa tylko oś czasu absolutna.
 
 ## Głosy i audio
 

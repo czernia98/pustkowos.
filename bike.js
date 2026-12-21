@@ -86,6 +86,7 @@ function createActorMesh(){
    count=0;
    buildBike(eye);
    drawMushrooms(eye,segment);
+   drawBatons(eye,segment);
    drawPeople(eye,segment);
    gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
    gl.bufferSubData(gl.ARRAY_BUFFER,0,parts.subarray(0,count*11));
@@ -108,6 +109,26 @@ function useBike(){
 }
 function ride(dt,gas,steer){
  const b=bike;
+ if(!health&&fight.ko>0){
+   if(b.v>0||b.air>0){
+    const was=b.air;
+    b.v-=18*dt;
+    b.air=Math.max(0,b.air+b.v*dt);
+    if(b.air===0){b.v=0;if(was>0)sound.combat('land')}
+   }
+   b.speed=Math.max(0,b.speed-2.6*dt);
+   b.angle+=(0-b.angle)*Math.min(1,4*dt);
+   b.turn*=Math.exp(-2.5*dt);
+   if(b.speed>0){
+    const sv=b.speed,dir=b.dir+dt*b.turn*Math.min(sv,2.1)*(1-.46*b.angle);
+    const X=b.x+Math.sin(dir)*sv*dt/scale,Z=b.z-Math.cos(dir)*sv*dt/scale;
+    if(valid(X,Z,1.72+b.air)){b.dir=dir;b.x=X;b.z=Z;b.spin+=sv*dt/R}
+    else b.speed=0
+   }
+   checkImpacts();
+   deathCamera();
+   return
+ }
  if(b.v>0||b.air>0){
   const was=b.air;
   b.v-=18*dt;

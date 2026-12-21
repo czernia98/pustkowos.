@@ -289,7 +289,7 @@ function drawPeople(eye,segment){
      if(p.down){
        elbow=[0,hip+.12,j*.21];hand=[.035,hip-.16,j*.21]
      }
-     if(p.officer&&j===1){
+     if(p.officer&&j===1&&!(p.down||batons.some(b=>b.owner===p))){
        const swing=p.punchAt?clamp(1-(p.punchAt-townTime)/.28,0,1):0;
        const tilt=p.fighting?.16+swing*1.65:2.55;
        const end=d=>[hand[0]+Math.sin(tilt)*d,hand[1]+Math.cos(tilt)*d,hand[2]+.025];
