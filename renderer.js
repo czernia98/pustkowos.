@@ -170,7 +170,8 @@ void main(){
    leaf.y+=leaf.x*(tilt-.5)*2.;
    float shape=length(leaf*vec2(1.,1.95));
    if(shape<.41&&tilt>.39)base+=detail*(shape>.31?-.145:(leaves>.51?.105:-.07));
- }else if(T==6.){
+ }else if(T==6.||T==99.){
+   if(T==99.)base*=.84-.35*smoothstep(.04,.5,local.y)-.16*smoothstep(.28,.5,-local.y);
    float stain=noise(uv*vec2(3.6,.33));
    base*=.94+.08*stain-.14*exp(-abs(P.y)*.62);
    float wear=noise(uv*vec2(6.,1.7))*.32+.42*stain+.26*wash;
@@ -265,7 +266,7 @@ void main(){
    col=mix(col,mix(cloth,vec3(1.,.98,.91),paint)*(.69+.32*tone+.07*n.y),.33+.67*day);
  }
  frag=vec4(mix(col,haze,1.-exp(-mix(.000012,.000000035,smoothstep(70.,350.,eye.y))*dist*dist)),T==58.?mix(.48,.92,1.-clamp(v.y,0.,1.)):opacity);
- surface=vec4(n*.5+.5,T>=96.?0.:T==58.?.5:(T==60.||T==63.)?0.:1.);
+ surface=vec4(n*.5+.5,T>=96.&&T<=98.?0.:T==58.?.5:(T==60.||T==63.)?0.:1.);
 }`;
 const quad=`#version 300 es
 out vec2 uv;

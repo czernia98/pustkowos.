@@ -103,6 +103,11 @@ function makeDistrict(){
    const e=(Math.min(...xs)+Math.max(...xs))/2,s=(Math.min(...zs)+Math.max(...zs))/2;
    if(e>-106&&e<140&&s>-68&&s<138&&['m','h'].includes(kind))continue;
    const [X,Z]=localMap(e,s),church=Math.hypot(e+297,s-238)<6,school=kind==='k',water=kind==='pool';
+   const gallery=galleryBlocks.match(e,s);
+   if(gallery){
+     rand(); // Preserve the material draw used by the original residential facade.
+     galleryBlocks.build(gallery);continue
+   }
    if(p.length===16&&Math.hypot(e+268.6,s-218.9)<.1){oldChurch298();continue}
    if(p.length===17&&Math.hypot(e+290.25,s-313)<.1){market305(p);continue}
    if(church){largeChurch015(p);continue}
@@ -181,6 +186,7 @@ function makeDistrict(){
    box(x,h*.7,z,w,h*.62,w,pick(['436139','526d38','304d39','658342']),0,5,1)
    });
  }
+ galleryBlocks.plant(pixels);
  scatterMushrooms(pixels);
 }
 // B305. The street frontage follows vertices 14–16 of the cadastral outline.

@@ -4,7 +4,7 @@ function levelChurchSteps(){
 }
 function churchGround(X,Z){
  const ground=elevation(X,Z),x=(X-440)*scale+297.8,z=(Z-222)*scale-220.4;
- if(Math.abs(x)>4||Math.abs(z)>7)return ground;
+ if(Math.abs(x)>4||Math.abs(z)>7)return galleryBlocks.ground(X,Z,ground);
  const u=x*.99863-z*.05234,v=x*.05234+z*.99863;
  if(Math.abs(u)>2.63||v< -5.83||v>0)return ground;
  return 1.08+(v>=-2.125?1.565:1.54-.15*Math.min(9,Math.floor((-v-2.125)/.37)))

@@ -31,6 +31,7 @@ Gra to pojedynczy katalog bez procesu budowania. Skrypty wczytują się w kolejn
 - **scene.js** – scena świata: kolizje (`solid[]`, `clear[]`, `inside()`, `area()`), raster terenu z drogami i parkingami z autami, drzewa i trawy; wywołuje `makeDistrict()`.
 - **map.js** – plan starego osiedla: obrysy budynków, drogi, ścieżki, alejki i 26 miejsc parkingowych — używany do kolizji gracza i ruchu.
 - **geodata.js** – dane: obiekt `district` z obrysami budynków (EGiB), siatką wysokości 316×270 (GUGiK NMT/NMPT) oraz drogami i zielenią z OSM.
+- **galleryBlocks.js** – wspólny model B400 i B410 z galeriami wejściowymi, schodami, oknami i kolizjami.
 - **district.js** – budowa osiedla: `elevation()`, teren (`buildGround()`), wszystkie budynki z OSM, drzewa, market JUBILATKA (`market305()`), stary kościół (`oldChurch298()`), tablice.
 - **kosciol.js** – szczegółowy model dużego kościoła B015: parametryczny dach, łukowe okna, latarnia, nisza pomnikowa; wysokość stopni wejścia.
 - **nemo.js** – kompleks basenów NEMO: budynki, zakrzywiony dach, przeszklenia oraz duży basen zewnętrzny z lustrem wody i kolizją.
