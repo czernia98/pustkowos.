@@ -50,3 +50,6 @@ footer{font-size:13px;padding:8px 13px;bottom:12px;max-width:90vw}
 #forageDot,#forageHint{position:fixed;left:50%;pointer-events:none;z-index:5;transform:translate(-50%,-50%)}
 #forageDot{top:50%;width:7px;height:7px;border-radius:50%;background:#fffadd;box-shadow:0 0 0 2px #1c2a23aa}
 #forageHint{top:59%;padding:8px 14px;background:#172920ed;border:1px solid #fbcd7e;border-radius:10px;font-weight:bold;color:#fff4cd}
+#batonDot,#batonHint{position:fixed;left:50%;pointer-events:none;z-index:5;transform:translate(-50%,-50%)}
+#batonDot{top:50%;width:7px;height:7px;border-radius:50%;background:#eef5ff;box-shadow:0 0 0 2px #16233caa,0 0 10px #9ec5ffd0}
+#batonHint{top:63%;padding:8px 14px;background:#101c29ed;border:1px solid #9ec5ff;border-radius:10px;font-weight:bold;color:#dcecff}

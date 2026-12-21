@@ -86,8 +86,11 @@ function gatherMushroom(){
 }
 function updateForaging(elapsed){
  if(meal.gather&&elapsed>=.54&&!meal.gather.picked){
-   meal.gather.picked=true;bag[meal.slot]='mushroom';refreshBag();
-   notifyPlayer('Zebrano muchomora  ·  '+(meal.slot<3?'Klawisz '+(meal.slot+1):'I – plecak'))
+   const m=meal.gather;
+   m.picked=true;
+   if(m.kind==='baton')removeBaton(m);
+   bag[meal.slot]=m.kind==='baton'?'baton':'mushroom';refreshBag();
+   notifyPlayer((m.kind==='baton'?'Podniesiono pałkę':'Zebrano muchomora')+'  ·  '+(meal.slot<3?'Klawisz '+(meal.slot+1):'I – plecak'))
  }
  if(meal.mushroom&&meal.sips<3&&elapsed>=.56+meal.sips*.53){
    meal.sips++;sound.combat('crunch')
