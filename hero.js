@@ -273,7 +273,9 @@ function makeHero(){
      }
      if(boxing){
        const age=townTime-fight.attack,strong=fight.combo===3;
-       const active=j===(fight.combo===2?1:-1);
+       // Baton never switches hands — it stays in the right arm; bare fists keep the combo alternation.
+       const baton=bag.includes('baton');
+       const active=baton?j===1:j===(fight.combo===2?1:-1);
        const hit=active?clamp(age/.14,0,1)*clamp(1-(age-.14)/(strong?.31:.17),0,1):0;
        let guard=fight.block?.12:0;
        let lateral=j*(.162-.126*hit-guard*.51+(strong?.19*Math.sin(Math.PI*hit):0));
@@ -286,7 +288,7 @@ function makeHero(){
        }
        oval(...hand,.086,.084,.077,skin);
        for(let k=-1;k<=2;k++)oval(hand[0]+.069,hand[1]+.017,hand[2]+(k-.5)*.032,.033,.048,.021,skin);
-       if(active&&bag.includes('baton')){
+       if(active&&baton){
          const body=world;
          world=([f,h,r])=>body([hand[0]+f,hand[1]+h,hand[2]+r]);
          heldBaton(true);world=body

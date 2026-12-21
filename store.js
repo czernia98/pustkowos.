@@ -92,7 +92,7 @@ function buildStore(S,sign){
    B(2.45,1.19,d,.13,.09,.13,'f2c550')
  }
 }
-const checkout={money:20,beer:0,wafer:0,energy:0,until:0,prompt:'',visits:0,near:false};
+const checkout={money:1020,beer:0,wafer:0,energy:0,until:0,prompt:'',visits:0,near:false};
 const shopHud=document.getElementById('shopHud');
 function shopSay(person,index,line){
  checkout.until=townTime+3.1;checkout.prompt=(person.job==='cashier'?'Kasjerka: ':'Klient: ')+line;
@@ -112,7 +112,12 @@ function purchase(code){
  checkout.money-=item[1];bag[free]=item[0];refreshBag();
  shopSay(cashier,item[0]==='beer'?25:item[0]==='wafer'?27:21,item[2])
 }
+function showShopHud(prompt,info,inventory){
+ shopHud.hidden=false;
+ shopHud.textContent=(prompt?prompt+'\n':'')+info+'\nPortfel '+checkout.money+' zł   ·   '+inventory
+}
 function updateStore(){
+ if(updateFishingShop())return;
  const [u,d]=shopLocal(x,z),near=atTill(),show=!fly&&u>-4.5&&u<4.8&&d>=-3.6&&d<10;
  shopHud.hidden=!show;
  if(near&&!checkout.near){
@@ -122,7 +127,7 @@ function updateStore(){
  checkout.near=near;
  if(!show)return;
  let info=near?'[1] Piwo 5 zł   ·   [X] Energetyk 3 zł   ·   [2] Prince Polo 2 zł':bike.mounted?'Zsiądź z roweru przed wejściem':'Kasa po prawej stronie wejścia';
- shopHud.textContent=(townTime<checkout.until?checkout.prompt+'\n':'')+info+'\nPortfel '+checkout.money+' zł   ·   Piwo × '+checkout.beer+'   ·   Energetyk × '+checkout.energy+'   ·   Prince Polo × '+checkout.wafer
+ showShopHud(townTime<checkout.until?checkout.prompt:'',info,'Piwo × '+checkout.beer+'   ·   Energetyk × '+checkout.energy+'   ·   Prince Polo × '+checkout.wafer)
 }
 function shopPerson(u,d,dir,job,color){
  resident(...shopWorld(u,d),dir,job,color);

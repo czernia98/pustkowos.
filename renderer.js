@@ -22,6 +22,9 @@ flat out float T;
 void main(){
  float a=data.x;mat2 r=mat2(cos(a),sin(a),-sin(a),cos(a));
  P=p*size;local=p;origin=pos;
+ if(data.y==16.)P.x*=.5-p.y; // Tent panels taper to the ridge.
+ if(data.y==13.)P.y+=.05*P.z*(p.y+.5);
+ if(data.y==14.)P.y+=.05*P.z;
  if(data.y==67.||data.y==71.)P.y-=.28*P.z;
  if(data.y==68.)P.y+=.28*P.z;
  if(data.y==69.||data.y==70.)P.y+=(data.y==69.?-.28:.28)*P.z*(p.y+.5);
@@ -40,7 +43,9 @@ void main(){
  if(data.y==47.)P.z-=.16*p.y;
  if(data.y==7.){P.x*=.8-p.y*.6;P.x+=P.y*.69;}
  if(data.y==5. && length(normal.xz)>0.01)P*=1.+.085*sin(dot(p,vec3(57.,23.,31.))+pos.x);P.xz=r*P.xz;P+=pos;
- N=normal/size;N.xz=r*N.xz;N=normalize(N);C=color;T=data.y;
+ N=normal/size;
+ if(data.y==16.)N.y+=abs(normal.x)*.5/size.y;
+ N.xz=r*N.xz;N=normalize(N);C=color;T=data.y;
  if(playerMesh){
    P=p;N=normal;T=12.;local=vec3(data,0.);
  }else if(bicycle){
@@ -64,13 +69,27 @@ flat in float T;
 uniform vec3 eye,forward,right,up;
 uniform float aspect;
 uniform highp sampler2DShadow depth;
-uniform highp sampler2D streets,lettering,graffiti,rescueSheet,policeSheet,civicSheet,nemoSheet,orlikAtlas,entranceAtlas,marketAtlas,chapelSheet;
+uniform highp sampler2D streets,lettering,graffiti,rescueSheet,policeSheet,civicSheet,nemoSheet,orlikAtlas,entranceAtlas,marketAtlas,chapelSheet,fishingSheet;
 uniform float waterTime;
 uniform vec3 sunDir;
 uniform vec4 solar,lamps[12],headlamps[4],beacons[3],fireSource;
 layout(location=0) out vec4 frag;
 layout(location=1) out vec4 surface;
 float hash(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+// Irregular pale and dark chips with a sunlit rim and a short contact shadow.
+float gravelChips(vec2 p,float density){
+ vec2 id=floor(p);
+ float seed=hash(id);
+ vec2 center=.5+.36*(vec2(hash(id+4.1),hash(id-3.7))-.5);
+ vec2 q=fract(p)-center;
+ q.x+=q.y*(seed-.5);
+ q.y*=.82+.6*hash(id+8.);
+ float radius=.09+.19*hash(id-11.);
+ float edge=max(length(q)*.87,max(abs(q.x),abs(q.y)))-radius;
+ float face=1.-smoothstep(-.04,.04,edge);
+ float shade=1.-smoothstep(.01,.1,edge);
+ return step(1.-density,seed)*(face*(.18+.53*(hash(id+2.)-.5)-.58*q.y)-.17*shade);
+}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
 void main(){
  vec3 n=normalize(N),v=normalize(eye-P),s=sunDir;
@@ -108,14 +127,57 @@ void main(){
    float crack=abs(noise(uv*.55+grain*.085)-.47);
    vec3 road=vec3(.48,.47,.46)+.085*(wash-.5)+.07*(grain-.5);
    road*=1.-.35*detail*(1.-smoothstep(.003,.012,crack))*smoothstep(.46,.64,wash);
+   // Reserve black and white only around the access road, leaving the other
+   // channels for the asphalt at its ends and the grass at its edges.
+   float concrete=0.,gravel=0.;
+   if(P.x< -460. && P.x> -496. && P.z>176. && P.z<378.){
+     concrete=min(mask.r,min(mask.g,mask.b));
+     gravel=groundPixel.a-max(mask.r,max(mask.g,mask.b));
+     mask-=concrete;
+   }
    // Equal parts red and green encode grey parking blocks.
-
    float bay=min(1.,2.*min(mask.r,mask.g));
    mask.rg=max(vec2(0.),mask.rg-vec2(bay*.502));
    vec3 paving=stone*vec3(.79,.85,.96);
    base=base*max(0.,1.-dot(mask,vec3(1.))-bay)+road*mask.r+stone*mask.g+paving*bay+vec3(.91,.90,.84)*mask.b;
    if(mask.g+mask.b>1.3)base=mask.g>.75?vec3(.33,.57,.29):vec3(.16,.67,.82);
    if(mask.r+mask.b>1.3)base=vec3(.72,.36,.25);
+   if(gravel+concrete>.001){
+     float grit=noise(uv*26.)-.5;
+     float patches=noise(uv*1.7);
+     vec3 earth=vec3(.765,.665,.56)+.11*(wash-.5)+.095*(grain-.5);
+     earth+=.12*(patches-.5)+.18*detail*grit;
+     if(gravel>.001 && dist<24.){
+       float scatter=.27+.65*patches;
+       earth+=gravelChips(uv*8.5,scatter)*(1.-smoothstep(8.,24.,dist));
+       earth+=gravelChips(uv*19.7,.83)*(1.-smoothstep(4.,13.,dist));
+     }
+     // Nearest centre of two offset rectangular grids gives a hexagonal cell.
+     vec2 q=mat2(.9822,.1879,-.1879,.9822)*uv/.42;
+     vec2 period=vec2(1.,1.73205);
+     vec2 a=mod(q+.5*period,period)-.5*period,b=mod(q,period)-.5*period;
+     vec2 cell=dot(a,a)<dot(b,b)?a:b;
+     vec2 d=abs(cell);
+     float edge=.5-max(d.x,dot(d,vec2(.5,.866025)));
+     float worn=edge+.036*grit+.012*(grain-.5);
+     float joint=1.-smoothstep(.012,.054,worn);
+     float bevel=1.-smoothstep(.0,.026,abs(worn-.052));
+     vec3 slab=vec3(.66,.645,.635)+.11*(hash(floor((q-cell)*4.+.5))-.5)+.08*(wash-.5);
+     slab+=.17*detail*grit+(.05*bevel-.24*joint)*(1.-smoothstep(10.,27.,dist));
+     base+=(earth-base)*gravel+(slab-base)*concrete;
+   }
+   // B393: project the zebra directly onto the sloping road, beyond the curb.
+   vec2 junction=P.xz-vec2(-496.2,380.28);
+   if(dot(junction,junction)<64.){
+     vec2 across=normalize(vec2(167.,-34.));
+     float east=dot(junction,across);
+     float north=dot(junction,vec2(across.y,-across.x));
+     float stripe=abs(fract(east)-.5);
+     float paint=(1.-smoothstep(.225,.265,stripe))*
+                 (1.-smoothstep(1.38,1.43,abs(north-5.2)))*
+                 (1.-smoothstep(2.84,2.9,abs(east)));
+     base=mix(base,vec3(.94,.935,.895),paint*(.78+.21*grain));
+   }
    base+=.052*(noise(uv*3.)-.5);
  }else if(T==2.){
    base=vec3(.58,.56,.52)+.07*(wash-.5);
@@ -189,6 +251,28 @@ void main(){
  float tone=.19*smoothstep(-.23,-.16,sunDot)+lit*(.46*smoothstep(.01,.08,sunDot)+.35*smoothstep(.52,.59,sunDot));
  vec3 col=base*mix(vec3(.53,.63,.72),vec3(1.05,1.015,.95),tone)+vec3(.035,.044,.05)*(1.-tone);
  col+=.034*(wash-.5)+.024*(grain-.5)*detail;
+ if((T==13.||T==15.)&&abs(n.y)<.1){
+   // Vertical pressed ribs and a blurred sky/ground reflection in the zinc.
+   float across=dot(P.xz-origin.xz,vec2(n.z,-n.x));
+   float phase=across*8.4;
+   float fade=1.-smoothstep(.12,.6,fwidth(phase));
+   float rib=fract(phase)-.5;
+   float bevel=(1.-smoothstep(.035,.105,abs(rib)))*fade;
+   vec3 reflected=reflect(-v,normalize(n+vec3(n.z,0.,-n.x)*rib*bevel*5.));
+   float sky=smoothstep(-.32,.42,reflected.y+local.y*.62);
+   vec3 sheen=mix(vec3(.39,.43,.37),vec3(.85,.91,.98),sky);
+   float streak=noise(vec2(across*19.,P.y*.8))-.5;
+   col=mix(col,sheen,.53)+.09*streak*detail+bevel*(rib>0.?.17:-.19);
+   col+=vec3(.25,.21,.17)*pow(max(0.,dot(reflected,s)),24.);
+ }
+ if(T==78.&&local.z>.499)col=texture(fishingSheet,vec2(.5+local.x,.25-.498*local.y)).rgb;
+ bool fishingSign=T==79.&&local.z>.499;
+ if(fishingSign||(T==80.&&local.z>.499))
+   col=texture(fishingSheet,vec2(.5+local.x,(T==79.?.625:.875)-.248*local.y)).rgb;
+ if(T==83.&&local.z<-.499){
+   vec2 hole=fract((local.xy+.5)*vec2(96.,20.))-.5;
+   col=vec3(.94-.57*(1.-smoothstep(.07,.12,length(hole)))*detail);
+ }
  if(T==77.&&abs(local.z)>.499)col=texture(chapelSheet,vec2(.5+local.x,.5-local.y)).rgb;
  if(T==67.||T==68.){
    vec2 tile=vec2(dot(P.xz,vec2(.97014,-.24254))/.226,dot(P.xz,vec2(.24254,.97014))/.32);
@@ -248,7 +332,20 @@ void main(){
  }
 
  if(T==4.||T==91.)col=mix(col,base,.62);
+ vec3 signColor=col;
  ${districtIllumination}
+ if(fishingSign)col=mix(col,signColor*vec3(1.05,.99,.84),night);
+ // B394 frontage in render coordinates, with the same axes as fishingLocal.
+ vec2 fishDelta=P.xz-vec2(-478.25,298.58);
+ vec2 fish=vec2(dot(fishDelta,vec2(.19812,.98018)),dot(fishDelta,vec2(.98018,-.19812)));
+ if(abs(fish.x)<4.59&&fish.y>.21&&fish.y<6.39&&P.y>3.26&&P.y<5.57){
+   if(T!=80.&&T!=83.)col=base*(.87+.09*n.y)+.04;
+   if(T==10.&&local.y>.499){
+     vec2 grid=abs(fract(local.xz*vec2(16.,11.))-.5);
+     col*=1.-.22*smoothstep(.475,.495,max(grid.x,grid.y))*detail;
+   }
+   if(T==11.)col=vec3(.96,.99,1.);
+ }
  vec2 rel=P.xz+vec2(100.76,18.92);
  vec2 shop=vec2(dot(rel,vec2(.292372,.956305))+11.8,dot(rel,vec2(.956305,-.292372))+7.48);
  if(shop.x> -4.48&&shop.x<4.8&&shop.y>.01&&shop.y<10.&&P.y<6.45){
@@ -360,6 +457,7 @@ function init(){
  const custom=[...churchSurfaces.entries()];
  batches.splice(7,0,...custom.map(([hex])=>[0,0,0,1,1,1,...hex.match(/../g).map(v=>parseInt(v,16)/255),0,0]));
  let refreshing=false;
+ const buildingBuffers=[];
  let meshes=batches.map((instances,index)=>{
  const k=index>=7?0:index%3,dynamic=index===3||index===4;
  let instanceBuffer;
@@ -376,6 +474,7 @@ function init(){
  else{let n=[0,0,0],l=i%3;n[l]=i<3?1:-1;let p=n.slice();p[(l+1)%3]=2*u-1;p[(l+2)%3]=2*v-1;vertex(n,p)}}
  function buffer(data){instanceBuffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,instanceBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW)}
  buffer(vertices);for(let i=0;i<6;i++){if(i==2)buffer(instances);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,i==5?2:3,gl.FLOAT,false,i<2?24:44,(i<2?i:i-2)*12);gl.vertexAttribDivisor(i,i<2?0:1)}
+ if(index<2)buildingBuffers[index]=instanceBuffer;
  return ()=>{
    if(!instances.length)return;
    gl.bindVertexArray(vao);
@@ -385,6 +484,28 @@ function init(){
    }
    gl.drawArraysInstanced(gl.TRIANGLES,0,vertices.length/6,instances.length/11)}
  });
+ // One instance contains 11 floats. Update only the spans occupied by a moving gate.
+ function syncGarageDoors(){
+   for(const g of garages){
+     if(g.open===(g.renderedOpen??0))continue;
+     const swing=garageSwing(g),a=g.dir-Math.PI;
+     const spans=[];
+     for(const {batch,offset,u,v} of g.parts){
+       const side=u<0?-1:1,hinge=side*(g.width/2-.08),angle=a-side*swing;
+       const c=Math.cos(angle),s=Math.sin(angle),data=batches[batch];
+       data[offset]=(g.x-470)*scale+hinge*Math.cos(a)+(u-hinge)*c-v*s;
+       data[offset+2]=(g.z-310)*scale+hinge*Math.sin(a)+(u-hinge)*s+v*c;
+       data[offset+9]=angle;
+       spans[batch]??={start:offset};
+       spans[batch].end=offset+11
+     }
+     spans.forEach(({start,end},batch)=>{
+       gl.bindBuffer(gl.ARRAY_BUFFER,buildingBuffers[batch]);
+       gl.bufferSubData(gl.ARRAY_BUFFER,start*4,new Float32Array(batches[batch].slice(start,end)))
+     });
+     g.renderedOpen=g.open
+   }
+ }
  const netDraw=meshes.pop();
  const waterDraw=meshes.pop();
  gl.enable(gl.DEPTH_TEST);
@@ -404,7 +525,7 @@ function init(){
    return layer
  });
  gl.useProgram(main);
- for(let [unit,name,source] of [[4,'streets',ground],[5,'lettering',signs],[6,'graffiti',backPrint()],[7,'policeSheet',patrolDecals()],[8,'civicSheet',civicSigns()],[9,'nemoSheet',nemoLabels()],[10,'orlikAtlas',courtAtlas()],[11,'entranceAtlas',entranceSigns()],[12,'marketAtlas',marketArtwork()],[13,'chapelSheet',chapelPoster()],[14,'rescueSheet',rescueAtlas()]]){
+ for(let [unit,name,source] of [[4,'streets',ground],[5,'lettering',signs],[6,'graffiti',backPrint()],[7,'policeSheet',patrolDecals()],[8,'civicSheet',civicSigns()],[9,'nemoSheet',nemoLabels()],[10,'orlikAtlas',courtAtlas()],[11,'entranceAtlas',entranceSigns()],[12,'marketAtlas',marketArtwork()],[13,'chapelSheet',chapelPoster()],[14,'rescueSheet',rescueAtlas()],[15,'fishingSheet',fishingMural()]]){
    gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(D,gl.createTexture());
    gl.texImage2D(D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
    gl.texParameteri(D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
@@ -442,6 +563,7 @@ function init(){
  projectHit(eye,y,p);
  eye[1]+=elevation(eye[0]/scale+470,eye[2]/scale+310);
  if(!mapEditor.active&&!fly)eye[1]+=churchGround(x,z)-elevation(x,z);
+ syncGarageDoors();
  daylight.frame(eye);
  gl.bindFramebuffer(gl.FRAMEBUFFER,target);
  if(canvas.width!==width||canvas.height!==height){

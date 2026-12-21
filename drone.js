@@ -65,14 +65,16 @@ function droneRide(dt,a,b){
  const s=Math.sin(d.dir),c=Math.cos(d.dir);
  const X=d.x+(s*d.v+c*d.strafe)*dt/scale,Z=d.z+(-c*d.v+s*d.strafe)*dt/scale;
  if(inside(X,Z)){d.x=X;d.z=Z}
- let back=0,orbit=d.dir+.3;
+ let back=0,orbit=d.dir;
  const px=(d.x-470)*scale,pz=(d.z-310)*scale;
  for(let i=.18;i<5.1;i+=.12){
   if(!valid(470+(px-Math.sin(orbit)*i)/scale,310+(pz+Math.cos(orbit)*i)/scale,d.alt+.4))break;
   back=i
  }
- let eyeY=Math.max(d.alt-.6+back*.1,worldH(px,pz)+.35);
- draw([px-Math.sin(orbit)*back,eyeY,pz+Math.cos(orbit)*back],orbit,clamp(d.tilt+Math.atan2(.6,back+.24),-1.25,1.45));
+ let eyeY=Math.max(d.alt+.4+back*.1,worldH(px,pz)+.35);
+ // Chase cam (bike-style): behind and slightly above the drone, aimed at the quad —
+ // the drone sits at screen center and W flies straight ahead.
+ draw([px-Math.sin(orbit)*back,eyeY,pz+Math.cos(orbit)*back],orbit,clamp(d.tilt-Math.atan2(eyeY-d.alt,back+.24),-1.25,1.45));
  statusText.textContent='Dron  ·  '+Math.round(Math.hypot(d.v,d.strafe)*3.6)+' km/h  ·  '+d.alt.toFixed(1)+' m'+(d.vUp>.4?'  ↑':d.vUp<-.4?'  ↓':'')
 }
 function createDroneMesh(){

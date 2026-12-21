@@ -270,6 +270,10 @@ function drawPeople(eye,segment){
      if(p.job==='cashier'||(p.job==='customer'&&p.wait>0&&p.next===6)){
        elbow=[.17,hip+.19,j*.22];hand=[.49,hip+.19+.07*Math.sin(t*4+j),j*.16]
      }
+     if(p.openingGate&&!react&&!p.fighting){
+       elbow=[.27,hip+.2,j*(.21+.16*p.openingGate)];
+       hand=[.57-.14*p.openingGate,hip+.24,j*(.14+.43*p.openingGate)]
+     }
      if(p.spraying){
        elbow=[.19,hip+.19,j*.22];hand=[.52+.08*j,hip+.32+.035*j,j*.04]
      }

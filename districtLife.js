@@ -437,5 +437,5 @@ const districtLife=(()=>{
      }
    }
  }
- return {setup,tick,draw,hoses,request:kind=>!incident&&Object.hasOwn(names,kind)&&begin(kind),limit,solid:blocked,engine,get event(){return incident}}
+ return {setup,path,tick,draw,hoses,request:kind=>!incident&&Object.hasOwn(names,kind)&&begin(kind),limit,solid:blocked,engine,get event(){return incident}}
 })();

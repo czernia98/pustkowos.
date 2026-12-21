@@ -35,7 +35,7 @@ const developerPanel=document.getElementById('developerPanel');
    'Teleporty':{
      'Osiedle':{'Punkt startowy':move(()=>reset()),'Blok 49':visit([685,166],-.82,.17),'Kościół':landmark(-318,198,-295,229,.38),'Szkoła':landmark(-233,164,-235,113)},
      'Bloki przy stadionie':{'B400 · od stadionu':visit(...galleryBlocks.view('B400')),'B410 · front':visit(...galleryBlocks.view('B410'))},
-     'Sklepy i usługi':{'Żabka':shop(false),'Jubilatka':shop(true),'Bank':landmark(49,251,57,265),'Przychodnia':landmark(2,284,-3,309)},
+     'Sklepy i usługi':{'Żabka':shop(false),'Jubilatka':shop(true),'Rybak':visit(localMap(...fishingWorld(FISH_DOOR,-2.2)),FISH_ANGLE*rad,.04),'Bank':landmark(49,251,57,265),'Przychodnia':landmark(2,284,-3,309)},
      'Sport i rekreacja':{'Stadion':landmark(-139,480,-128,494),'Orlik':visit(orlikPoint(-18.45,-11),-3.613,-.11),'NEMO':landmark(-13,363,-19,397,.09),'Basen':visit(localMap(-22,484),.08,-.14)}
    },
    'Świat':{

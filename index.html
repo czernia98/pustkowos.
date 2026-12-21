@@ -34,7 +34,7 @@
 <label class="muteLine"><input type="checkbox" id="muteAll"> Wycisz wszystko (V)</label>
 <p id="saveNote">Zmiany zapisują się automatycznie na tym urządzeniu.</p>
 <nav><button id="optionsReset">Przywróć domyślne</button><button id="optionsResume">Wróć do gry</button></nav>
-</dialog><div id="shopHud" hidden style="position:fixed;bottom:15%;left:50%;transform:translateX(-50%);white-space:pre-line;text-align:center;background:#10352af2;padding:14px 22px;line-height:1.6;border-radius:12px;border-top:4px solid #9ed94c;pointer-events:none"></div><div id="droneHud" hidden style="position:fixed;bottom:15%;left:50%;transform:translateX(-50%);white-space:pre-line;text-align:center;background:#10352af2;padding:14px 22px;line-height:1.6;border-radius:12px;border-top:4px solid #9aa7b5;pointer-events:none"></div><script src="map.js"></script><script src="geodata.js"></script><script src="stadion.js"></script><script src="orlik.js"></script><script src="kosciol.js"></script><script src="district.js"></script><script src="galleryBlocks.js"></script><script src="nemo.js"></script><script src="daylight.js"></script><script src="renderer.js"></script><script src="shops.js"></script><script src="store.js"></script><script src="mushrooms.js"></script><script src="batons.js"></script><!--MAPDATA--><script src="editor.js"></script><script src="scene.js"></script><script src="bike.js"></script><script src="drone.js"></script><script src="hero.js"></script><script src="people.js"></script><script src="voices.js"></script><script src="settings.js"></script><script src="audio.js"></script><script src="throwing.js"></script><script src="gameplay.js"></script><script src="traffic.js"></script><script src="police.js"></script><script src="ambulance.js"></script><script src="districtLife.js"></script><script src="developer.js"></script><script src="minimap.js"></script>
+</dialog><div id="shopHud" hidden style="position:fixed;bottom:15%;left:50%;transform:translateX(-50%);white-space:pre-line;text-align:center;background:#10352af2;padding:14px 22px;line-height:1.6;border-radius:12px;border-top:4px solid #9ed94c;pointer-events:none"></div><div id="droneHud" hidden style="position:fixed;bottom:15%;left:50%;transform:translateX(-50%);white-space:pre-line;text-align:center;background:#10352af2;padding:14px 22px;line-height:1.6;border-radius:12px;border-top:4px solid #9aa7b5;pointer-events:none"></div><script src="map.js"></script><script src="geodata.js"></script><script src="stadion.js"></script><script src="orlik.js"></script><script src="kosciol.js"></script><script src="district.js"></script><script src="galleryBlocks.js"></script><script src="nemo.js"></script><script src="daylight.js"></script><script src="renderer.js"></script><script src="shops.js"></script><script src="store.js"></script><script src="fishing.js"></script><script src="mushrooms.js"></script><script src="batons.js"></script><!--MAPDATA--><script src="editor.js"></script><script src="scene.js"></script><script src="bike.js"></script><script src="drone.js"></script><script src="hero.js"></script><script src="people.js"></script><script src="voices.js"></script><script src="settings.js"></script><script src="audio.js"></script><script src="throwing.js"></script><script src="gameplay.js"></script><script src="traffic.js"></script><script src="police.js"></script><script src="ambulance.js"></script><script src="districtLife.js"></script><script src="developer.js"></script><script src="minimap.js"></script>
 <script>
 const helpBar=document.getElementById('help'),walkHelp=helpBar.textContent;
 mapEditor.setup();
@@ -53,6 +53,10 @@ if(optionsPanelEl.open){if(!e.repeat&&['KeyN','KeyV'].includes(e.code))sound.con
 if(e.code==='KeyI'&&!e.repeat){toggleBag();return}
 if(pack.open||!health)return;
 if(e.code==='Space')e.preventDefault();keys.add(e.code);if(e.repeat)return;sound.begin();sound.controls(e.code);
+if(atFishingTill()){
+ if(e.code==='KeyT')return greetFishingSeller();
+ if(['KeyE','Digit1','Numpad1'].includes(e.code))return buyTent()
+}
 if(/^Digit[123]$/.test(e.code)){
  if(atTill()&&e.code!=='Digit3')purchase(e.code);else useItem(Number(e.code.slice(-1))-1);return
 }
@@ -90,7 +94,7 @@ function tick(now){
    helpBar.textContent='W przód · S hamuj / cofnij · A/D bokiem · mysz skręt · Spacja wyżej · LShift niżej · E/X lądowanie';
    droneRide(dt,a,b);sound.update(dt,0);requestAnimationFrame(tick);return
  }
- helpBar.textContent=holdingBottle()?'Butelka po piwie · Przytrzymaj PPM, aby celować · LPM rzut · '+(throwing.slot<3?(throwing.slot+1):'I – plecak')+' schowaj':nearWalker()?'T · Zagadnij przechodnia':walkHelp;
+ helpBar.textContent=fishSeller.near?'E · Kup namiot　 T · Rozmawiaj z ekspedientem':holdingBottle()?'Butelka po piwie · Przytrzymaj PPM, aby celować · LPM rzut · '+(throwing.slot<3?(throwing.slot+1):'I – plecak')+' schowaj':nearWalker()?'T · Zagadnij przechodnia':walkHelp;
  if(hero.v>0||hero.air>0){
   const was=hero.air;
   hero.v-=18*dt;
