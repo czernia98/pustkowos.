@@ -10,7 +10,7 @@ function rescueWalk(start,end){
    const ok=!solid.hit(X,Z,.85,1.5)&&!parkedCars.some(car=>{
      if(Math.abs(X-car.x)>7||Math.abs(Z-car.z)>7)return false;
      const dx=(X-car.x)*scale,dz=(Z-car.z)*scale,c=Math.cos(car.a),s=Math.sin(car.a);
-     return Math.abs(dx*c+dz*s)<1.21&&Math.abs(dz*c-dx*s)<2.42
+     return Math.abs(dx*c+dz*s)<car.model.width/2+.31&&Math.abs(dz*c-dx*s)<car.model.length/2+.35
    });
    cache.set(key,ok);return ok
  }

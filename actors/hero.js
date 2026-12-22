@@ -83,10 +83,32 @@ function makeHero(){
      oval(Math.cos(a)*r*size,.077+size*(i===0?.098:i%2?.083:.048),Math.sin(a)*r*size,.013*size,.009*size,.013*size,0xfff8d7)
    }
  }
- function heldBaton(forward){
-   const map=rows=>rows.map(([a,r])=>forward?[0,a,0,r,r]:[a,0,0,r,r]);
-   loft(map([[-.115,0],[-.106,.024],[.44,.024],[.49,0]]),0x161a21,10);
-   loft(map([[.04,0],[.04,.033],[.077,.033],[.077,0]]),0x474b54,10)
+ function heldBaton(){
+   // Grip at local origin, shaft runs along the local height axis.
+   const rings=(rows,color)=>loft(rows.map(([h,r])=>[h,0,0,r,r]),color,12);
+   rings([[-.145,0],[-.14,.037],[-.119,.043],[-.102,.031],[.105,.031],[.125,.038],[.148,.033],[.644,.036],[.664,.029],[.674,.015],[.676,0]],0x1b2029);
+   rings([[.081,.032],[.089,.049],[.116,.049],[.125,.039]],0x515968);
+   rings([[.147,.034],[.163,.034]],0x858d96);
+   for(let h of [-.099,-.078,.064])rings([[h,.031],[h+.005,.035],[h+.012,.031]],0x363944)
+ }
+ function batonGrip(hand,az,el){
+   const body=world,cs=Math.cos(az),sn=Math.sin(az),up=Math.sin(el),flat=Math.cos(el);
+   world=([f,h,r])=>{
+     const along=h*flat+f*up;
+     return body([hand[0]+along*cs-r*sn,hand[1]+h*up-f*flat,hand[2]+along*sn+r*cs])
+   };
+   heldBaton();
+   oval(0,0,0,.076,.085,.075,skin);
+   for(let k=-1;k<=2;k++)oval(.056,(k-.5)*.032,-.023,.033,.021,.048,skin);
+   world=body
+ }
+ // Solve the elbow on the circle between shoulder and wrist, bending outwards.
+ function batonElbow(shoulder,hand){
+   const v=hand.map((x,i)=>x-shoulder[i]),d=Math.hypot(...v),axis=v.map(x=>x/d);
+   const pole=[-.5,-1,.76],dot=pole.reduce((sum,x,i)=>sum+x*axis[i],0);
+   const bend=pole.map((x,i)=>x-dot*axis[i]);
+   const radius=Math.sqrt(Math.max(0,.34**2-d*d/4))/Math.max(.001,Math.hypot(...bend));
+   return shoulder.map((x,i)=>x+v[i]*.5+bend[i]*radius)
  }
  function submit(){
    gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buf);
@@ -118,13 +140,15 @@ function makeHero(){
    const dead=!health&&fight.ko>0,ride=bike.mounted&&!dead;
    const eating=meal&&!ride&&!fly,boxing=focused()&&!eating,handsOnly=!ride&&!hero.visible;
    const follow=townTime-throwing.release,carrying=holdingBottle(),throwPose=carrying||(!ride&&!fly&&follow<.37&&!meal);
-   if(handsOnly&&!boxing&&!eating&&!throwPose&&!throwing.shots.length&&!throwing.shards.length)return;
+   const armed=!dead&&!ride&&!fly&&!shot&&!eating&&!throwPose&&bag.includes('baton');
+   if(handsOnly&&!armed&&!boxing&&!eating&&!throwPose&&!throwing.shots.length&&!throwing.shards.length)return;
    cursor=0;
    let kx=x,kz=z,kh=hero.heading,fall=0,lift=0;
    if(dead){
      ({X:kx,Z:kz,dir:kh,fall,lift}=corpseState());
      heroGround=churchGround(kx,kz)+shopFloor(kx,kz);
    }else heroGround=churchGround(x,z);
+   if(handsOnly&&armed)kh=yaw;
    let s=Math.sin(kh),c=Math.cos(kh);
    world=ride?bikePoint:([f,h,r])=>[(x-470)*scale+s*f+c*r,h+y-1.72+hero.air,(z-310)*scale-c*f+s*r];
    if(dead){
@@ -134,21 +158,30 @@ function makeHero(){
        return [(kx-470)*scale+ahead*s+r*c,.85+(h-.85)*cs-f*sn-.67*fall+lift,(kz-310)*scale-ahead*c+r*s]
      }
    }
-   if(handsOnly&&(eating||throwPose)){
+   if(handsOnly&&(eating||throwPose||armed)){
      world=([f,h,r])=>{
        const a=f*Math.cos(pitch)-(h-1.72)*Math.sin(pitch);
        return [(x-470)*scale+s*a+c*r,y+hero.air+f*Math.sin(pitch)+(h-1.72)*Math.cos(pitch),(z-310)*scale-c*a+s*r]
      }
    }
    if(shot){heroGround=0;world=shot.body}
-   let stride=dead?0:Math.sin(hero.phase)*hero.walk;
+   const kickTime=boxing&&fight.kicking&&!dead&&!shot?townTime-fight.attack:1;
+   const easeKick=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+   const chamber=easeKick(kickTime/.17)*(1-easeKick((kickTime-.42)/.24));
+   const extend=easeKick((kickTime-.15)/.13)*(1-easeKick((kickTime-.31)/.18));
+   let stride=dead?0:Math.sin(hero.phase)*hero.walk*(1-chamber);
    let u=ride?clamp(bike.rev/.7,0,1):0;
    const crouch=meal?.gather?Math.sin(Math.PI*clamp((townTime-meal.start)/meal.duration,0,1))**2:0;
    waist=ride?.666+.07*u:.935+.036*Math.abs(stride)-.44*crouch;
    let base=ride?.27:0,lean=ride?.162-.10*u:.018+hero.walk*.052+.36*crouch;
+   waist-=chamber*(fight.low?.094:.035);
+   lean+=extend*(fight.low?.205:-.175);
+   const weapon=armed?batonPose(boxing?fight.swing:null,townTime-fight.attack,fight.block,handsOnly):null;
+   const twist=weapon?weapon[5]:0;
+   lean+=twist*.52;
    if(shot){waist=shot.waist;lean=shot.lean}
    for(let j of [-1,1]){
-     let swing=j*stride,lift=ride?0:Math.max(0,j*Math.cos(hero.phase))*hero.walk;
+     let swing=j*stride,lift=ride?0:Math.max(0,j*Math.cos(hero.phase))*hero.walk*(1-chamber);
      let af=ride?.354+j*.148*Math.cos(bike.crank):.334*swing;
      let ah=ride?.145-j*.148*Math.sin(bike.crank):.094+.165*lift;
      let ar=j*(ride?.143:.124);
@@ -162,10 +195,31 @@ function makeHero(){
      let kh=ride?waist+dy/2+dx*bend:.513+.076*lift-.17*crouch;
      let kr=j*(ride?.161:.13);
      if(shot){af+=(.42-af)*shot.sit;kf+=(.41-kf)*shot.sit;kh+=(.48-kh)*shot.sit}
-     if(!handsOnly&&(!ride||!bike.first)){
+     const kickingLeg=j===1&&chamber>0;
+     if(kickingLeg){
+       // Lift the knee, extend into the strike, then fold back before planting.
+       af+=(.29-af)*chamber+extend*(fight.low?.29:.56);
+       ah+=(.56-ah)*chamber+extend*(fight.low?-.18:.41);
+       ar-=.07*chamber;
+       const df=af-base,dh=ah-waist,len=Math.hypot(df,dh);
+       const bend=Math.sqrt(Math.max(0,.438**2-len*len/4))/len;
+       kf=base+df/2-dh*bend;kh=waist+dh/2+df*bend
+     }
+     if((!handsOnly||kickingLeg)&&(!ride||!bike.first)){
        loft([[ah-.093,af+.057,ar,0,0],[ah-.093,af+.057,ar,.169,.071],[ah-.051,af+.057,ar,.173,.074,0xdeddd8],[ah+.005,af+.056,ar,.159,.069],[ah+.066,af,ar,.095,.063],[ah+.085,af,ar,0,0]],shoe,14);
        for(let n=0;n<3;n++)oval(af+.072+n*.022,ah+.053-.01*n,ar,.009,.009,.047,0xd4d3ce);
-       if(shot&&shot.sit>.66){
+       if(kickingLeg){
+         // Rotate each trouser section with its bone, including horizontal poses.
+         const body=world;
+         function leg(f,h,r,F,H,R,w){
+           const length=Math.hypot(F-f,H-h);
+           world=([a,b,d])=>body([f+(a*(H-h)+b*(F-f))/length,h+(b*(H-h)-a*(F-f))/length,r+d+b*(R-r)/length]);
+           loft([[-.05,0,0,.08,.08],[.045,0,0,w,.107],[length*.62,0,0,w*.95,.11],[length,0,0,w,.116],[length+.055,0,0,.08,.07]],blue,14,.06);
+           world=body
+         }
+         leg(af,ah+.05,ar,kf,kh,kr,.126);
+         leg(kf,kh,kr,base,waist,.094,.145)
+       }else if(shot&&shot.sit>.66){
          loft([[ah+.01,af,ar,.099,.085],[ah+.052,af,ar,.128,.116],[ah+.153,af,ar,.107,.099],[kh,kf,kr,.117,.111]],blue,12,.04);
          for(let n=0;n<6;n++)oval(kf*(1-n/5),kh+(waist-kh)*n/5,kr,.134,.113,.113,blue)
        }else loft([[ah+.014,af,ar,.096,.076],[ah+.034,af,ar,.139,.109],[ah+.086,af-.016,ar,.143,.126],[ah+.118,af,ar,.111,.095,0x40516b],[ah+.162,af+.01,ar,.145,.12],[(kh+ah)/2,af*.52+kf*.48,ar,.12,.115],[kh-.053,kf-.019,kr,.117,.11],[kh,kf,kr,.134,.12],[kh+.06,kf,kr,.113,.109,0x485d76],[(kh+waist)/2,(kf+base)/2,j*.11,.15,.13],[waist+.046,base,j*.094,.154,.133]],blue,14,.075)
@@ -184,7 +238,7 @@ function makeHero(){
        continue
      }
      if(dead){hand=[.4,.9,j*.5];elbow=[.08,1.02,j*.44]}
-     if(handsOnly&&!eating&&!boxing&&!throwPose)continue;
+     if(handsOnly&&!eating&&!boxing&&!throwPose&&!(armed&&j===1))continue;
      if((eating||throwPose)&&handsOnly&&j<0)continue;
      if(throwPose&&j===1){
        const reach=carrying?0:Math.sin(Math.PI*clamp(follow/.37,0,1));
@@ -236,7 +290,7 @@ function makeHero(){
              const target=grip(point),offset=[point[2],point[1],point[0]];
              return target.map((value,i)=>value*k+(origin[i]+offset[i]*1.35)*(1-k))
            };
-           if(m.kind==='baton')heldBaton(false);else heldMushroom(0)
+           if(m.kind==='baton')heldBaton();else heldMushroom(0)
          }else if(meal.mushroom)heldMushroom(meal.sips)
        }else if(beer){
          loft([[-.125,0],[-.12,.044],[.062,.044],[.11,.02],[.187,.017],[.192,.02],[.205,.02],[.206,0]].map(([h,r])=>[h,0,0,r,r]),0x63330f);
@@ -258,28 +312,33 @@ function makeHero(){
        }
        world=body;continue
      }
-     if(boxing){
+     if(boxing||(armed&&j===1)){
        const age=townTime-fight.attack,strong=fight.combo===3;
-       // Baton never switches hands — it stays in the right arm; bare fists keep the combo alternation.
-       const baton=bag.includes('baton');
-       const active=baton?j===1:j===(fight.combo===2?1:-1);
-       const hit=active?clamp(age/.14,0,1)*clamp(1-(age-.14)/(strong?.31:.17),0,1):0;
+       const grip=armed&&j===1;
+       const active=!armed&&j===(fight.combo===2?1:-1);
+       const hit=active&&!fight.kicking?clamp(age/.14,0,1)*clamp(1-(age-.14)/(strong?.31:.17),0,1):0;
        let guard=fight.block?.12:0;
        let lateral=j*(.162-.126*hit-guard*.51+(strong?.19*Math.sin(Math.PI*hit):0));
-       hand=[.355+hit*(strong?.61:.51),1.515+guard+.06*hit,lateral];
+       hand=[.355+lean*.6*chamber+hit*(strong?.61:.51),1.515+guard+.06*hit,lateral];
        elbow=[.13+.39*hit,1.18+guard+.28*hit,j*(.284-.18*hit)];
+       const shoulder=[lean+j*twist*.48,waist+.41,j*.184];
+       let pose=weapon;
+       if(grip){
+         if(!boxing&&!handsOnly)pose=[.12-.17*swing,waist+.025,.343,.23,-.83];
+         hand=pose.slice(0,3);
+         elbow=batonElbow(shoulder,hand)
+       }else if(armed){
+         hand[0]-=twist*.7;hand[2]-=.085;elbow[2]-=.063
+       }
        for(let n=0;n<=12;n++){
-         const arm=n<6?[lean,waist+.41,j*.184]:elbow,end=n<6?elbow:hand,k=n<6?n/6:(n-6)/6;
+         const arm=n<6?shoulder:elbow,end=n<6?elbow:hand,k=n<6?n/6:(n-6)/6;
          let pos=arm.map((v,i)=>v+(end[i]-v)*k);
          oval(...pos,.092,.089,.086,n>10?rib:black)
        }
+       if(grip){batonGrip(hand,pose[3],pose[4]);continue}
        oval(...hand,.086,.084,.077,skin);
        for(let k=-1;k<=2;k++)oval(hand[0]+.069,hand[1]+.017,hand[2]+(k-.5)*.032,.033,.048,.021,skin);
-       if(active&&baton){
-         const body=world;
-         world=([f,h,r])=>body([hand[0]+f,hand[1]+h,hand[2]+r]);
-         heldBaton(true);world=body
-       }
+
        continue
      }
      let [f,h,r]=hand,[ef,eh,er]=elbow;

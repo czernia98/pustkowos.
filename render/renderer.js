@@ -14,6 +14,7 @@ function init(){
  npcRenderer.init();
  const renderActors=createActorMesh();
  const renderHero=makeHero();
+ const renderCars=estateCars.init();
  const renderDrone=createDroneMesh();
  const main=program(fs),light=program('#version 300 es\nprecision highp float;flat in float T;void main(){if(T==60.||T==63.)discard;}');
  batches.push([0,0,0,1,1,1,.4,.5,.3,0,1],[0,0,0,1,1,1,.34,.36,.39,0,0]);
@@ -108,6 +109,7 @@ function init(){
    gl.uniform3fv(gl.getUniformLocation(light,'shadowDir'),dir);
    gl.clear(gl.DEPTH_BUFFER_BIT);
    meshes.forEach((draw,i)=>{if(i!==3&&i!==4)draw()});
+   renderCars(light);
    gl.bindFramebuffer(gl.FRAMEBUFFER,null)
  };
  daylight.collect();
@@ -150,7 +152,7 @@ function init(){
  gl.uniform1f(gl.getUniformLocation(main,'aimZoom'),throwing.zoom);
  gl.viewport(0,0,canvas.width,canvas.height);gl.uniform1f(gl.getUniformLocation(main,'aspect'),canvas.width/canvas.height);
  gl.uniform1i(gl.getUniformLocation(main,"bedroom"),room);
- if(!room)buildTraffic(eye);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);if(!room)meshes.forEach(draw=>draw());
+ if(!room)buildTraffic(eye);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);if(!room){meshes.forEach(draw=>draw());renderCars(main,eye)}
  gl.uniform1i(gl.getUniformLocation(main,'bicycle'),1);
  if(!room&&!mapEditor.active){renderActors(eye);renderDrone(eye)}
  gl.uniform1i(gl.getUniformLocation(main,'bicycle'),0);

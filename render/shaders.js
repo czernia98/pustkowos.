@@ -6,6 +6,10 @@ layout(location=2) in vec3 pos;
 layout(location=3) in vec3 size;
 layout(location=4) in vec3 color;
 layout(location=5) in vec2 data;
+layout(location=6) in vec4 part; // material, door flag, wheel centre Z, wheel radius
+layout(location=7) in vec4 car;  // hinge, side offset, lamp state, wheel angle
+layout(location=8) in vec2 slope;
+uniform bool carMesh;
 uniform vec3 eye,right,up,forward;
 uniform float aspect,aimZoom;
 uniform bool shadow,bicycle,playerMesh;
@@ -41,7 +45,31 @@ void main(){
  N=normal/size;
  if(data.y==16.)N.y+=abs(normal.x)*.5/size.y;
  N.xz=r*N.xz;N=normalize(N);C=color;T=data.y;
- if(playerMesh){
+ if(carMesh){
+   vec3 q=p,m=normal;
+   if(part.y>0.){
+     vec2 pivot=-car.yx;
+     float a=-data.y;
+     mat2 swing=mat2(cos(a),sin(a),-sin(a),cos(a));
+     q.xz=pivot+swing*(q.xz-pivot);
+     m.xz=swing*m.xz;
+   }
+   if(part.z!=0.){
+     vec2 hub=part.wz;
+     float a=-car.w;
+     q.yz=hub+mat2(cos(a),sin(a),-sin(a),cos(a))*(q.yz-hub);
+   }
+   q.y+=dot(q.xz,slope);
+   q.xz-=slope*q.y;
+   m.y+=dot(m.xz,slope);
+   m.xz-=slope*m.y;
+   q.xz=r*q.xz;P=pos+q;
+   N=m;N.xz=r*m.xz;
+   C=color.r<0.?size:color;T=part.x;local=p;
+   if(car.z==0.&&(T==94.||T==95.))T=0.;
+   if(T==95.&&car.z==2.)C=vec3(1.,.08,.04);
+   if(T==102.&&car.z==3.)C=vec3(1.,.99,.89);
+ }else if(playerMesh){
    P=p;N=normal;T=12.;local=vec3(data,0.);
  }else if(bicycle){
    vec3 axis=normalize(size-pos);
@@ -327,6 +355,10 @@ void main(){
    col+=.13*pow(1.-abs(a-b),20.);
  }
 
+ if(T==101.){
+   float sky=clamp(.38+.55*reflect(-v,n).y,0.,1.);
+   col=mix(col,mix(vec3(.09,.135,.18),vec3(.48,.59,.68),sky),.64*solar.x);
+ }
  if(T==4.||T==91.)col=mix(col,base,.62);
  vec3 signColor=col;
  ${districtIllumination}
@@ -344,7 +376,7 @@ void main(){
  }
  vec2 rel=P.xz+vec2(100.76,18.92);
  vec2 shop=vec2(dot(rel,vec2(.292372,.956305))+11.8,dot(rel,vec2(.956305,-.292372))+7.48);
- if(shop.x> -4.48&&shop.x<4.8&&shop.y>.01&&shop.y<10.&&P.y<6.45){
+ if(shop.x> -4.38&&shop.x<4.7&&shop.y>.01&&shop.y<10.&&P.y<6.45){
    if(T==10.){
      vec2 grid=fract(shop/.58);
      base*=1.-.24*(1.-smoothstep(.0,.022,min(grid.x,grid.y)))*(1.-smoothstep(6.,15.,dist));

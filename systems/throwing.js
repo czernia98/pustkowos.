@@ -60,7 +60,7 @@ function updateThrows(dt){
        const blocked=h<floor+.065||!inside(b.x,b.z)||solid.hit(b.x,b.z,.13,h)||
          (h<1.6&&(trafficSolid(b.x,b.z)||parkedCars.some(car=>{
            const dx=(b.x-car.x)*scale,dz=(b.z-car.z)*scale,c=Math.cos(car.a),s=Math.sin(car.a);
-           return Math.abs(dx*c+dz*s)<.98&&Math.abs(dz*c-dx*s)<2.13
+           return Math.abs(dx*c+dz*s)<car.model.width/2+.08&&Math.abs(dz*c-dx*s)<car.model.length/2+.06
          })));
        const victim=!blocked&&residents.find(p=>{
          if(p.medic||p.down||p.inCar||townTime-p.hit<4.6||Math.hypot(p.x-b.x,p.z-b.z)*scale>.37)return false;

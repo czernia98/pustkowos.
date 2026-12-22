@@ -71,3 +71,29 @@ function gatherBaton(){
  return true
 }
 batons.tick=(dt)=>updateBatons();
+
+// [forward, height, right, yaw, elevation, shoulder advance]. Angles in radians.
+// The contact key is crossed at full speed, not an easing stop.
+const batonGuard=[.35,1.31,.32,.38,.99,0];
+const batonSwings=[
+ {impact:.23,duration:.52,
+  wind:[.04,1.62,.62,1.99,.64,-.085],contact:[.75,1.44,.095,-.08,.04,.12],finish:[.42,1.08,-.24,-1.23,-.5,.115]},
+ {impact:.22,duration:.51,
+  wind:[.31,1.45,-.29,-1.85,.34,.11],contact:[.71,1.36,.06,.02,.08,.105],finish:[.16,1.55,.69,1.51,.36,-.09]},
+ {impact:.32,duration:.73,
+  wind:[.03,1.95,.36,.35,2.44,-.055],contact:[.76,1.53,.1,-.05,-.09,.135],finish:[.48,.91,.08,-.22,-1.03,.12]}
+];
+function batonPose(swing,age,block,firstPerson){
+ const guard=firstPerson?[.49,1.42,.235,.14,1.01,0]:batonGuard;
+ const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+ const smooth=t=>t*t*(3-2*t);
+ if(swing&&age>=0&&age<swing.duration){
+   const {wind,contact,finish,impact,duration}=swing;
+   const start=impact-.115,end=impact+.103;
+   if(age<start)return mix(guard,wind,smooth(age/start));
+   if(age<impact)return mix(wind,contact,((age-start)/.115)**1.65);
+   if(age<end)return mix(contact,finish,1-((end-age)/.103)**2);
+   return mix(finish,guard,smooth((age-end)/(duration-end)))
+ }
+ return block?[.4,1.49,.22,-1.48,.43,.04]:guard
+}

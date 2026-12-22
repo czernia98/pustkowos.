@@ -100,7 +100,7 @@ ui('slots').onclick=e=>{
  [bag[i],bag[selected]]=[bag[selected],bag[i]];selected=-1}
  refreshBag()
 };
-const fight={block:false,attack:-10,ready:0,combo:0,pending:false,guard:0,shake:0,down:0,ko:0,koBike:false,koSide:1,koX:0,koZ:0,koHdg:0,opponent:null,flash:null};
+const fight={block:false,attack:-10,swing:null,kicking:false,low:false,ready:0,combo:0,pending:false,guard:0,shake:0,down:0,ko:0,koBike:false,koSide:1,koX:0,koZ:0,koHdg:0,opponent:null,flash:null};
 function facing(p){
  let dx=(p.x-x)*scale,dz=(p.z-z)*scale;
  return (dx*Math.sin(yaw)-dz*Math.cos(yaw))/Math.max(.001,Math.hypot(dx,dz))
@@ -115,11 +115,57 @@ function targetNPC(){
  }
  return best
 }
+function attackBlocked(){
+ return holdingBottle()||meal||bike.mounted||fly||pack.open||!health||fight.block||townTime<fight.ready||drone.view
+}
 function punch(){
- if(holdingBottle()||meal||bike.mounted||fly||pack.open||!health||fight.block||townTime<fight.ready||drone.view)return;
+ if(attackBlocked())return;
+ fight.kicking=false;
  fight.combo=townTime-fight.attack<.86?fight.combo%3+1:1;
- fight.attack=townTime;fight.ready=townTime+(fight.combo===3?.59:.33);
- fight.pending=true;fight.guard=townTime+1.35;hero.heading=yaw;sound.combat('swing')
+ fight.swing=bag.includes('baton')?batonSwings[fight.combo-1]:null;
+ fight.attack=townTime;fight.ready=townTime+(fight.swing?.duration??(fight.combo===3?.59:.33));
+ fight.pending=true;fight.guard=townTime+1.35;hero.heading=yaw;
+ fight.whoosh=!!fight.swing;
+ if(!fight.swing)sound.combat('swing')
+}
+// A fallen resident is anchored at the feet. Aim at the closest point
+// on the body to the projected boot, including when approached from the side.
+function kickTarget(low){
+ let best=null,score=Infinity;
+ const s=Math.sin(yaw),c=Math.cos(yaw);
+ for(const p of residents){
+   if(p.noKO||p.medic||p.inCar||p.bed||Math.abs(x-p.x)*scale>3.5||Math.abs(z-p.z)*scale>3.5)continue;
+   const down=!!p.down;
+   if(low!==undefined&&low!==down)continue;
+   if(down?p.hp!==0||townTime-p.hit<.45:townTime-p.hit<4.6)continue;
+   let X=p.x,Z=p.z;
+   if(down){
+     const u=Math.sin(p.fall),v=-Math.cos(p.fall);
+     const t=clamp(((x-X)*scale+.74*s)*u+((z-Z)*scale-.74*c)*v,.08,1.66);
+     X+=u*t/scale;Z+=v*t/scale
+   }
+   const dx=(X-x)*scale,dz=(Z-z)*scale,f=dx*s-dz*c,r=Math.abs(dx*c+dz*s);
+   if(f<.02||Math.hypot(dx,dz)>(down?1.18:1.55)||r>.35+.23*f)continue;
+   const rank=Math.abs(f-(down?.74:1.04))+.95*r;
+   if(rank>=score||Math.abs(shopFloor(X,Z)-shopFloor(x,z))>.43||!valid((x+X)/2,(z+Z)/2,y))continue;
+   best={p,x:X,z:Z,down};score=rank
+ }
+ return best
+}
+function kick(){
+ if(attackBlocked()||hero.air>0||hero.v>0)return;
+ fight.swing=null;fight.kicking=true;fight.low=!!kickTarget()?.down;fight.combo=0;
+ fight.attack=townTime;fight.ready=townTime+.71;fight.pending=true;
+ fight.guard=townTime+1.35;hero.heading=yaw;sound.combat('swing')
+}
+function landKick(){
+ const target=kickTarget(fight.low);
+ if(!target||hero.air>0)return;
+ const {p,down}=target;
+ if(!down)return damageNPC(p,32,yaw,false,false,true);
+ p.kickedAt=townTime;
+ reportCrime('Napaść na przechodnia');
+ sound.combat('hit');burst(target,'ŁUP!')
 }
 function focused(){return !bike.mounted&&!fly&&(fight.block||fight.guard>townTime)}
 function burst(p,text){
@@ -129,7 +175,7 @@ function burst(p,text){
 function projectHit(eye,angle,tilt){
  let node=ui('impact'),f=fight.flash,age=f?townTime-f.start:1;
  node.hidden=true;if(age>.46)return;
- let dx=(f.p.x-470)*scale-eye[0],dz=(f.p.z-310)*scale-eye[2],dy=1.56+shopFloor(f.p.x,f.p.z)-eye[1]+age;
+ let dx=(f.p.x-470)*scale-eye[0],dz=(f.p.z-310)*scale-eye[2],dy=(f.p.down?.34:1.56)+shopFloor(f.p.x,f.p.z)-eye[1]+age;
  let side=dx*Math.cos(angle)+dz*Math.sin(angle),forward=dx*Math.sin(angle)-dz*Math.cos(angle);
  let depth=forward*Math.cos(tilt)+dy*Math.sin(tilt);if(depth<.12)return;
  node.hidden=false;node.style.left=clamp(innerWidth*.5+innerHeight*.74*side/depth,80,innerWidth-80)+'px';
@@ -157,17 +203,17 @@ function strike(){
  const baton=bag.includes('baton');
  damageNPC(p,Math.round([0,21,26,38][fight.combo]*(baton?1.5:1)),yaw,false,baton)
 }
-function damageNPC(p,damage,dir,thrown,baton){
+function damageNPC(p,damage,dir,thrown,baton,kicked=false){
  if(p.noKO||p.down||p.medic)return;
  reportCrime('Napaść na przechodnia');
  if(!p.fighting){
    p.home??={x:p.x,z:p.z,dir:p.dir};p.returning=false;p.hp=100;p.fighting=true;p.nextPunch=townTime+.66;p.punchAt=0
  }
  if(thrown){p.way=null;p.provoked=true;p.punchAt=0;p.nextPunch=townTime+.71}
- p.hp=Math.max(0,p.hp-damage);p.lastHit=townTime;p.stunned=townTime+(thrown||fight.combo===3?.46:.18);
+ p.hp=Math.max(0,p.hp-damage);p.lastHit=townTime;p.stunned=townTime+(thrown||kicked||fight.combo===3?.46:.18);
  p.dir=Math.atan2(x-p.x,p.z-z);fight.opponent=p;
- sound.combat(baton?'baton':'hit');burst(p,(p.hp?(thrown?'TRAFIENIE!':baton?['','TRACH!','TRZES!','ŁUP!'][fight.combo]:['','BAM!','BACH!','ŁUP!'][fight.combo]):'K.O.!')+'  −'+damage);
- let push=thrown?.22:fight.combo===3?.46:.12;
+ sound.combat(baton?'baton':'hit');burst(p,(p.hp?(kicked?'KOP!':thrown?'TRAFIENIE!':baton?['','TRACH!','TRZES!','ŁUP!'][fight.combo]:['','BAM!','BACH!','ŁUP!'][fight.combo]):'K.O.!')+'  −'+damage);
+ let push=kicked?.4:thrown?.22:fight.combo===3?.46:.12;
  let X=p.x+Math.sin(dir)*push/scale,Z=p.z-Math.cos(dir)*push/scale;
  if(!p.officer&&valid(X,Z,y)&&Math.hypot(X-p.home.x,Z-p.home.z)*scale<(p.driver?6:2.8)){p.x=X;p.z=Z}
  if(!p.hp){
@@ -183,7 +229,10 @@ function combatTick(dt){
    reset();fight.ko=0;fight.down=0;health=100;refreshBag();notifyPlayer('Powrót na osiedle')
  }
  if(fly||bike.mounted||drone.view){fight.guard=0;fight.block=false;fight.pending=false}
- if(fight.pending&&townTime-fight.attack>=.14){fight.pending=false;strike()}
+ if(fight.pending&&fight.swing&&fight.whoosh&&townTime-fight.attack>=fight.swing.impact-.115){
+   fight.whoosh=false;sound.combat('swing')
+ }
+ if(fight.pending&&townTime-fight.attack>=(fight.swing?.impact??(fight.kicking?.28:.14))){fight.pending=false;if(fight.kicking)landKick();else strike()}
  for(let p of residents){
    if(!p.fighting)continue;
    let d=Math.hypot(p.x-x,p.z-z)*scale;

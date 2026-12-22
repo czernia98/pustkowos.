@@ -28,8 +28,10 @@ if(/^Digit[123]$/.test(e.code)){
 }
 if(e.code==='KeyX'){if(drone.view){exitDroneView();return}if(drone.session){drone.session=0;drone.line='';return}if(atTill())purchase('KeyX');return}
 if(e.code==='Space')tryJump();
-if(e.code==='KeyT')petCat()||petDog()||feedPigeons()||greetWalker();
+if(e.code==='KeyB'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!mapEditor.active)benchStories.tip();
+if(e.code==='KeyT')benchStories.talk()||petCat()||petDog()||feedPigeons()||greetWalker();
 if(e.code==='KeyG')punch();
+if(e.code==='KeyF'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!mapEditor.active)kick();
 if(e.code==='KeyE'&&!meal&&!fly&&!shopFloor(x,z)){
  if(drone.view){exitDroneView();return}
  if(nearPilot()){startDroneView();return}
@@ -48,11 +50,12 @@ const systems=[daylight,districtLife,people,cat,dog,pigeon,traffic,ambulance,bat
 function tick(now){
  let dt=clamp((now-last)/1000,0,.05);last=now;
  if(opening.active){opening.tick(now);requestAnimationFrame(tick);return}
+ benchStories.pause(document.hidden||mapEditor.active||minimap.open||developerPanel.open||optionsPanelEl.open||pack.open);
  if(mapEditor.active){mapEditor.tick(dt);requestAnimationFrame(tick);return}
  if(minimap.open||developerPanel.open||optionsPanelEl.open||pack.open){requestAnimationFrame(tick);return}
  for(const s of systems)s.tick?.(dt);
  playerWalking=playerRunning=false;
- gameplay.tick();throwing.tick(dt);gameplay.combat(dt);store.tick();drone.tick(dt);
+ benchStories.tick();gameplay.tick();throwing.tick(dt);gameplay.combat(dt);store.tick();drone.tick(dt);
  stamina=Math.min(100,stamina+10*dt);
  ui('stam').textContent='WYTRZYMAŁOŚĆ  '+Math.round(stamina)+' / 100';
  ui('stamFill').style.width=stamina+'%';
@@ -65,7 +68,8 @@ function tick(now){
    helpBar.textContent='W przód · S hamuj / cofnij · A/D bokiem · mysz skręt · Spacja wyżej · LShift niżej · E/X lądowanie';
    droneRide(dt,a,b);sound.update(dt,0);requestAnimationFrame(tick);return
  }
- helpBar.textContent=fishSeller.near?'E · Kup namiot　 T · Rozmawiaj z ekspedientem':holdingBottle()?'Butelka po piwie · Przytrzymaj PPM, aby celować · LPM rzut · '+(throwing.slot<3?(throwing.slot+1):'I – plecak')+' schowaj':nearCat()?'T · Pogłaskaj kota':nearDog()?'Pogłaszcz psa (T)':nearPigeon()?'Nakarm gołębie (T)':nearWalker()?'T · Zagadnij przechodnia':walkHelp;
+ const storyteller=benchStories.near();
+ helpBar.textContent=storyteller?benchStories.hint(storyteller):fishSeller.near?'E · Kup namiot　 T · Rozmawiaj z ekspedientem':holdingBottle()?'Butelka po piwie · Przytrzymaj PPM, aby celować · LPM rzut · '+(throwing.slot<3?(throwing.slot+1):'I – plecak')+' schowaj':nearCat()?'T · Pogłaskaj kota':nearDog()?'Pogłaszcz psa (T)':nearPigeon()?'Nakarm gołębie (T)':nearWalker()?'T · Zagadnij przechodnia · F kopnięcie':walkHelp;
  if(hero.v>0||hero.air>0){
   const was=hero.air;
   hero.v-=18*dt;
@@ -82,7 +86,7 @@ function tick(now){
 async function startGame(){
  await mapEditor.setup();
  daylight.setup();
- populateStreets();districtLife.setup();spawnDogOwners();spawnNeighbours();
+ populateStreets();districtLife.setup();spawnDogOwners();spawnNeighbours();benchStories.setup();
  draw=init();
  reset();pigeon.setup();bindGameInput();
  if(location.hash==="#edytor"){document.getElementById("cinema").hidden=true;mapEditor.open()}else opening.setup();

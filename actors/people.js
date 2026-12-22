@@ -216,14 +216,17 @@ function drawPeople(eye,segment){
    const repair=(p.job==='repair'&&!p.returning)*pose,walk=p.provoked&&p.drivingWalk?1:p.drivingWalk||p.returning||!p.schedule&&p.route&&p.wait<=0&&!p.blocked?pose:0;
    let stride=Math.sin(p.step)*walk,bob=.026*Math.abs(stride)+.006*Math.sin(t*3);
    let hip=.93-.38*(p.bend||0)-.32*sit-.39*repair+bob,lean=.04+.28*(p.bend||0)+repair*(.36+.035*Math.sin(t*5));
+   if(p.bench)lean+=sit*(.11+.024*Math.sin(t*1.8));
    if(p.fighting)lean-=.23*Math.max(0,1-(townTime-p.lastHit)/.27);
    if(p.bed){
      const delta=p.bed.dir-p.fall;
      dir=p.fall+Math.atan2(Math.sin(delta),Math.cos(delta))*p.bed.lift
    }
    if(p.down)dir+=Math.PI;
+   const recoil=p.down&&!p.bed&&p.kickedAt?Math.sin(Math.PI*clamp((townTime-p.kickedAt)/.29,0,1)):0;
    let a=fall*(p.down?-1.555:1.555),cs=Math.cos(a),sn=Math.sin(a),s=Math.sin(dir),c=Math.cos(dir);
    function point([f,h,r]){
+     if(recoil)f+=.105*recoil*Math.max(0,1-Math.abs(h-.98));
      const ahead=f*cs+(h-.85)*sn+fall*(p.bed?0:p.down?-.86:seated?1.23:.86);
      return [X+ahead*s+r*c,base+.85+(h-.85)*cs-f*sn-.67*fall,Z-ahead*c+r*s]
    }
@@ -295,8 +298,13 @@ function drawPeople(eye,segment){
      }
      if(p.job==='call'&&j===1){elbow=[.22,hip+.25,.32];hand=[.084,top-.035,.167]}
      if(p.job.startsWith('text')){elbow=[.1,hip+.139,j*.224];hand=[.378,hip+.31+.018*Math.sin(10*t+j),j*.062]}
+     if(p.bench&&sit>.9&&j===-1){
+       const wave=p.telling?.5+.5*Math.sin(t*5):0;
+       elbow=[.2,hip+.13,-.24];
+       hand=p.telling?[.45,hip+.23+.2*wave,-.29-.09*Math.sin(t*3)]:[.40,hip+.085,-.18]
+     }
      if(p.job==='beer'&&j===1){
-       let drink=ease((Math.sin(t*1.3)-.23)*1.7);
+       let drink=p.telling?0:ease((Math.sin(t*1.3)-.23)*1.7);
        elbow=[.184+.176*drink,hip+.075+.23*drink,.25];
        hand=[.39-.123*drink,hip+.045+.497*drink,.137-.111*drink];
        if(!react&&!p.fighting){

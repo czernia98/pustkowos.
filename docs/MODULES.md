@@ -4,7 +4,7 @@
 
 Gra jest **vanilla WebGL2**: brak frameworka, brak buildu, brak zależności.
 Stronę tworzy jeden dokument `index.html` (korzeń repo = korzeń strony
-`czernia98.github.io/pustkowos./`), który ładuje 56 **klasycznych**
+`czernia98.github.io/pustkowos./`), który ładuje 57 **klasycznych**
 `<script src=…>` w stałej kolejności. Każdy plik deklaruje top-level
 `const`/`let`/`function`, które są **globalne dla całej gry** — pliki
 odwołują się do siebie bezpośrednio po nazwie, a **kolejność ładowania
@@ -41,7 +41,7 @@ używa natywnego `window.Audio` (MP3) + głosów w base64.
 | `world/landmarks/` | `fishing394`, `postOffice393`, `market305`, `garages304`, `church298` — jeden plik = jeden budynek (twarde okno, patrz niżej) |
 | `data/` | `npcProfiles.js`, **generowane:** `geodata.js`, `voices.js`, `numery-budynkow.json`, `Mapa-budynkow.svg/.html`, `indeks-test.html`; **surowe:** `pustkow.osm`, `budynki.gml`, `grunt.asc`, `dachy.asc`; **edycje:** `map-edits.json` |
 | `assets/` | wszystkie `.mp3` i `.png` (`burp`, `drone`, `music background`) |
-| `actors/` | `npcPopulation`, `trafficLanes`, `traffic`, `bike`, `drone`, `hero`, `mother`, `ko`, `people`, `talk`, `cat`, `dog`, `pigeon`, `police`, `ambulance`, `ambulance/crew`, `districtLife` |
+| `actors/` | `npcPopulation`, `trafficLanes`, `cars`, `traffic`, `bike`, `drone`, `hero`, `mother`, `ko`, `people`, `talk`, `cat`, `dog`, `pigeon`, `police`, `ambulance`, `ambulance/crew`, `districtLife` |
 | `systems/` | `daylight`, `store`, `fishing/shop`, `mushrooms`, `batons`, `clock`, `audio`, `audio/music`, `audio/sfx`, `throwing`, `gameplay`, `developer`, `settings`, `bedroom`, `opening` |
 | `render/` | `faceGenerator`, `npcRenderer`, `shaders`, `renderer`, `minimap` |
 | `tools/` | `Twarze.html`, `twarze.js`, `test-npc.cjs`, `editor-server.cjs`, `editor.js`, `editor.css`, `Edytor.cmd`, `Edytor.html`, `Zasieg.html`, `Mapa-6230191.bundle`, `import-map.cjs`, `indeks.cjs`, `makeVoices.ps1`, `Wyslij-mape.cmd` |
@@ -74,7 +74,7 @@ przy rozbudowie lub zmień wersję i dodaj migrację. Atlas PNG zawiera
 portrety od przodu z ubraniem, 16 × 16 pól po 128 px, wierszami od
 lewego górnego rogu. Model 3D powstaje osobno z tych samych cech.
 
-## Kolejność ładowania (56 slotów — stan docelowy)
+## Kolejność ładowania (57 slotów — stan docelowy)
 
 Pogrubione = pliki nowe. **[OKNO]** = twarde okno: plik **musi** tam być.
 Zmiana miejsca istniejącego pliku = błąd (tabela jest 1:1 z historią
@@ -126,18 +126,19 @@ kolejności dzisiejszego `index.html`).
 | 42 | `systems/throwing.js` | ekwipunek i rzuty (rzucić można tylko pustą butelkę); `throwing` |
 | 43 | `systems/gameplay.js` | `gameplay.tick` (meal/interakcje) **i** `gameplay.combat` (walka) — dwa entry pointy, bo w pętli między nimi siedzi `throwing` |
 | 44 | `actors/trafficLanes.js` | geometria dróg: `roadPoints`, `lane`, `planPoint`, `drivingLine`, `junctions` (**kod top-level** — musi działać przed `traffic.js`), `junctionLimit` |
-| 45 | `actors/traffic.js` | runtime/AI ruchu: `traffic.tick`, `carPoint`, `driverTick`, `moveCar`, garaże (`updateGarages`, `garageSwing`), `buildTraffic(eye)` (wołany co klatkę z renderera) |
-| 46 | `actors/police.js` | pojedynczy F109 patrolujący pasy; pościg; `officer` w walce |
-| 47 | `actors/ambulance/crew.js` | animacja załogi: `stretcherPose`, `rescueWalk`, `crewToRear`, `finishRescue` |
-| 48 | `actors/ambulance.js` | karetka: `rescueQueue`, `callAmbulance`, `dispatchEmergency`, `ambulance.tick`, `rescueAtlas` |
-| 49 | `actors/districtLife.js` | życie dzielnicy (zegar decyduje o destynacjach): zdarzenia, `districtLife.tick` |
-| 50 | `actors/mother.js` | Matka, ok. 50 lat, śliwkowy szlafrok i długie ciemne włosy. Po aktorach, przed panelem. Model wywołuje `makeHero` podczas renderowania, bez osobnego ticka. |
-| 51 | `systems/developer.js` | panel dewelopera: teleporty, pory dnia, debug (F2) |
-| 52 | `render/minimap.js` | minimapa 2D (`radar` 400×400): `minimap.toggleMap` |
-| 53 | `systems/bedroom.js` | Pokój, rekwizyty, pozy i kadry po wczytaniu modeli bohatera i Matki. |
-| 54 | `systems/opening.js` | Reżyseria intro po definicji pokoju, przed startem gry. Korzysta z `systems/opening.css`. |
-| 55 | `render/npcRenderer.js` | program WebGL2 i animowane siatki po definicjach aktorów, przed init |
-| 56 | `main.js` | **pętla gry**: `tick(now)`, input (pointer-lock/klawiatura), `reset()`, `valid()`, rejestr systemów; start `tick(last)` |
+| 45 | `actors/cars.js` | `estateCars` buduje 12 modeli aut cywilnych i rysuje je instancyjnie. Po utworzeniu parkingów w `scene.js`, przed przydzieleniem modeli kierowcom w `traffic.js`. |
+| 46 | `actors/traffic.js` | runtime/AI ruchu: `traffic.tick`, `carPoint`, `driverTick`, `moveCar`, garaże (`updateGarages`, `garageSwing`), `buildTraffic(eye)` (wołany co klatkę z renderera) |
+| 47 | `actors/police.js` | pojedynczy F109 patrolujący pasy; pościg; `officer` w walce |
+| 48 | `actors/ambulance/crew.js` | animacja załogi: `stretcherPose`, `rescueWalk`, `crewToRear`, `finishRescue` |
+| 49 | `actors/ambulance.js` | karetka: `rescueQueue`, `callAmbulance`, `dispatchEmergency`, `ambulance.tick`, `rescueAtlas` |
+| 50 | `actors/districtLife.js` | życie dzielnicy (zegar decyduje o destynacjach): zdarzenia, `districtLife.tick` |
+| 51 | `actors/mother.js` | Matka, ok. 50 lat, śliwkowy szlafrok i długie ciemne włosy. Po aktorach, przed panelem. Model wywołuje `makeHero` podczas renderowania, bez osobnego ticka. |
+| 52 | `systems/developer.js` | panel dewelopera: teleporty, pory dnia, debug (F2) |
+| 53 | `render/minimap.js` | minimapa 2D (`radar` 400×400): `minimap.toggleMap` |
+| 54 | `systems/bedroom.js` | Pokój, rekwizyty, pozy i kadry po wczytaniu modeli bohatera i Matki. |
+| 55 | `systems/opening.js` | Reżyseria intro po definicji pokoju, przed startem gry. Korzysta z `systems/opening.css`. |
+| 56 | `render/npcRenderer.js` | program WebGL2 i animowane siatki po definicjach aktorów, przed init |
+| 57 | `main.js` | **pętla gry**: `tick(now)`, input (pointer-lock/klawiatura), `reset()`, `valid()`, rejestr systemów; start `tick(last)` |
 
 ## Intro
 

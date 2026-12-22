@@ -12,6 +12,7 @@ function startLine(c,line,mode,travel=0){
 function dispatch(c,initial=false){
  const route=c.bay?c.routes.enter:initial?throughLines[c.id]:trafficPick(throughLines);
  c.color=trafficPick(['a63238','364857','e0dcd2','326759','254d84','d79435','58565f','742b40']);
+ estateCars.assign(c,initial?c.id:Math.floor(Math.random()*estateCars.models.length),Math.floor(Math.random()*12));
  c.cruise=(throughLines.indexOf(route)===0||throughLines.indexOf(route)===1?10:4.7)+Math.random()*1.7;
  const p=c.driver;
  p.inCar=true;p.coat=trafficPick([0xb34638,0x28607a,0x4d7041,0x383740,0xb57934]);
@@ -35,7 +36,8 @@ function trafficSolid(X,Z){
  }
  return traffic.some(c=>{
    if(c.mode==='away'||Math.abs(c.x-X)>7||Math.abs(c.z-Z)>7)return false;
-   const [f,r]=localCar(c,X,Z);return Math.abs(f)<2.32&&Math.abs(r)<1.12
+   const [f,r]=localCar(c,X,Z);
+   return Math.abs(f)<(c.model?.length??4.14)/2+.25&&Math.abs(r)<(c.model?.width??1.79)/2+.225
  })
 }
 function outOfCar(c,angry){
@@ -185,6 +187,7 @@ function* findGarage(g){
  Object.assign(c.driver,{x:start[0],z:start[1],driver:true,inCar:false,drivingWalk:true,
    coat:trafficPick([0xb34638,0x28607a,0x4d7041,0x383740,0xb57934])});
  startLine(c,garageExit(g),'parked');
+ estateCars.assign(c,trafficPick([0,1,2,4,5,6,7,8,9]),0);
  Object.assign(c,{garage:g,path,walked:0,stage:'approach',timer:0,door:0,cooldown:Infinity,
    cruise:5.5+Math.random()*2,color:trafficPick(['a63238','364857','e0dcd2','326759','254d84','d79435'])})
 }
@@ -260,41 +263,7 @@ function buildTraffic(eye){
  drawAmbulance();districtLife.draw();
  for(const c of traffic){
    if(c.mode==='away'||eye[1]<40&&Math.hypot((c.x-470)*scale-eye[0],(c.z-310)*scale-eye[2])>155)continue;
-   if(c.police){drawPatrol(c);continue}
-   const floor=c.garage?c.garage.level+.1:null;
-   function part(f,y,r,w,h,d,col,round=0,turn=0,material=0){
-     const [u,v]=carPoint(c,f,r);
-     if(floor!==null){
-       const blend=clamp((c.garage.depth/2+2-c.travel-f)/2,0,1);
-       y+=blend*(floor-elevation(u,v))
-     }
-     box(u,y,v,w,h,d,col,c.dir/rad+turn,material,3+round)
-   }
-   const paint=c.color,glass='344b59',black='232429',brake=c.speed<.3&&c.driver.inCar;
-   part(0,.61,0,1.79,.72,4.14,paint);
-   part(-.13,1.19,0,1.6,.52,2.44,glass);
-   part(-.13,1.47,0,1.62,.09,2.49,paint);
-   part(.18,1.2,0,1.64,.52,.11,black);
-   part(2.08,.56,0,.92,.28,.05,black);
-   for(const j of [-1,1]){
-     part(j*2.08,.41,0,1.78,.15,.09,black);
-     part(j*2.14,.47,0,.56,.14,.025,'f4f3df');
-     part(.95,1.02,j*.95,.23,.14,.16,paint);
-     part(2.08,.78,j*.63,.43,.18,.05,'fff6cb',0,0,94);
-     part(-2.08,.78,j*.63,.43,.18,.05,brake?'ff3726':'962332',0,0,95);
-     if(c.mode==='reverse')part(-2.09,.77,j*.33,.16,.13,.05,'fffde1');
-     for(const k of [-1,1]){
-       part(k*1.35,.34,j*.83,.29,.68,.67,black,1);
-       part(k*1.35,.34,j*.98,.045,.39,.39,'b9bec2',1);
-       part(k*1.19-.13,1.18,j*.79,.09,.55,.09,paint);
-       part(k*.58-.31,.88,j*.9,.2,.04,.025,'d3d5d3')
-     }
-   }
-   if(c.door>0){
-     const a=Math.sin(Math.PI*c.door)*1.01,f=1-.53*Math.cos(a),r=-.9-.53*Math.sin(a);
-     part(f,.63,r,.07,.69,1.06,paint,0,a/rad);
-     part(f,1.19,r,.055,.47,1.02,glass,0,a/rad)
-   }
+   if(c.police)drawPatrol(c)
  }
 }
 for(let id=0;id<12+liveBays.length;id++){

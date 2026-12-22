@@ -82,7 +82,7 @@ const daylight=(()=>{
        if(c.mode==='away'||c.mode==='idle'||c.mode==='parked')continue;
        const cx=(c.x-470)*scale,cz=(c.z-310)*scale,d=dist([cx,cz]);
        if(d>4900)continue;
-       const a=Math.sin(c.dir),b=-Math.cos(c.dir),f=c===ambulance?3:2.2;
+       const a=Math.sin(c.dir),b=-Math.cos(c.dir),f=c===ambulance?3:c.model?c.model.length/2+.1:2.2;
        driving.push({d,row:[cx+a*f,cz+b*f,a,b]})
      }
      driving.sort((a,b)=>a.d-b.d).slice(0,4).forEach((p,i)=>cars.set(p.row,i*4))

@@ -96,16 +96,7 @@ for(let [row,[x,z,w,d,a]] of parking.entries()){
    }
    if(i===count||rand()<.36)continue;
    let u=p+stride/2,color=pick(['7f2531','314456','c6c5bd','47474a','eeeeed']);
-   parkedCars.push({x:x+u*Math.cos(a*rad)/scale,z:z+u*Math.sin(a*rad)/scale,a:a*rad});
-   B(u,.62,0,1.8,.76,4.15,color);B(u,1.2,.12,1.64,.55,2.4,'32404b',4);B(u,1.5,.12,1.67,.09,2.42,color);
-   for(let j of [-1,1]){
-     B(u+j*.836,1.2,.12,.06,.58,.12,color);B(u,.57,j*2.08,.54,.15,.035,'eeeae1');
-     for(let k of [-1,1]){
-       B(u+j*.82,.33,k*1.35,.27,.65,.68,'222326',0,1);
-       B(u+j*.95,.33,k*1.35,.04,.36,.36,'a9a9a6',0,1);
-       B(u+j*.61,.78,k*2.08,.43,.18,.05,k===1?'b5352c':'fff1cd')
-     }
-   }
+   parkedCars.push({x:x+u*Math.cos(a*rad)/scale,z:z+u*Math.sin(a*rad)/scale,a:a*rad,color});
  }
 }
 box(481,-.1,335,33,.36,33,'caab80',0,0,1);area(481,335,81,81,0);

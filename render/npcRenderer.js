@@ -31,7 +31,7 @@ const npcRenderer=(()=>{
  uniform highp sampler2DShadow depth;
  uniform vec4 look,solar,lamps[12],headlamps[4],beacons[3],fireSource;
  uniform vec3 eye,sunDir;
- uniform bool indoors;
+ uniform bool indoors,worn;
  layout(location=0) out vec4 frag;
  layout(location=1) out vec4 surface;
  void main(){
@@ -53,6 +53,22 @@ const npcRenderer=(()=>{
     if(look.z==2.&&abs(u)<2.)base=vec3(.14,.125,.165);
    }
   }else if(kind==6&&look.w==0.&&v>.68&&h>310.)base=vec3(.96,.925,.845);
+  if(worn&&kind>=4){
+   // Weathered fabric in bone coordinates keeps the patches attached as arms move.
+   float grain=sin(u*.52+h*.31)*sin(h*.64-v*1.7);
+   float stain=sin(u*.17+h*.064+v)*sin(h*.18-v*3.1)+grain*.29;
+   base=mix(base,vec3(dot(base,vec3(.3,.57,.13))),.43)*(.80+.12*grain);
+   base=mix(base,vec3(.19,.132,.075),.61*smoothstep(.43,.88,stain));
+   if(kind==4&&v>0.){
+    vec2 seam=abs(vec2(u-16.,h-117.+u*.15));
+    if(seam.x<8.&&seam.y<10.){
+     base=vec3(.32,.259,.18);
+     if((seam.x>6.6||seam.y>8.6)&&sin((u+h)*2.)>0.)base=vec3(.65,.56,.45);
+    }
+    if(abs(h-145.)<3.+grain)base*=.49;
+   }
+   if(kind==6&&h>308.)base=mix(base,vec3(.34,.26,.18),.56);
+  }
   float dist=length(P-eye),sunDot=dot(n,sunDir);
   float lit=texture(depth,vec3(L.xy*.5+.5,L.z*.5+.4997));
   float tone=.19*smoothstep(-.23,-.16,sunDot)+lit*(.46*smoothstep(.01,.08,sunDot)+.35*smoothstep(.52,.59,sunDot));
@@ -101,7 +117,7 @@ const npcRenderer=(()=>{
      const length=Math.hypot(nx,ny,nz)||1;
      // Koniec nogawki i but obracają się względem środka własnej kończyny.
      vertices.set([x+(bone<5?p.x:0),y,z,nx/length,ny/length,nz/length,(c>>16)/255,(c>>8&255)/255,(c&255)/255,
-      x,y,v,bone,kinds[p.detail]||0],cursor.vertex);
+      x,y,v,bone,kinds[p.detail]||(['shin','thigh','hips'].includes(p.bone)||p.bone==='forearm'&&rows[0][0]<150?7:0)],cursor.vertex);
      cursor.vertex+=14;
      if(r){
       const k=start+(r-1)*count+i,j=start+(r-1)*count+(i+1)%count;
@@ -144,7 +160,7 @@ const npcRenderer=(()=>{
  function init(){
   shader=program(fragment,vertex);
   gl.useProgram(shader);
-  loc=Object.fromEntries(['bones[0]','look','indoors','eye','right','up','forward','aspect','aimZoom','faces'].map(k=>[k,gl.getUniformLocation(shader,k)]));
+  loc=Object.fromEntries(['bones[0]','look','worn','indoors','eye','right','up','forward','aspect','aimZoom','faces'].map(k=>[k,gl.getUniformLocation(shader,k)]));
   gl.uniform1i(loc.faces,4);
   gl.uniform1i(gl.getUniformLocation(shader,'depth'),0);
   // TEXTURE_2D_ARRAY ma niezależne wiązanie od mapy ulic TEXTURE_2D.
@@ -163,7 +179,20 @@ const npcRenderer=(()=>{
   for(const p of population){
    const f=p.appearance;
    g.save();g.fillStyle=faceGenerator.options.skin[f.skin+1];g.fillRect(0,0,128,128);
-   g.translate(64,64);g.scale(1.6,1.6);faceGenerator.features(g,f);g.restore();
+   g.translate(64,64);g.scale(1.6,1.6);faceGenerator.features(g,f);
+   if(p.bench){
+    g.fillStyle='#622e2c57';
+    for(const j of [-1,1]){
+     g.beginPath();g.ellipse(j*13,4,8,2.7,j*.13,0,Math.PI*2);g.fill()
+    }
+    g.fillStyle='#a32b2688';g.beginPath();g.ellipse(0,8,5.5,4,0,0,Math.PI*2);g.fill();
+    g.fillStyle='#3b302a77';
+    for(let i=0;i<92;i++){
+     const a=i*2.4,r=14+(i%7)*1.6;
+     g.fillRect(Math.cos(a)*r,11+Math.abs(Math.sin(a))*r*.7,1,1)
+    }
+   }
+   g.restore();
    gl.texSubImage3D(target,0,0,0,p.id,128,128,1,gl.RGBA,gl.UNSIGNED_BYTE,tile);
   }
   gl.generateMipmap(target);
@@ -235,6 +264,7 @@ const npcRenderer=(()=>{
    const f=p.appearance;
    gl.uniformMatrix4fv(loc['bones[0]'],false,bones);
    gl.uniform4f(loc.look,p.id,f.style,f.top,f.shoes);
+   gl.uniform1i(loc.worn,p.bench?1:0);
    gl.uniform1i(loc.indoors,shopFloor(p.x,p.z)>0||p.job==='cashier'||p.job==='fishingSeller'?1:0);
    gl.drawElements(gl.TRIANGLES,range.count,gl.UNSIGNED_INT,range.offset)
   }

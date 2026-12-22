@@ -26,11 +26,14 @@ function storeBlocked(X,Z,r,Y){
 function buildStore(S,sign){
  const white='f5f2e7',steel='414950',lime='78b934',wood='c59a70';
  const B=(u,y,d,w,h,l,c,t=0,k=0)=>S(u-11.8,y+.76,-d,w,h,l,c,t,k);
- B(.16,-.06,5,9.28,.12,10,'d8cab6',10);
- B(.16,3.1,5,9.28,.11,10,white,10);
- for(let u of [-4.38,4.7])B(u,1.58,5,.2,3.16,10,white);
+ // Keep the lit finishes inside the shell. The exposed gable extends below grade.
+ B(.16,-.06,5.04,8.94,.12,9.92,'d8cab6',10);
+ B(.16,3.1,5.04,8.94,.11,9.92,white,10);
+ S(-16.20,1.46,-5,.16,4.92,10,'e5e4ce',6);
+ B(-4.30,1.56,5.065,.04,3.12,9.87,white);
+ B(4.7,1.58,5.065,.2,3.16,9.87,white);
  for(let side of [-1,1]){
-   let w=side<0?3.52:3.84;
+   let w=side<0?3.36:3.84;
    S(-11.8+side*(.96+w/2),1.96,-.065,w,3.92,.13,'a1b679',6);
    B(side*.95,1.1,0,.085,2.2,.24,steel);
    B(side*.96,1.42,-.19,.06,.24,.14,'e8e5d7')

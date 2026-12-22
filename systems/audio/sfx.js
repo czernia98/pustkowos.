@@ -59,7 +59,7 @@ function speak(p,i,loud=false){
 }
 function protestSfx(p,i){answer=null;speak(p,12+i,true)}
 function converse(p,q){
-  if(!ac||voice||distance(p)>11.5||shopFloor(x,z)||townTime<checkout.until)return;
+  if(benchStories.speaking||!ac||voice||distance(p)>11.5||shopFloor(x,z)||townTime<checkout.until)return;
   const id=dialogTurn++%2?3:0;
   if(!clips[id]||!clips[id+1])return;
   answer={p:q,id:id+1};
