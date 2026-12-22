@@ -48,6 +48,20 @@ function exitDroneView(){
  sound.drone(false);
  helpBar.textContent=walkHelp
 }
+function moveDrone(d,dt){
+ const s=Math.sin(d.dir),c=Math.cos(d.dir);
+ let vx=s*d.v+c*d.strafe,vz=-c*d.v+s*d.strafe;
+ const X=d.x+vx*dt/scale,Z=d.z+vz*dt/scale;
+ // Slide along obstacles like the player, dropping only the blocked velocity.
+ if(valid(X,d.z,d.alt))d.x=X;else vx=0;
+ if(valid(d.x,Z,d.alt))d.z=Z;else vz=0;
+ d.v=s*vx-c*vz;
+ d.strafe=c*vx+s*vz;
+ const alt=clamp(d.alt+d.vUp*dt,1.5,40);
+ if(valid(d.x,d.z,alt))d.alt=alt;
+ else d.vUp=0;
+ if(d.alt<=1.51||d.alt>=39.9)d.vUp*=.5
+}
 function droneRide(dt,a,b){
  const d=drone;
  const max=9;
@@ -58,13 +72,9 @@ function droneRide(dt,a,b){
  }else if(d.v>0)d.v=Math.max(0,d.v-2.4*dt);
  d.strafe=clamp(d.strafe+dt*(b>0?7.5:b<0?-7.5:0)-d.strafe*3.2*dt,-4.2,4.2);
  d.vUp=clamp(d.vUp+dt*(keys.has('Space')?8.5:keys.has('ShiftLeft')?-8.5:0)-d.vUp*2.8*dt,-4.5,4.5);
- d.alt=clamp(d.alt+d.vUp*dt,1.5,40);
- if(d.alt<=1.51||d.alt>=39.9)d.vUp*=.5;
+ moveDrone(d,dt);
  d.pitch+=(clamp(d.vUp*.045,-.4,.4)-d.pitch)*(1-Math.exp(-5*dt));
  d.roll+=(clamp(d.strafe*.05,-.42,.42)-d.roll)*(1-Math.exp(-5*dt));
- const s=Math.sin(d.dir),c=Math.cos(d.dir);
- const X=d.x+(s*d.v+c*d.strafe)*dt/scale,Z=d.z+(-c*d.v+s*d.strafe)*dt/scale;
- if(inside(X,Z)){d.x=X;d.z=Z}
  let back=0,orbit=d.dir;
  const px=(d.x-470)*scale,pz=(d.z-310)*scale;
  for(let i=.18;i<5.1;i+=.12){

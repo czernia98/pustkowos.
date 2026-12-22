@@ -18,6 +18,36 @@ assert(solid.hit(0,-1,.85,1.5));
 garages[0].open=1;
 assert(!solid.hit(0,-1,.85,1.5));
 assert(solid.hit(3,-1,.85,1.5));
+// Use the player's actual collision rules for flight, without the chase camera.
+const flight=read('actors/drone.js');
+const moveDrone=Function('solid','scale',`
+  const inside=(x,z)=>x<50,trafficSolid=(x,z)=>x>=40;
+  const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+  ${read('main.js').match(/function valid\(.*$/m)[0]}
+  ${flight.slice(flight.indexOf('function moveDrone('),flight.indexOf('function droneRide('))}
+  return moveDrone
+`)(solid,scale);
+area(20,20,10,.1,0,6);
+const quad={x:20,z:21.1,dir:0,v:9,strafe:2,alt:6,vUp:0};
+moveDrone(quad,.05);
+assert.equal(quad.z,21.1);
+assert.equal(quad.v,0);
+assert(quad.x>20);
+assert.equal(quad.strafe,2);
+Object.assign(quad,{v:9,alt:6.3,vUp:-3});
+moveDrone(quad,.05);
+assert(quad.z<21);
+assert.equal(quad.alt,6.3);
+assert.equal(quad.vUp,0);
+Object.assign(quad,{x:39.9,alt:1.9,v:0});
+moveDrone(quad,.05);
+assert.equal(quad.x,39.9);
+Object.assign(quad,{alt:3,strafe:2});
+moveDrone(quad,.05);
+assert(quad.x>40);
+quad.x=49.9;
+moveDrone(quad,.05);
+assert.equal(quad.x,49.9);
 const people=read('actors/people.js');
 const walkers=Function('solid','scale',`
   const residents=[],paths=[[1,100,100,200,100]],roads=[],parkedCars=[];
