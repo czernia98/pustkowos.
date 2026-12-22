@@ -1,43 +1,10 @@
+// B394: the fishing shop — shell, garage, interior and the mural (the till/shop logic lives in systems/fishing/shop.js).
 // B394. u runs south along the frontage, d runs east into the shop.
 const FISH_O=[-465.05,337.3],FISH_ANGLE=Math.atan2(9.4,1.9)/rad,FISH_DOOR=-3.48;
 const FISH_R=[Math.cos(FISH_ANGLE*rad),Math.sin(FISH_ANGLE*rad)];
 const fishRacks=[];
 const fishTill={u:-3.29,d:4.96,price:1000};
 
-const fishSeller={near:false,line:'',until:0};
-function atFishingTill(){
- const [u,d]=fishingLocal(x,z);
- return health>0&&!fly&&!bike.mounted&&!drone.view&&Math.abs(u-fishTill.u)<1.17&&d>fishTill.d-2.65&&d<fishTill.d
-}
-function fishingMessage(line){
- fishSeller.line=line;
- fishSeller.until=townTime+4
-}
-function greetFishingSeller(){
- fishingMessage('Ekspedient: Uszanowanie, czego pan u mnie szuka?');
- const [x,z]=localMap(...fishingWorld(fishTill.u+.045,fishTill.d+.64));
- sound.shopVoice({x,z,id:0},33)
-}
-function updateFishingShop(){
- const near=atFishingTill();
- if(near&&!fishSeller.near&&townTime>=fishSeller.until)greetFishingSeller();
- fishSeller.near=near;
- if(fly||bike.mounted||drone.view||!health||!fishingFloor(x,z))return false;
- const info=near?'[1] Namiot '+fishTill.price+' zł   ·   [E] Kup':'Rybak · Kasa na wprost wejścia';
- const count=bag.filter(id=>id==='tent').length;
- showShopHud(near&&townTime<fishSeller.until?fishSeller.line:'',info,'Namiot × '+count);
- return true
-}
-function buyTent(){
- if(!atFishingTill())return;
- if(checkout.money<fishTill.price)return fishingMessage('Brakuje ci '+(fishTill.price-checkout.money)+' zł.');
- const slot=bag.findIndex((id,i)=>!id&&i!==meal?.slot);
- if(slot<0)return fishingMessage('Zrób najpierw miejsce w plecaku.');
- checkout.money-=fishTill.price;
- bag[slot]='tent';
- refreshBag();
- fishingMessage('Kupiono namiot · −'+fishTill.price+' zł')
-}
 function fishingWorld(u,d){
  const [c,s]=FISH_R;
  return [FISH_O[0]+u*c+d*s,FISH_O[1]+u*s-d*c]
