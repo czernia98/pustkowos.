@@ -9,7 +9,7 @@ function garageShell(x,z,a,width,depth,height,color){
  // Keep the entire footprint reserved for scenery, even while the doors are open.
  const c=Math.cos(a),s=Math.sin(a);
  area(x+s*depth/2/scale,z-c*depth/2/scale,width/scale,depth/scale,a/rad);
- solid.push((X,Z,r=0,Y=1)=>{
+ solid.addSpecial((X,Z,r=0,Y=1)=>{
    if(Y>height+.3||Math.abs(X-x)>16+r||Math.abs(Z-z)>16+r)return false;
    const dx=(X-x)*scale,dz=(Z-z)*scale,pad=r*scale;
    const f=dz*c-dx*s,right=dx*c+dz*s;

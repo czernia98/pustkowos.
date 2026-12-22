@@ -6,7 +6,7 @@ const districtLife=(()=>{
  const crew=[],extras=[],commuters=[];
  let incident=null,nextEvent=35,deck=[],doors=[],windows=[],cursor=0;
  const names={flat:'Pożar mieszkania',car:'Pożar samochodu',fault:'Awaria auta',works:'Remont drogi',row:'Kłótnia sąsiadów',police:'Interwencja policji'};
- const clear=(u,v)=>inside(u,v)&&!solid.some(t=>t(u,v,.78,1.5))&&!parkedCars.some(c=>Math.abs(c.x-u)<6&&Math.abs(c.z-v)<6&&Math.hypot(u-c.x,v-c.z)*scale<2.35);
+ const clear=(u,v)=>inside(u,v)&&!solid.hit(u,v,.78,1.5)&&!parkedCars.some(c=>Math.abs(c.x-u)<6&&Math.abs(c.z-v)<6&&Math.hypot(u-c.x,v-c.z)*scale<2.35);
  function facades(){
    doors=[];windows=[];
    mapEditor.each(o=>{

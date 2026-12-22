@@ -43,7 +43,7 @@ if(!bike.mounted&&!fly&&!drone.view&&e.code==='KeyC')hero.third=!hero.third;
 if(bike.mounted&&e.code==='KeyC'){bike.first=!bike.first;bike.look=bike.tilt=0}
 };
 onkeyup=e=>keys.delete(e.code);onblur=()=>{lowerAim();keys.clear();fight.block=false};
-function valid(X,Z,Y){return inside(X,Z)&&(Y>2||!trafficSolid(X,Z))&&!solid.some(t=>t(X,Z,1,Y))}
+function valid(X,Z,Y){return inside(X,Z)&&(Y>2||!trafficSolid(X,Z))&&!solid.hit(X,Z,1,Y)}
 const systems=[daylight,districtLife,people,cat,traffic,ambulance,batons];
 function tick(now){
  let dt=clamp((now-last)/1000,0,.05);last=now;

@@ -4,7 +4,7 @@ let nextCatSpawn=0;
 const catRange=(a,b)=>a+(b-a)*Math.random();
 const catDistance=(p,X=x,Z=z)=>Math.hypot(p.x-X,p.z-Z)*scale;
 function catClear(X,Z){
- return inside(X,Z)&&!solid.some(t=>t(X,Z,.4,.9))&&
+ return inside(X,Z)&&!solid.hit(X,Z,.4,.9)&&
    !parkedCars.some(c=>Math.abs(c.x-X)*scale<2.2&&catDistance(c,X,Z)<2.2)
 }
 function catPoint(X,Z,radius,near=false){

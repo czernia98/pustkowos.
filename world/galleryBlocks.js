@@ -200,7 +200,7 @@ const galleryBlocks=(()=>{
    const b=blocks.find(b=>b.id===id);
    for(const v of [13,16,18,10])for(const u of [-31,-21,12,0,-6,6]){
      const [x,z]=b.point(u,v);
-     if(!inside(x,z)||solid.some(t=>t(x,z,1.2,1.72)))continue;
+     if(!inside(x,z)||solid.hit(x,z,1.2,1.72))continue;
      const [a,d]=b.point(u< -25?-17:0,front);
      return [[x,z],Math.atan2(a-x,z-d),.17]
    }

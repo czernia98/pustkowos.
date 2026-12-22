@@ -16,7 +16,7 @@ function scatterMushrooms(pixels){
    for(const q of trunks){
      const d=dist(q,m);if(d<12)nearby++;closest=Math.min(closest,d)
    }
-   if(nearby<4||closest<1.1||solid.some(t=>t(m.x,m.z,3,1)))continue;
+   if(nearby<4||closest<1.1||solid.hit(m.x,m.z,3,1))continue;
    const u=Math.floor((m.x+1200)*atlasScale),v=Math.floor((m.z+700)*atlasScale);
    let grass=true;
    for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){

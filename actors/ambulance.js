@@ -12,7 +12,7 @@ function callAmbulance(p){
  if(p.officer){
    const a=p.fall??p.dir;
    let bx=p.x+Math.cos(a)*.5/scale,bz=p.z+Math.sin(a)*.5/scale;
-   if(!inside(bx,bz)||solid.some(t=>t(bx,bz,1,.35)))[bx,bz]=[p.x,p.z];
+   if(!inside(bx,bz)||solid.hit(bx,bz,1,.35))[bx,bz]=[p.x,p.z];
    spawnBaton(bx,bz,0,p)
  }
  rescueQueue.push({patient:p,ready:townTime+5});
@@ -69,7 +69,7 @@ function dispatchEmergency(c,p){
    const rear=carPoint(car,-4.7,0);
    let score=rescueDistance(goal,rear);
    if(score>=best)continue;
-   if(d<3.6||!inside(...rear)||solid.some(t=>t(...rear,1.7,1.5)||t(u,v,2,1.5)))score+=40;
+   if(d<3.6||!inside(...rear)||solid.hit(...rear,1.7,1.5)||solid.hit(u,v,2,1.5))score+=40;
    // Reserve clear space at the rear for the open doors and stretcher.
    if(parkedCars.some(t=>{
      const [f,r]=localCar(car,t.x,t.z);

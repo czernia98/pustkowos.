@@ -1,14 +1,49 @@
 let seed=731;function rand(){seed=seed*16807%2147483647;return seed/2147483647}
-const pick=a=>a[Math.floor(rand()*a.length)],solid=[],clear=[],parkedCars=[];
+const pick=a=>a[Math.floor(rand()*a.length)],parkedCars=[];
+// Coordinates and radii use map units. Expand both local axes before rotation
+// so even a padded corner of an angled wall is found in the query's one cell.
+function areaIndex(maxRadius){
+ const cell=6/scale,cells=new Map(),all=[],special=[];
+ function add(test,x,z,w,d,c,s){
+   all.push(test);
+   const u=w/2+maxRadius,v=d/2+maxRadius;
+   const dx=Math.abs(c)*u+Math.abs(s)*v,dz=Math.abs(s)*u+Math.abs(c)*v;
+   const right=Math.floor((x+dx)/cell),bottom=Math.floor((z+dz)/cell);
+   for(let i=Math.floor((x-dx)/cell);i<=right;i++){
+     for(let j=Math.floor((z-dz)/cell);j<=bottom;j++){
+       const key=i*8192+j;
+       let bucket=cells.get(key);
+       if(!bucket)cells.set(key,bucket=[]);
+       bucket.push(test)
+     }
+   }
+ }
+ // Custom footprints (including moving garage doors) keep their live tests.
+ function addSpecial(test){all.push(test);special.push(test)}
+ function scan(x,z,r,y){return all.some(test=>test(x,z,r,y))}
+ function hit(x,z,r=0,y=1){
+   if(r>maxRadius)return scan(x,z,r,y);
+   const bucket=cells.get(Math.floor(x/cell)*8192+Math.floor(z/cell));
+   if(bucket)for(let i=0;i<bucket.length;i++)if(bucket[i](x,z,r,y))return true;
+   for(let i=0;i<special.length;i++)if(special[i](x,z,r,y))return true;
+   return false
+ }
+ return {add,addSpecial,hit,scan,get length(){return all.length}}
+}
+const solid=areaIndex(4),clear=areaIndex(5);
+let buildingScene=true;
 function inside(x,z){let ok=false;boundary.forEach(([a,b],i)=>{let [c,d]=boundary[(i+1)%boundary.length];if((b>z)!=(d>z)&&x<a+(z-b)*(c-a)/(d-b))ok=!ok});return ok}
 function frame(x,z,a){
  let c=Math.cos(a*rad),s=Math.sin(a*rad);
  return (u,y,v,w,h,d,col,t=0,k=0)=>box(x+(u*c-v*s)/scale,y,z+(u*s+v*c)/scale,w,h,d,col,a,t,k)
 }
 function area(x,z,w,d,a,h=0){
+ // Editor repaints roads after construction without reserving them again.
+ if(!buildingScene&&!h)return;
  let c=Math.cos(a*rad),s=Math.sin(a*rad);
  let test=(X,Z,r=0,Y=1)=>Y<h+.25&&Math.abs((X-x)*c+(Z-z)*s)<w/2+r&&Math.abs((Z-z)*c-(X-x)*s)<d/2+r;
- if(h)solid.push(test);clear.push((X,Z,r)=>test(X,Z,r,-1))
+ if(h)solid.add(test,x,z,w,d,c,s);
+ if(buildingScene)clear.add((X,Z,r)=>test(X,Z,r,-1),x,z,w,d,c,s)
 }
 // Rasterize horizontal surfaces once. At junctions a pixel belongs to only one surface.
 const ground=document.createElement('canvas');
@@ -180,7 +215,7 @@ for(let [x,z,w,d,a,f,col,name,model] of buildings){
  if(model==='market'||model==='zabka'){
    H=model==='market'?6.1:15.8;
    if(model==='market')area(x,z,w,d,a,H+.25);
-   else {area(x,z,w,d,a);solid.push(storeBlocked)}
+   else {area(x,z,w,d,a);solid.addSpecial(storeBlocked)}
    shops(x,z,a,W,D,H,B,model==='market');continue
  }
  area(x,z,w,d,a,H+.5);
@@ -232,7 +267,7 @@ for(let [x,z,w,d,a,f,col,name,model] of buildings){
 fixedLevel=null;
 for(let i=0;i<2100;i++){
  let x=110+rand()*710,z=30+rand()*550;
- if(!inside(x,z)||clear.some(t=>t(x,z,3)))continue;
+ if(!inside(x,z)||clear.hit(x,z,3))continue;
  if(x>172&&x<229&&z>235&&z<305)continue;
  if(x>223&&x<284&&z>381&&z<467)continue;
  if(x>230&&z>150&&x<690&&z<460&&rand()<.78)continue;
@@ -251,7 +286,7 @@ for(let i=0;i<2100;i++){
    box(X,Y,Z,w,w*.86,w,c,0,5,1);
    if(j%2===0)box(X+w*.67*Math.cos(j),Y+w*.24,Z+w*.67*Math.sin(j),w*.56,w*.49,w*.58,c,0,5,1)
  }
- if(h<14&&!clear.some(t=>t(x,z,5))){
+ if(h<14&&!clear.hit(x,z,5)){
    for(let j=0;j<5;j++)box(x+1.9*Math.cos(j*2.4),.48+.12*j,z+1.9*Math.sin(j*2.4),1.46,1.16,1.38,j%2?'75893f':'556f36',0,5,1)
  }
  });
@@ -262,8 +297,9 @@ for(let [x,z] of [[420,412],[448,374],[520,355],[495,290],[290,252],[300,471],[2
 }
 for(let i=0;i<10600;i++){
  let x=115+rand()*695,z=35+rand()*540;
- if(!inside(x,z)||clear.some(t=>t(x,z,.6)))continue;
+ if(!inside(x,z)||clear.hit(x,z,.6))continue;
  let h=.09+rand()*.16;
  box(x,-.025,z,h*2.7,h,h*2.7,pick(['81903b','bcc35a','78883a','a6ad48']),rand()*360,8,2)
 }
 makeDistrict();
+buildingScene=false;

@@ -7,7 +7,7 @@ function rescueWalk(start,end){
    const key=u*8192+v;
    if(cache.has(key))return cache.get(key);
    const X=start[0]+u*1.7,Z=start[1]+v*1.7;
-   const ok=!solid.some(test=>test(X,Z,.85,1.5))&&!parkedCars.some(car=>{
+   const ok=!solid.hit(X,Z,.85,1.5)&&!parkedCars.some(car=>{
      if(Math.abs(X-car.x)>7||Math.abs(Z-car.z)>7)return false;
      const dx=(X-car.x)*scale,dz=(Z-car.z)*scale,c=Math.cos(car.a),s=Math.sin(car.a);
      return Math.abs(dx*c+dz*s)<1.21&&Math.abs(dz*c-dx*s)<2.42
