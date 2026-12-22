@@ -113,7 +113,9 @@ const mapEditor=(()=>{
    fixedLevel=level
  }
  let ranges=[];
+ api.facades=[];
  function rebuild(groundChanged=true){
+   api.facades.length=0;
    for(let i=0;i<2;i++)batches[i].length=baseLengths[i];
    ranges=[];
    each((o,key)=>{
@@ -135,6 +137,7 @@ const mapEditor=(()=>{
      if(o.type==='window')for(let j=start+10;j<batches[0].length;j+=11){
        if(batches[0][j]===4)batches[0][j]=91
      }
+     if(o.type==='window'||o.type==='door')api.facades.push([start,batches[0].length,o.type]);
      ranges.push([key,start,batches[0].length,0]);
      if(o.type.startsWith('shrub'))ranges.push([key,leaves,batches[1].length,1])
    });

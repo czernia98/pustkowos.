@@ -5,7 +5,7 @@
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const root=path.resolve(__dirname,'..');
 const flags=new Set(process.argv.slice(2));
-for(const flag of flags)if(!['--scan','--profile','--verify'].includes(flag))throw Error('Unknown option '+flag);
+for(const flag of flags)if(!['--scan','--profile','--verify'].includes(flag)&&!/^--graphics=(low|medium|high)$/.test(flag))throw Error('Unknown option '+flag);
 if(flags.has('--scan')&&flags.has('--verify'))throw Error('Choose --scan or --verify');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const srcs=[...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1].split('?')[0]);
@@ -69,7 +69,7 @@ const glStub=(()=>{
     createVertexArray:()=>({}),createTexture:()=>({}),createFramebuffer:()=>({}),
     createRenderbuffer:()=>({}),
     bufferData:(t,data)=>{counters.bufferBytes+=data?.byteLength||0},
-    bufferSubData:(t,off,data)=>{counters.subBytes+=data.byteLength},
+    bufferSubData:(t,off,data,start,length)=>{counters.subBytes+=length?length*data.BYTES_PER_ELEMENT:data.byteLength},
     drawArrays:countDraw,drawArraysInstanced:countDraw,
     drawElements:(mode,count)=>countDraw(mode,0,count),
   },{
@@ -113,6 +113,11 @@ function getEl(id){
   return el
 }
 const store={};
+const graphics=process.argv.find(arg=>arg.startsWith('--graphics='))?.split('=')[1];
+if(graphics){
+  if(!['low','medium','high'].includes(graphics))throw Error('Use --graphics=low|medium|high');
+  store['pustkow.options.v1']=JSON.stringify({graphics})
+}
 const localStorage={
   getItem:k=>Object.prototype.hasOwnProperty.call(store,k)?store[k]:null,
   setItem:(k,v)=>{store[k]=String(v)},

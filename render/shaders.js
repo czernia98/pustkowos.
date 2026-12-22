@@ -270,7 +270,9 @@ void main(){
    base*=.63+.52*local.y;
  }
  vec3 q=L*.5+.5;float shade=0.;
- for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)shade+=texture(depth,vec3(q.xy+vec2(i,j)/4096.,q.z-.00029))/9.;
+ vec2 shadowPixels=vec2(textureSize(depth,0));
+ if(shadowPixels.x<=1024.)shade=texture(depth,vec3(q.xy,q.z-.00029));
+ else for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)shade+=texture(depth,vec3(q.xy+vec2(i,j)/shadowPixels,q.z-.00029))/9.;
  float lit=any(greaterThan(abs(L),vec3(.99)))?1.:smoothstep(.33,.66,shade);
  float tone=.19*smoothstep(-.23,-.16,sunDot)+lit*(.46*smoothstep(.01,.08,sunDot)+.35*smoothstep(.52,.59,sunDot));
  vec3 col=base*mix(vec3(.53,.63,.72),vec3(1.05,1.015,.95),tone)+vec3(.035,.044,.05)*(1.-tone);
@@ -415,6 +417,7 @@ uniform highp sampler2D paint,normals,zmap;
 uniform vec4 spores[4];
 uniform vec4 sporesB[4];
 uniform float visionAge;
+uniform int outlineQuality;
 ${districtSky}
 out vec4 frag;
 float distanceAt(vec2 t){return .18/(1.00008-texture(zmap,t).r);}
@@ -433,23 +436,31 @@ void main(){
    sampleUV=.5+spin/vec2(aspect,1.);
  }
  vec4 c=texture(paint,sampleUV);
- vec3 n=texture(normals,sampleUV).rgb;
+ vec4 normalSample=texture(normals,sampleUV);
  float z=distanceAt(sampleUV),edge=0.;
  vec2 screen=(sampleUV-.5)*vec2(aspect,1.)/lens;
  vec3 sky=vec3(0.);
  if(c.a<1.)sky=skyColor(normalize(viewForward+viewRight*screen.x+viewUp*screen.y));
  vec3 color=mix(sky,c.rgb,c.a);
- for(int i=0;i<4;i++){
+ if(outlineQuality<2){
+   // Depth-only silhouettes. Low samples two neighbours, medium all four.
+   int count=outlineQuality==0?2:4;
+   for(int i=0;i<count;i++){
+     vec2 off=i==0?vec2(1.,0.):i==1?vec2(0.,1.):i==2?vec2(-1.,0.):vec2(0.,-1.);
+     float other=distanceAt(sampleUV+off*pixel);
+     edge=max(edge,smoothstep(.012,.06,(other-z)/z));
+   }
+ }else for(int i=0;i<4;i++){
    vec2 off=i<2?vec2(i==0?1.:-1.,0.):vec2(0.,i==2?1.:-1.);
    vec2 t=sampleUV+off*pixel;
    float other=distanceAt(t);
    float seam=length(c.rgb-texture(paint,t).rgb);
-   float crease=length(n-texture(normals,t).rgb);
+   float crease=length(normalSample.rgb-texture(normals,t).rgb);
    float border=smoothstep(.012,.06,(other-z)/z);
    float line=max(.82*smoothstep(.26,.66,crease),.72*smoothstep(.17,.55,seam));
    edge=max(edge,max(border,line*(other>=z?.92:.28)));
  }
- edge*=smoothstep(.76,.97,texture(normals,sampleUV).a)*c.a*(1.-.76*smoothstep(26.,135.,z));
+ edge*=smoothstep(.76,.97,normalSample.a)*c.a*(1.-.76*smoothstep(26.,135.,z));
  color=mix(color,vec3(.078,.12,.128),edge*.91);
  for(int i=0;i<4;i++){
    vec4 m=spores[i];

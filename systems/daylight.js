@@ -56,15 +56,16 @@ const daylight=(()=>{
    const len=Math.hypot(x,y,z);
    out.set([x/len,y/len,z/len])
  }
- function frame(eye){
+ function frame(eye,refreshShadows=false){
    const m=mapEditor.active?780:minutes;
    direction(m,sun);
    const day=smooth(-.21,.19,sun[1]),gold=1-smooth(.015,.39,Math.abs(sun[1]));
    const on=1-smooth(-.11,.055,sun[1]);
    lighting.set([day,gold,on,m/60]);
-   const key=Math.round(m/6);
-   if(key!==shadowKey){
-     shadowKey=key;direction(key*6,shadowSun);
+   const step=graphicsProfiles[preferences.graphics].shadowMinutes;
+   const key=Math.round(m/step)*step;
+   if(refreshShadows||key!==shadowKey){
+     shadowKey=key;direction(key,shadowSun);
      if(shadowSun[1]<0)for(let i=0;i<3;i++)shadowSun[i]*=-1;
      shadowSun[1]=Math.max(.09,shadowSun[1]);
      api.shadows?.(shadowSun)

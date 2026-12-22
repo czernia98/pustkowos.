@@ -10,6 +10,115 @@ function program(f,vertexSource=vs){
  let sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));gl.attachShader(p,sh)}
  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p
 }
+// Keep the original instance offsets intact for editing and gates.
+function createBuildingLOD(vertexBuffer){
+ const vao=gl.createVertexArray(),buffer=gl.createBuffer();
+ gl.bindVertexArray(vao);
+ gl.bindBuffer(gl.ARRAY_BUFFER,vertexBuffer);
+ for(let i=0;i<6;i++){
+   gl.enableVertexAttribArray(i);
+   if(i<2)gl.vertexAttribPointer(i,3,gl.FLOAT,false,24,i*12);
+   else gl.vertexAttribDivisor(i,1)
+ }
+ let cells,baseSize,shadowSize,visibleSize,visible,offsets,lastLimits;
+ function rebuild(){
+   const data=new Float32Array(batches[0]),grid=new Map(),base=[],shadow=[];
+   offsets=new Int32Array(data.length/11);
+   let cursor=0;
+   function copy(target,i){
+     for(let j=i;j<i+11;j++)target.push(data[j])
+   }
+   function keepUntil(end){
+     for(;cursor<end;cursor+=11){
+       offsets[cursor/11]=base.length;
+       copy(base,cursor)
+     }
+   }
+   for(const [start,end,type] of [...buildingSpans,...mapEditor.facades]){
+     keepUntil(start);
+     cursor=end;
+     if(start===end)continue;
+     for(let i=start;i<end;i+=11){
+       // A window and its trim always change level together.
+       const anchor=type==='structure'?i:start;
+       const x=Math.floor(data[anchor]/24)*24+12,z=Math.floor(data[anchor+2]/24)*24+12;
+       const key=x+','+z;
+       if(!grid.has(key))grid.set(key,{x,z,r:0,levels:[[],[],[],[]],level:-1});
+       const cell=grid.get(key),[full,simple,far,shell]=cell.levels;
+       const w=data[i+3],h=data[i+4],d=data[i+5],material=data[i+10];
+       cell.r=Math.max(cell.r,Math.hypot(data[i]-x,data[i+1],data[i+2]-z)+Math.hypot(w,h,d)/2);
+       copy(full,i);
+       if(type==='window'){
+         if(material===91){copy(simple,i);copy(far,i)}
+       }else{
+         // Keep walls, slabs and balcony fronts, omit narrow bars and fittings.
+         const broad=(w>=.5)+(h>=.5)+(d>=.5)>=2;
+         if(material===6||broad||material===93)copy(simple,i);
+         if(material===6||broad&&Math.max(w,h,d)>=2||material===4)copy(far,i);
+         if(type==='structure'&&(material===6||broad&&Math.max(w,h,d)>=3))copy(shell,i);
+         if(type==='structure'&&(material===6||broad&&Math.max(w,h,d)>=1.5))copy(shadow,i)
+       }
+     }
+   }
+   keepUntil(data.length);
+   cells=Array.from(grid.values());
+   for(const cell of cells)cell.levels=cell.levels.map(list=>new Float32Array(list));
+   baseSize=base.length;shadowSize=shadow.length;
+   visible=new Float32Array(data.length-baseSize);
+   gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+   gl.bufferData(gl.ARRAY_BUFFER,(data.length+shadowSize)*4,gl.DYNAMIC_DRAW);
+   gl.bufferSubData(gl.ARRAY_BUFFER,0,new Float32Array(base));
+   gl.bufferSubData(gl.ARRAY_BUFFER,baseSize*4,new Float32Array(shadow))
+ }
+ function update(eye,c,s,a,b,limits){
+   const ky=1/(1.48*throwing.zoom),kx=ky*canvas.width/canvas.height;
+   const rx=Math.hypot(1,kx),ry=Math.hypot(1,ky);
+   let changed=false;
+   for(const cell of cells){
+     const x=cell.x-eye[0],y=-eye[1],z=cell.z-eye[2],r=cell.r;
+     const f=x*s-z*c,depth=f*a+y*b;
+     let level=4;
+     if(depth>=-r&&Math.abs(x*c+z*s)<=depth*kx+r*rx&&Math.abs(y*a-f*b)<=depth*ky+r*ry){
+       const distance=Math.hypot(x,y,z)-r;
+       level=0;
+       while(level<limits.length){
+         const margin=lastLimits===limits&&cell.level===level?5+3*level:0;
+         if(distance<limits[level]+margin)break;
+         level++
+       }
+     }
+     if(level!==cell.level){cell.level=level;changed=true}
+   }
+   lastLimits=limits;
+   if(!changed)return;
+   visibleSize=0;
+   for(const cell of cells)if(cell.level<4){
+     const parts=cell.levels[cell.level];
+     visible.set(parts,visibleSize);visibleSize+=parts.length
+   }
+   if(visibleSize)gl.bufferSubData(gl.ARRAY_BUFFER,(baseSize+shadowSize)*4,visible,0,visibleSize)
+ }
+ function drawRange(start,size){
+   if(!size)return;
+   for(let i=2;i<6;i++)gl.vertexAttribPointer(i,i===5?2:3,gl.FLOAT,false,44,start*4+(i-2)*12);
+   gl.drawArraysInstanced(gl.TRIANGLES,0,36,size/11)
+ }
+ return {
+   invalidate(){cells=null},
+   gate(start,data){
+     if(!cells)return;
+     gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+     gl.bufferSubData(gl.ARRAY_BUFFER,offsets[start/11]*4,data)
+   },
+   draw(view){
+     if(!cells)rebuild();
+     gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+     if(!view){drawRange(0,baseSize+shadowSize);return}
+     update(...view);
+     drawRange(0,baseSize);drawRange(baseSize+shadowSize,visibleSize)
+   }
+ }
+}
 function init(){
  npcRenderer.init();
  const renderActors=createActorMesh();
@@ -23,7 +132,7 @@ function init(){
  // Static triangle groups share the normal lighting and depth passes.
  const custom=[...churchSurfaces.entries()];
  batches.splice(7,0,...custom.map(([hex])=>[0,0,0,1,1,1,...hex.match(/../g).map(v=>parseInt(v,16)/255),0,0]));
- let refreshing=false;
+ let refreshing=false,lod,boxVertices,lodActive=false;
  const buildingBuffers=[];
  let meshes=batches.map((instances,index)=>{
  const k=index>=7?0:index%3,dynamic=index===3||index===4;
@@ -39,7 +148,7 @@ function init(){
  }else for(let i=0;i<6;i++)for(let j=0;j<(k?10:1);j++)for(let [u,v] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
  if(k){let a=(i+u)*Math.PI/6,b=(j+v)*Math.PI/5;vertex([Math.sin(a)*Math.cos(b),Math.cos(a),Math.sin(a)*Math.sin(b)])}
  else{let n=[0,0,0],l=i%3;n[l]=i<3?1:-1;let p=n.slice();p[(l+1)%3]=2*u-1;p[(l+2)%3]=2*v-1;vertex(n,p)}}
- function buffer(data){instanceBuffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,instanceBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW)}
+ function buffer(data){instanceBuffer=gl.createBuffer();if(index===0&&data===vertices)boxVertices=instanceBuffer;gl.bindBuffer(gl.ARRAY_BUFFER,instanceBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW)}
  buffer(vertices);for(let i=0;i<6;i++){if(i==2)buffer(instances);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,i==5?2:3,gl.FLOAT,false,i<2?24:44,(i<2?i:i-2)*12);gl.vertexAttribDivisor(i,i<2?0:1)}
  if(index<2)buildingBuffers[index]=instanceBuffer;
  return ()=>{
@@ -68,7 +177,9 @@ function init(){
      }
      spans.forEach(({start,end},batch)=>{
        gl.bindBuffer(gl.ARRAY_BUFFER,buildingBuffers[batch]);
-       gl.bufferSubData(gl.ARRAY_BUFFER,start*4,new Float32Array(batches[batch].slice(start,end)))
+       const data=new Float32Array(batches[batch].slice(start,end));
+       gl.bufferSubData(gl.ARRAY_BUFFER,start*4,data);
+       if(batch===0)lod?.gate(start,data)
      });
      g.renderedOpen=g.open
    }
@@ -76,7 +187,14 @@ function init(){
  const netDraw=meshes.pop();
  const waterDraw=meshes.pop();
  gl.enable(gl.DEPTH_TEST);
- let tex=gl.createTexture(),D=gl.TEXTURE_2D;gl.bindTexture(D,tex);gl.texStorage2D(D,1,gl.DEPTH_COMPONENT24,4096,4096);
+ const tex=gl.createTexture(),D=gl.TEXTURE_2D;
+ let shadowSize;
+ function resizeShadows(){
+   shadowSize=graphicsProfiles[preferences.graphics].shadow;
+   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(D,tex);
+   gl.texImage2D(D,0,gl.DEPTH_COMPONENT24,shadowSize,shadowSize,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null)
+ }
+ resizeShadows();
  for(let [key,val] of [['MIN_FILTER',gl.LINEAR],['MAG_FILTER',gl.LINEAR],['COMPARE_MODE',gl.COMPARE_REF_TO_TEXTURE],['WRAP_S',gl.CLAMP_TO_EDGE],['WRAP_T',gl.CLAMP_TO_EDGE]])gl.texParameteri(D,gl['TEXTURE_'+key],val);
  const shadowBuffer=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,shadowBuffer);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,D,tex,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
@@ -103,17 +221,22 @@ function init(){
  let lastSun=[-.5,1,.4];
  daylight.shadows=dir=>{
    lastSun=dir;
-   gl.bindFramebuffer(gl.FRAMEBUFFER,shadowBuffer);gl.viewport(0,0,4096,4096);
+   gl.bindFramebuffer(gl.FRAMEBUFFER,shadowBuffer);gl.viewport(0,0,shadowSize,shadowSize);
    gl.useProgram(light);gl.enable(gl.DEPTH_TEST);
    gl.uniform1i(gl.getUniformLocation(light,'shadow'),1);
    gl.uniform3fv(gl.getUniformLocation(light,'shadowDir'),dir);
    gl.clear(gl.DEPTH_BUFFER_BIT);
-   meshes.forEach((draw,i)=>{if(i!==3&&i!==4)draw()});
+   meshes.forEach((draw,i)=>{
+     if(i===0&&lodActive&&!refreshing)lod.draw();
+     else if(i!==3&&i!==4)draw()
+   });
    renderCars(light);
    gl.bindFramebuffer(gl.FRAMEBUFFER,null)
  };
  daylight.collect();
  mapEditor.refresh=groundChanged=>{
+   lod?.invalidate();
+   lodActive=false;
    minimap.invalidate();
    if(groundChanged){
      gl.activeTexture(gl.TEXTURE4);
@@ -134,7 +257,14 @@ function init(){
  if(!mapEditor.active&&!fly)eye[1]+=churchGround(x,z)-elevation(x,z);
  }
  syncGarageDoors();
- daylight.frame(eye);
+ const profile=graphicsProfiles[preferences.graphics];
+ const resized=shadowSize!==profile.shadow;
+ if(resized)resizeShadows();
+ const useLOD=!!profile.lod&&!mapEditor.active;
+ const changed=lodActive!==useLOD;
+ lodActive=useLOD;
+ if(lodActive&&!lod)lod=createBuildingLOD(boxVertices);
+ daylight.frame(eye,resized||changed);
  gl.bindFramebuffer(gl.FRAMEBUFFER,target);
  if(canvas.width!==width||canvas.height!==height){
    width=canvas.width;height=canvas.height;
@@ -152,7 +282,14 @@ function init(){
  gl.uniform1f(gl.getUniformLocation(main,'aimZoom'),throwing.zoom);
  gl.viewport(0,0,canvas.width,canvas.height);gl.uniform1f(gl.getUniformLocation(main,'aspect'),canvas.width/canvas.height);
  gl.uniform1i(gl.getUniformLocation(main,"bedroom"),room);
- if(!room)buildTraffic(eye);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);if(!room){meshes.forEach(draw=>draw());renderCars(main,eye)}
+ if(!room)buildTraffic(eye);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ if(!room){
+   meshes.forEach((draw,i)=>{
+     if(i===0&&lodActive)lod.draw([eye,c,s,a,b,profile.lod]);
+     else draw()
+   });
+   renderCars(main,eye)
+ }
  gl.uniform1i(gl.getUniformLocation(main,'bicycle'),1);
  if(!room&&!mapEditor.active){renderActors(eye);renderDrone(eye)}
  gl.uniform1i(gl.getUniformLocation(main,'bicycle'),0);
@@ -168,6 +305,7 @@ function init(){
  if(!room){waterDraw();gl.depthMask(false);netDraw();gl.depthMask(true)}gl.disable(gl.BLEND);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.DEPTH_TEST);
  gl.useProgram(outline);daylight.bind(outline,true);
+ gl.uniform1i(gl.getUniformLocation(outline,'outlineQuality'),profile.outline);
  gl.uniform3fv(gl.getUniformLocation(outline,'viewRight'),[c,0,s]);
  gl.uniform3fv(gl.getUniformLocation(outline,'viewUp'),[-s*b,a,c*b]);
  gl.uniform3fv(gl.getUniformLocation(outline,'viewForward'),[s*a,b,-c*a]);
