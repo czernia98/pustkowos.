@@ -1,0 +1,190 @@
+# MODULES — mapa projektu Pustków Osiedle
+
+## Architektura
+
+Gra jest **vanilla WebGL2**: brak frameworka, brak buildu, brak zależności.
+Stronę tworzy jeden dokument `index.html` (korzeń repo = korzeń strony
+`czernia98.github.io/pustkowos./`), który ładuje ~47 **klasycznych**
+`<script src=…>` w stałej kolejności. Każdy plik deklaruje top-level
+`const`/`let`/`function`, które są **globalne dla całej gry** — pliki
+odwołują się do siebie bezpośrednio po nazwie, a **kolejność ładowania
+jest jedynym mechanizmem zależności** (brak importów). `main.js`
+(ostatni skrypt) zawiera pętlę gry: input, `reset()`, `valid()` i
+rejestr systemów. `file://` jest wspieranym trybem lokalnym — dlatego
+bez ES modules (moduły z `file://` się nie ładują) i dlatego audio
+używa natywnego `window.Audio` (MP3) + głosów w base64.
+
+## Twarde zasady
+
+1. `index.html` zostaje **w korzeniu repo** (Pages serwowuje korzeń).
+2. Tylko **względne** ścieżki w HTML/JS (strona żyje w podkatalogu).
+3. **Klasyczne `<script>`, bez ES modules** — zamknięta decyzja (file://);
+   nie „naprawiaj" tego na moduły.
+4. **Kolejność `<script>` = kolejność zależności.** Zmiana miejsca pliku
+   wymaga wpisu w tym dokumencie z uzasadnieniem. Dwa twarde okna —
+   tabela kolejności ładowania.
+5. **Merge do `main` = publikacja.** Nie ma pipeline'u deploya;
+   `Wyslij-mape.cmd` to manualna awaryjna ścieżka (pinned commit).
+6. **Pliki generowane** (`data/geodata.js`, `data/voices.js`,
+   `data/numery-budynkow.json`) — zmienia się ich katalog, nigdy
+   zawartość ręcznie.
+7. **Logika gry nie jest przedmiotem refaktorów strukturalnych** —
+   ruch deklaracji między plikami i renamenie entry pointów;
+   ciała funkcji nie ruszamy.
+
+## Mapa katalogów
+
+| katalog | zawartość |
+|---|---|
+| **korzeń** | `index.html` (UI + lista `<script>`), `main.js` (pętla gry, rejestr systemów), `gameplay.css`, `AGENTS.md`, `.gitignore` |
+| `world/` | `map`, `stadion`, `orlik`, `kosciol`, `district`, `galleryBlocks`, `nemo`, `shops`, `scene` |
+| `world/landmarks/` | `fishing394`, `postOffice393`, `market305`, `garages304`, `church298` — jeden plik = jeden budynek (twarde okno, patrz niżej) |
+| `data/` | **generowane:** `geodata.js`, `voices.js`, `numery-budynkow.json`, `Mapa-budynkow.svg/.html`, `indeks-test.html`; **surowe:** `pustkow.osm`, `budynki.gml`, `grunt.asc`, `dachy.asc`; **edycje:** `map-edits.json` |
+| `assets/` | wszystkie `.mp3` i `.png` (`burp`, `drone`, `music background`) |
+| `actors/` | `trafficLanes`, `traffic`, `bike`, `drone`, `hero`, `ko`, `people`, `talk`, `cat`, `police`, `ambulance`, `ambulance/crew`, `districtLife` |
+| `systems/` | `daylight`, `store`, `fishing/shop`, `mushrooms`, `batons`, `clock`, `audio`, `audio/music`, `audio/sfx`, `throwing`, `gameplay`, `developer`, `settings` |
+| `render/` | `shaders`, `renderer`, `minimap` |
+| `tools/` | `editor-server.cjs`, `editor.js`, `editor.css`, `Edytor.cmd`, `Edytor.html`, `Zasieg.html`, `Mapa-6230191.bundle`, `import-map.cjs`, `indeks.cjs`, `makeVoices.ps1`, `Wyslij-mape.cmd` |
+| `docs/` | `MODULES.md`, `RESTRUCTURE.md`, `MAPA.md`, `EDYTOR.md`, `RYBAK.md`, `CATS.md` |
+
+`tools/` nie jest serwowane grze — to lokalna infrastruktura (edytor,
+pipeline danych, skrypty release). `Edytor.cmd` robi `cd /d "%~dp0"`,
+więc zmiana katalogu jest dla niego bezbolowa.
+
+## Kolejność ładowania (47 slotów — stan docelowy)
+
+Pogrubione = pliki nowe. **[OKNO]** = twarde okno: plik **musi** tam być.
+Zmiana miejsca istniejącego pliku = błąd (tabela jest 1:1 z historią
+kolejności dzisiejszego `index.html`).
+
+| # | plik | rola |
+|---|---|---|
+| 1 | `world/map.js` | współrzędne na 950 px satelicie; `scale`, `buildings` (stopy OSM) |
+| 2 | `data/geodata.js` | **[gen]** GUGiK NMT/NMPT + EGiB + OSM → `district` (bounds, structures, roads, landuse) |
+| 3 | `world/stadion.js` | poligony OSM stadionu |
+| 4 | `world/orlik.js` | dwa stopy Orlika (boiska) |
+| 5 | `world/kosciol.js` | B015 — kościół; origin przy północnym porcie |
+| 6 | `world/district.js` | `localMap`, `boundary`, siatka elewacji dzielnicy, `districtRoads`, dispatcher `makeDistrict()`; współdzielone pomocniki (`postPoint`, `garagePoint`, `garages`) |
+| 7 | `world/galleryBlocks.js` | B400/B410 — jednotarczowa galeria dwukondygnacyjna |
+| 8 | `world/nemo.js` | B020 — Nemo z basenem outdoor |
+| 9 | `systems/daylight.js` | lokalna godzina słoneczna w minutach; `districtIllumination`/`districtSky`; `daylight` {setup, tick} |
+| 10 | `render/shaders.js` | **[OKNO: po `daylight.js` — łańcuchki GLSL interpolują `${districtIllumination}`/`${districtSky}`; przed `renderer.js` — renderer odnosi się do `vs`/`fs`/`ink`/`quad`]** materiały GLSL (oświetlenie, ink, quad) |
+| 11 | `render/renderer.js` | rura WebGL2: `box`, `batches`, shadow FBO, outline pass, `init` + centralna pętla `draw`; **właściciel globalnego `rad=Math.PI/180`** (używany przez pliki ładowane później) |
+| 12 | `world/shops.js` | geometria witryn handlowych; fronty face lokalne -Z |
+| 13 | `systems/store.js` | logika sklepu (metry od drzwi); `store.tick`; woła `updateFishingShop()` jako **hook** (nie jest to system z rejestru) |
+| 14 | `systems/fishing/shop.js` | **logika** sklepu rybnego: `fishSeller`, `atFishingTill`, `greetFishingSeller`, `updateFishingShop`, `buyTent` |
+| 15 | `systems/mushrooms.js` | muchomory: `gatherMushroom`, `forageCursor` |
+| 16 | `systems/batons.js` | pałka policyjna: `spawnBaton` (upada przy K.O. właściciela), `gatherBaton`, `batons.tick` |
+| 17 | `tools/editor.js` | edytor mapy (`mapEditor`): przez lokalny serwer (`window.psMap`) → `data/map-edits.json`; na Pages (brak serwera) → localStorage/file-picker; znacznik `<!--MAPDATA-->` leży tuż przed nim |
+| 18 | `world/landmarks/fishing394.js` | **[OKNO 18–22: buildery są wołane przez `makeDistrict()` w TOP-LEVEL `scene.js` — muszą się wczytać po `editor.js` (`mapEditor.group`) i po `renderer.js` (`box`), przed `scene.js`]** B394 — geometria sklepu rybnego |
+| 19 | `world/landmarks/postOffice393.js` | **[OKNO]** B393 — poczta z maszt (393 m) |
+| 20 | `world/landmarks/market305.js` | **[OKNO]** B305 — market z muralami |
+| 21 | `world/landmarks/garages304.js` | **[OKNO]** B304 — rzęd garaży |
+| 22 | `world/landmarks/church298.js` | **[OKNO]** B298 — stary kościół |
+| 23 | `world/scene.js` | budowa świata top-level: grunt, drogi, plac, buildings-loop, drzewa, latarnie (**RNG `rand`/`pick` jest własnością tego pliku** — nie zmieniać kolejności), `inside()`, na końcu `makeDistrict()` |
+| 24 | `actors/bike.js` | składak: `useBike`, `parkBike`, `ride` (lokalne współrzędne od osi tylnej) |
+| 25 | `actors/drone.js` | quad DJI-style pilota z bloku 49: `startDroneView`, `droneRide`, `drone.tick` |
+| 26 | `actors/hero.js` | gracz: mesh/pose, `health`/`fight`, `playerCamera`, `makeHero` |
+| 27 | `actors/ko.js` | K.O.: `corpseState`, `deathCamera`, `backPrint` (animacja 2.6 s + respawn) |
+| 28 | `systems/clock.js` | deklaracja `let townTime` — globalny zegar gry (slot = dawna pozycja deklaracji w `people.js`; inkrement zostaje w `people.tick`) |
+| 29 | `actors/people.js` | rezydenci: `populateStreets`, `nearWalker`, `startleWalkers`, `people.tick` (inkrementuje `townTime`), `drawPeople` |
+| 30 | `actors/talk.js` | dialogi: `yells`, `protest`, `freeWalker`, `meetWalker`, `greetWalker`, `endConversation` |
+| 31 | `actors/cat.js` | koty (dynamiczny spawn, `nextCatSpawn`): `petCat`, `cat.tick` |
+| 32 | `data/voices.js` | **[gen]** głosy rezydentów w base64 (działa na file://, bez fetch) |
+| 33 | `systems/settings.js` | panel ustawień: `preferences` (localStorage), V/N |
+| 34 | `systems/audio/music.js` | muzyka background (pętla MP3) + logika V/N |
+| 35 | `systems/audio/sfx.js` | efekty: walka (burp, swing, hit), pojazdy, koty, syrena, kroki |
+| 36 | `systems/audio.js` | **fasada `sound`** (IIFE + `safe()` — błąd audio wyłącza audio bez łamania gry): właściciel trzech `window.Audio`; **API zewnętrzne bez zmian** (`sound.*` z reszty gry) |
+| 37 | `systems/throwing.js` | ekwipunek i rzuty (rzucić można tylko pustą butelkę); `throwing` |
+| 38 | `systems/gameplay.js` | `gameplay.tick` (meal/interakcje) **i** `gameplay.combat` (walka) — dwa entry pointy, bo w pętli między nimi siedzi `throwing` |
+| 39 | `actors/trafficLanes.js` | geometria dróg: `roadPoints`, `lane`, `planPoint`, `drivingLine`, `junctions` (**kod top-level** — musi działać przed `traffic.js`), `junctionLimit` |
+| 40 | `actors/traffic.js` | runtime/AI ruchu: `traffic.tick`, `carPoint`, `driverTick`, `moveCar`, garaże (`updateGarages`, `garageSwing`), `buildTraffic(eye)` (wołany co klatkę z renderera) |
+| 41 | `actors/police.js` | pojedynczy F109 patrolujący pasy; pościg; `officer` w walce |
+| 42 | `actors/ambulance/crew.js` | animacja załogi: `stretcherPose`, `rescueWalk`, `crewToRear`, `finishRescue` |
+| 43 | `actors/ambulance.js` | karetka: `rescueQueue`, `callAmbulance`, `dispatchEmergency`, `ambulance.tick`, `rescueAtlas` |
+| 44 | `actors/districtLife.js` | życie dzielnicy (zegar decyduje o destynacjach): zdarzenia, `districtLife.tick` |
+| 45 | `systems/developer.js` | panel dewelopera: teleporty, pory dnia, debug (F2) |
+| 46 | `render/minimap.js` | minimapa 2D (`radar` 400×400): `minimap.toggleMap` |
+| 47 | `main.js` | **pętla gry**: `tick(now)`, input (pointer-lock/klawiatura), `reset()`, `valid()`, rejestr systemów; start `tick(last)` |
+
+## Kontrakty modułów
+
+Moduły z cyklem życia przyjmują formę `const <modul> = { build, setup, tick }`
+(z dowolnym podzbiorem). `main.js` przed pierwszym tikem woła **setup**,
+a potem co tik iteruje **rejestr** w tej dokładnej kolejności (kolejność
+jest nośna — `daylight` przed `districtLife`, `throwing` między `meal`
+a `combat`):
+
+| # w pętli | moduł | build | setup (przed pętlą) | tick |
+|---|---|---|---|---|
+| — | `world/*` + `world/landmarks/*` | top-level `scene.js` (budowla) + `makeDistrict()` (landmarks, okno 18–22) | — | — (rysowane z centralnego `draw` w `renderer.js`) |
+| 1 | `systems/daylight` | — | `daylight.setup()` | `daylight.tick(dt)` |
+| 2 | `actors/districtLife` | — | `districtLife.setup()` | `districtLife.tick(dt)` |
+| 3 | `actors/people` | `populateStreets()` | — | `people.tick(dt)` |
+| 4 | `actors/cat` | — (spawn dynamiczny) | — | `cat.tick(dt)` |
+| 5 | `actors/traffic` | — (`buildTraffic(eye)` co klatkę z `renderer.js`) | — | `traffic.tick(dt)` |
+| 6 | `actors/ambulance` | — | — | `ambulance.tick(dt)` |
+| 7 | `systems/batons` | — | — | `batons.tick(dt)` |
+| 8 | `systems/gameplay` | — | — | `gameplay.tick(dt)` (meal) + `gameplay.combat(dt)` (walka) |
+| 9 | `systems/throwing` | — | — | `throwing.tick(dt)` |
+| 10 | `systems/store` | — | — | `store.tick(dt)` (wewnątrz: hook `updateFishingShop()`) |
+| 11 | `actors/drone` | — | — | `drone.tick(dt)` |
+
+Uwagi:
+
+- **`draw` zostaje centralne w `renderer.js`** — pętla rysuje
+  `draw*` (`drawPeople`, `drawAmbulance`, …) w swoim porządku; to
+  oddzielny, większy refaktor poza tym PR.
+- **`gameplay` ma dwa entry pointy** (`tick` = meal, `combat` = walka),
+  bo dzisiejsza pętla woła `updateMeal()`, `updateThrows(dt)`,
+  `combatTick(dt)` w tej kolejności — jeden `tick` nie zachowa
+  przemiennie.
+- **`updateFishingShop()`** to hook wołany z `store.tick`, nie system
+  z rejestru (slot 14, logika sklepu rybnego).
+- **`townTime`** — deklaracja w `systems/clock.js` (slot 28),
+  inkrement `townTime+=dt` w `people.tick` (slot 29) — odwołanie
+  między plikami rozwiązuje się w czasie wywołania (oba wczytane
+  przed pierwszym tikem).
+- **`rad`** — top-level global **właściciela `renderer.js`** (slot 11);
+  nie przenosić — pliki ładowane po 11. (fishing, store, developer, …)
+  od niego zależą.
+- Krzyżowe odwołania po nazwie (`nearBike`, `petCat`, `greetWalker`,
+  `callAmbulance`, `spawnBaton`, `shopFloor`, `reportCrime`, …)
+  **zostają top-level globalnymi** — każdy moduł enumeruje swoje
+  publiczne API w nagłówku pliku.
+
+## Jak dodać moduł
+
+1. **Plik** w właściwym katalogu + nagłówek (rola, publiczne API,
+   zależności).
+2. **Tag `<script>`** w właściwym slocie — moduł może używać tylko
+   globali z plików wczytanych wcześniej; sprawdź twarde okna
+   (sekcja kolejność ładowania).
+3. **Wpis do rejestru** w `main.js`, jeśli ma `tick`/`draw`
+   (dokładna pozycja w tablicy = porządek wywołań).
+4. **Wiersz w tabeli** kolejności ładowania w tym dokumencie
+   (z uzasadnieniem, jeśli łamie porządek względny).
+5. **Weryfikacja:** `node --check` + harness (skill `pustkowos-testing`
+   — logika + screenshots; lokalny, w `.qwen/`).
+
+## Pipeline danych
+
+Surowe dane → skrypty → generowane (nigdy edytowane ręcznie;
+zmienia się tylko ich katalog):
+
+- `tools/import-map.cjs` — OSM (`data/pustkow.osm`) + DEM
+  (`data/grunt.asc`, `data/dachy.asc`) + GML (`data/budynki.gml`)
+  → `data/geodata.js`
+- `tools/indeks.cjs` — indeks numeracji → `data/numery-budynkow.json`,
+  `data/Mapa-budynkow.svg/.html`, `data/indeks-test.html`
+- `tools/makeVoices.ps1` — (PowerShell) generuje `data/voices.js`
+  (głosy w base64)
+
+## Reguły wydania
+
+- `main` = publiczna strona (`czernia98.github.io/pustkowos./`).
+- **Merge do `main` = publikacja** — nie ma osobnego pipeline'u deploya.
+- Rozwój: lokalny serwer (`python3 -m http.server` z korzenia repo,
+  albo `tools/Edytor.cmd` → `editor-server.cjs` dla edytora).
+- `tools/Wyslij-mape.cmd` — **awaryjny** manualny push pinned commita,
+  nie workflow.
