@@ -2,8 +2,17 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const {createHash}=require('node:crypto'),{spawn}=require('node:child_process');
 const port=Number(process.env.PS_EDITOR_PORT||8090),host='127.0.0.1:'+port,origin='http://'+host;
-const file=path.join(__dirname,'map-edits.json'),hash=s=>createHash('sha256').update(s).digest('hex');
+const file=path.join(__dirname,'data','map-edits.json'),hash=s=>createHash('sha256').update(s).digest('hex');
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.mp3':'audio/mpeg','.png':'image/png'};
+// Wgłębna ścieżka względna z podkatalogami; per-segmentowy regex, zakaz `..`/ukrytych,
+// normalizacja + check włączenia w __dirname przed path.join.
+const safe=n=>{
+ if(!n)return null;
+ const seg=n.split('/');
+ if(seg.some(s=>!s||s.startsWith('.')||!/^[\w .-]+$/.test(s)))return null;
+ const rel=path.normalize(seg.join('/'));
+ return rel.startsWith('..')||path.isAbsolute(rel)?null:rel
+};
 const server=http.createServer(async(req,res)=>{
  function send(code,body='',type='text/plain'){
    res.writeHead(code,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY'});
@@ -11,8 +20,8 @@ const server=http.createServer(async(req,res)=>{
  }
  try{
    if(req.headers.host!==host)return send(403);
-   const name=decodeURIComponent(req.url.split('?')[0].slice(1))||'index.html';
-   if(req.method==='PUT'&&name==='map-edits.json'){
+   const name=safe(decodeURIComponent(req.url.split('?')[0].slice(1))||'index.html');
+   if(req.method==='PUT'&&name==='data/map-edits.json'){
      if(req.headers.origin!==origin||req.headers['content-type']!=='application/json')return send(403);
      let data='';req.setEncoding('utf8');
      for await(const chunk of req){data+=chunk;if(data.length>4000000)return send(413)}
@@ -24,8 +33,9 @@ const server=http.createServer(async(req,res)=>{
      fs.writeFileSync(tmp,data,{flag:'wx'});fs.renameSync(tmp,file);
      return send(200,hash(data))
    }
-   if(req.method!=='GET'||!/^[\w .-]+$/.test(name)||name.startsWith('.')||!Object.hasOwn(types,path.extname(name)))return send(404);
+   if(req.method!=='GET'||!name||!Object.hasOwn(types,path.extname(name)))return send(404);
    const src=path.join(__dirname,name);
+   if(!src.startsWith(__dirname+path.sep))return send(404);
    if(!fs.existsSync(src)||!fs.lstatSync(src).isFile())return send(404);
    if(name==='index.html'){
      const raw=fs.readFileSync(file,'utf8');
