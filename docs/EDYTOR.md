@@ -30,10 +30,12 @@ Podleć do elewacji od strony ulicy. W trybie **Zaznacz** kliknij szybę albo dr
 
 ## Zapisywanie i współpraca
 
+- Na GitHub Pages i zwykłym serwerze HTTP gra przy każdym uruchomieniu sprawdza aktualność `data/map-edits.json`. Jeśli pobieranie trwa ponad 5 sekund albo dane są błędne, gra używa ostatniej poprawnej kopii publicznej z tej przeglądarki. Bez kopii uruchamia się mapa bazowa. Źródło i liczbę poprawek widać w edytorze.
+- Prywatne zmiany zapisane w przeglądarce otworzysz przez **Pliki i podkład → Wczytaj zapis z przeglądarki**. To pełny zestaw poprawek, więc zastąpi bieżący widok. Ctrl+Z cofa wczytanie. Przed podmianą pliku w repozytorium porównaj eksport z najnowszym plikiem z `main`.
 - Jeśli pod przyciskiem zapisu widzisz **PS / map-edits.json**, Ctrl+S zapisuje do tego pliku. Zostaw okno serwera otwarte podczas pracy. Zakończ go przez Ctrl+C. Następnym razem uruchom grę w ten sam sposób.
 - Jeśli widzisz **Zapis lokalny w przeglądarce**, poprawki pozostają w tej przeglądarce. W Chrome lub Edge przed pierwszą zmianą możesz wybrać **Połącz map-edits.json** i wskazać plik w PS. Przy kolejnym otwarciu strony połącz plik ponownie, żeby zapisywać na dysku. Wczytanie pliku zastępuje otwartą wersję. Jeśli masz własne poprawki, najpierw wyeksportuj kopię.
 - W sekcji **Pliki i podkład** możesz pobrać i wczytać JSON. Import zastępuje zestaw poprawek. Można go cofnąć.
-- Przy pracy przez Git uzgodnijcie, kto edytuje mapę. Przed rozpoczęciem pobierz najnowszy plik. Prześlij zapisany map-edits.json razem z kodem edytora. Nie edytujcie tego samego pliku jednocześnie.
+- Przy pracy przez Git uzgodnijcie, kto edytuje mapę. Przed rozpoczęciem pobierz najnowszy plik. Do publikacji samych zmian mapy wystarczy PR z `data/map-edits.json`. Po wdrożeniu na Pages gracze zobaczą poprawki po odświeżeniu strony.
 - Samo otwarcie index.html z dysku nie umożliwia automatycznego odczytu sąsiedniego pliku JSON. Użyj połączenia z plikiem lub importu. Edytor.cmd uruchamia serwer lokalny, jeżeli Node.js jest dostępny w systemie. Bez Node.js otwiera Edytor.html.
 
 ## Zdjęcie satelitarne

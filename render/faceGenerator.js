@@ -7,7 +7,7 @@ const faceGenerator=(()=>{
   style:['Fryzura','Krótka','Grzywka','Bob','Długie','Kok','Jeżyk','Łysina','Czapka'],
   hair:['Włosy','#30282a','#56392e','#865133','#b55432','#e0b664','#aaa6a0','#eee4ce'],
   beard:['Zarost','Brak','Wąsy','Bródka','Pełna broda'],
-  eyes:['Oczy','Okrągłe','Wąskie','Duże'],
+  eyes:['Oczy','Migdałowe','Wąskie','Otwarte'],
   iris:['Tęczówki','#5086ae','#619579','#99623d','#53423d','#838f96'],
   brows:['Brwi','Proste','Łuk','Ściągnięte','Uniesione'],
   nose:['Nos','Drobny','Prosty','Szeroki','Długi'],
@@ -54,16 +54,37 @@ const faceGenerator=(()=>{
    g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(a,b,u,v);
    g.lineWidth=w;g.strokeStyle=c;g.lineCap='round';g.stroke()
   }
+  // Od wewnętrznego do zewnętrznego kącika. Powieki zasłaniają brzegi tęczówki.
+  function eye(x,s){
+   const upper=[2.15,1.55,2.55][f.eyes],lower=[1.55,1.2,1.95][f.eyes];
+   const inner=x-s*5.65,outer=x+s*6.15;
+   g.save();
+   g.translate(0,-2);
+   g.beginPath();
+   g.moveTo(inner,.45);
+   g.quadraticCurveTo(x-s*.55,-2*upper,outer,-.45);
+   g.quadraticCurveTo(x+s*.85,2*lower,inner,.45);
+   g.closePath();
+   g.fillStyle='#efe6d9';g.fill();
+   g.save();g.clip();
+   oval(x,-.3,2.85,2.85,ink);
+   oval(x,-.3,2.5,2.5,color(f,'iris'));
+   oval(x,-.3,1.42,1.42,'#191821');
+   oval(x-.85,-.95,.49,.49,'#fff9ed');
+   g.restore();
+   curve(outer,-.45,x+s*.85,2*lower,inner,.45,.65,'#553630a6');
+   curve(inner,.45,x-s*.55,-2*upper,outer,-.45,1.15);
+   g.restore()
+  }
   for(const s of [-1,1]){
-   const x=s*13,r=[5,3.5,6][f.eyes];
+   const x=s*13;
    if(f.marks===2)oval(s*19,9,7,3,'#da545655');
    if(f.marks===1)for(const [a,b] of [[13,8],[18,10],[22,7],[24,12],[16,6]])
     oval(s*a,b,.85,.85,'#702d2099');
    if(f.marks===3)for(const y of [2,6])curve(s*20,3,s*23,y,s*25,y,1,'#773c3288');
-   oval(x,-2,7,r+1,ink);oval(x,-2,5.7,r-.3,'#fff9ea');
-   oval(x,-2,3.5,Math.min(r-.3,3.9),color(f,'iris'));
-   oval(x,-2,2,2.4,ink);oval(x-1,-3.5,1,1,'white');
-   curve(s*7,[-13,-12,-10,-15][f.brows],x,[-13,-18,-13,-16][f.brows],s*20,-13,2.8);
+   eye(x,s);
+   const brow=f.glasses?-2.5:0;
+   curve(s*7,brow+[-10,-9,-7.5,-12][f.brows],x,brow+[-10.5,-14,-10,-13][f.brows],s*20,brow-10,2.1);
    if(f.glasses){
     g.beginPath();
     if(f.glasses===1)g.arc(x,-2,9,0,7);

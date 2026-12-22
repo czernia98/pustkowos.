@@ -1,4 +1,25 @@
 // Editor coordinates are the renderer's world metres. JSON contains overrides only.
+// Public snapshots never share a storage key with an author's local draft.
+async function loadPublishedMap(validate){
+ const url=new URL('data/map-edits.json',location.href);
+ const key='pustkow.published.v1:'+url.pathname;
+ const controller=new AbortController();
+ const timeout=setTimeout(()=>controller.abort(),5000);
+ try{
+   const response=await fetch(url,{cache:'no-cache',signal:controller.signal});
+   if(!response.ok)throw Error('HTTP '+response.status);
+   const doc=await response.json(),edits=validate(doc);
+   try{localStorage.setItem(key,JSON.stringify(doc))}catch(e){console.warn('Brak kopii offline mapy',e)}
+   return {edits,source:'Mapa opublikowana'}
+ }catch(e){
+   console.warn('Nie wczytano opublikowanej mapy',e);
+   try{
+     const raw=localStorage.getItem(key);
+     if(raw)return {edits:validate(JSON.parse(raw)),source:'Ostatnia poprawna kopia mapy'}
+   }catch(error){console.warn('Nie wczytano kopii mapy',error)}
+   return {edits:{},source:'Mapa bazowa bez poprawek'}
+ }finally{clearTimeout(timeout)}
+}
 const mapEditor=(()=>{
  const originals=new Map(),templates=new Map(),baseLengths=[],held=new Set();
  const names={bench:'Ławka',lamp:'Latarnia',tree:'Drzewo',bin:'Kosz',path:'Chodnik',window:'Okno',door:'Wejście',
@@ -45,6 +66,8 @@ const mapEditor=(()=>{
  }
  const id=s=>document.getElementById('ed-'+s),clone=value=>structuredClone(value);
  const localKey='pustkow.map.v1',boot=window.psMap;
+ const published=!boot&&['http:','https:'].includes(location.protocol);
+ let source='',draftAtLoad=null;
  let edits={},saved='',revision=boot?.revision,active=false,selected=null,mode='pick',kind='bench',point=-1;
  let overlay,ctx,mouse,drag,stroke=[],photo,photoOrigin,photoWidth,photoAngle=0,dirty=false;
  const undo=[],redo=[],cam={};
@@ -150,7 +173,7 @@ const mapEditor=(()=>{
    }
    return doc.edits
  }
- function setup(){
+ async function setup(){
    baseLengths.push(batches[0].length,batches[1].length);
    const routes=[...paths,[4.4,...Array.from({length:65},(_,i)=>[481+39*Math.cos(i*Math.PI/32),335+39*Math.sin(i*Math.PI/32)]).flat()]];
    routes.forEach(([w,...p],i)=>{
@@ -159,8 +182,12 @@ const mapEditor=(()=>{
    });
    let error='';
    try{
-     const doc=boot?boot.data:JSON.parse(localStorage.getItem(localKey)||'null');
-     if(doc)edits=validate(doc)
+     if(published){
+       ({edits,source}=await loadPublishedMap(validate))
+     }else{
+       const doc=boot?boot.data:JSON.parse(localStorage.getItem(localKey)||'null');
+       if(doc)edits=validate(doc)
+     }
    }catch(e){error=e.message}
    saved=JSON.stringify(edits);
    rebuild(Object.keys(edits).some(k=>(edits[k]||originals.get(k))?.type==='path'));
@@ -199,7 +226,8 @@ const mapEditor=(()=>{
      if(dirty&&!confirm('Wczytać plik z dysku? Ctrl+Z przywróci bieżące zmiany.'))return;
      undo.push(edits);redo.length=0;edits=next;handle=file;linkedText=text;saved=JSON.stringify(edits);
      cancel();rebuild();changed();id('save').nextElementSibling.textContent='PS / map-edits.json';
-     localStorage.setItem(localKey,text);message('Połączono plik • Ctrl+S zapisuje na dysku')
+     if(!published)localStorage.setItem(localKey,text);
+     message('Połączono plik • Ctrl+S zapisuje na dysku')
    }catch(e){if(e.name!=='AbortError')message(e.message)}
  }
  async function save(){
@@ -216,7 +244,14 @@ const mapEditor=(()=>{
          const stream=await handle.createWritable(),text=JSON.stringify(data,null,2);
          await stream.write(text);await stream.close();linkedText=text
        }
-       localStorage.setItem(localKey,JSON.stringify(data))
+       if(!published||!handle){
+         const previous=localStorage.getItem(localKey);
+         if(published&&previous&&previous!==draftAtLoad&&
+           !confirm('Zastąpić wcześniejszy zapis w przeglądarce? Możesz najpierw wczytać go i wyeksportować w sekcji Pliki i podkład.'))return;
+         const text=JSON.stringify(data);
+         localStorage.setItem(localKey,text);
+         draftAtLoad=text
+       }
      }
      saved=snapshot;changed();message(boot||handle?'Zapisano w PS / map-edits.json':'Zapisano w tej przeglądarce')
    }catch(e){message(e.message)}
@@ -243,7 +278,9 @@ const mapEditor=(()=>{
     <div class="ed-row"><button id="ed-undo">↶ Cofnij</button><button id="ed-redo">↷ Ponów</button></div>
     <button id="ed-save">Zapisz</button><small>${boot?'PS / map-edits.json':'Zapis lokalny w przeglądarce'}</small>
     <button id="ed-link" hidden>Połącz map-edits.json</button>
+    <small id="ed-source" hidden></small>
     <details><summary>Pliki i podkład</summary>
+    <button id="ed-draft" hidden>Wczytaj zapis z przeglądarki</button>
     <button id="ed-export">Eksportuj JSON</button>
     <label>Wczytaj poprawki<input id="ed-import" type="file" accept=".json"></label>
     <label>Zdjęcie z góry<input id="ed-photo" type="file" accept="image/*"></label>
@@ -259,6 +296,21 @@ const mapEditor=(()=>{
    id('pick').onclick=cancel;id('top').onclick=topView;id('close').onclick=toggle;
    id('tools').onclick=e=>{if(e.target.dataset.add){cancel();kind=e.target.dataset.add;mode='place';properties()}};
    id('undo').onclick=()=>history(undo,redo);id('redo').onclick=()=>history(redo,undo);
+   if(published){
+     id('source').hidden=false;
+     id('source').textContent='Przy starcie • '+source+' ('+Object.keys(edits).length+')';
+     id('draft').hidden=false;
+     id('draft').onclick=()=>{
+       try{
+         const raw=localStorage.getItem(localKey);
+         if(!raw)return message('Brak zapisu w tej przeglądarce');
+         const next=validate(JSON.parse(raw));
+         if(!confirm('Wczytać lokalną wersję zamiast bieżącej? Ctrl+Z cofnie wczytanie.'))return;
+         undo.push(edits);redo.length=0;edits=next;draftAtLoad=raw;
+         cancel();rebuild();changed();message('Wczytano lokalny zapis • Ctrl+Z cofa wczytanie')
+       }catch(e){message('Nie wczytano zapisu • '+e.message)}
+     }
+   }
    if(!boot&&window.showOpenFilePicker){
      id('link').hidden=false;
      id('link').onclick=connectFile

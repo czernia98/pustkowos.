@@ -98,7 +98,7 @@ kolejności dzisiejszego `index.html`).
 | 14 | `systems/fishing/shop.js` | **logika** sklepu rybnego: `fishSeller`, `atFishingTill`, `greetFishingSeller`, `updateFishingShop`, `buyTent` |
 | 15 | `systems/mushrooms.js` | muchomory: `gatherMushroom`, `forageCursor` |
 | 16 | `systems/batons.js` | pałka policyjna: `spawnBaton` (upada przy K.O. właściciela), `gatherBaton`, `batons.tick` |
-| 17 | `tools/editor.js` | edytor mapy (`mapEditor`): przez lokalny serwer (`window.psMap`) → `data/map-edits.json`; na Pages (brak serwera) → localStorage/file-picker; znacznik `<!--MAPDATA-->` leży tuż przed nim |
+| 17 | `tools/editor.js` | `mapEditor.setup()` czyta dane z `window.psMap` serwera edytora, przez HTTP(S) pobiera `data/map-edits.json` z rewalidacją, a na file:// korzysta z zapisu lokalnego. Znacznik `<!--MAPDATA-->` leży tuż przed skryptem. |
 | 18 | `world/landmarks/fishing394.js` | **[OKNO 18–22: buildery są wołane przez `makeDistrict()` w TOP-LEVEL `scene.js` — muszą się wczytać po `editor.js` (`mapEditor.group`) i po `renderer.js` (`box`), przed `scene.js`]** B394 — geometria sklepu rybnego |
 | 19 | `world/landmarks/postOffice393.js` | **[OKNO]** B393 — poczta z maszt (393 m) |
 | 20 | `world/landmarks/market305.js` | **[OKNO]** B305 — market z muralami |
@@ -148,6 +148,10 @@ Przed pierwszym krokiem symulacji `opening.setup()` pokazuje menu. „Start gry�
 - `assets/intro.mp3` cichnie do 30% w momencie obrotu pokrętła. Od 44 s zegar śledzi `assets/matka intro.mp3`. Po zmianie głosu trzeba zmienić obwiednię `lips` (RMS co 40 ms) i dostosować długość dialogu (obecnie 25 s). Przełącznik dźwięku intro nie zapisuje preferencji.
 
 ## Kontrakty modułów
+
+`gameReady` w `main.js` kończy się po uruchomieniu gry. `startGame()` czeka na
+`mapEditor.setup()` przed tworzeniem tras NPC, inicjalizacją WebGL i menu.
+Test obsługi błędów pobierania i kopii mapy uruchamia `node tools/test-map-loading.cjs`.
 
 Moduły z cyklem życia przyjmują formę `const <modul> = { build, setup, tick }`
 (z dowolnym podzbiorem). `main.js` przed pierwszym tikem woła **setup**,
