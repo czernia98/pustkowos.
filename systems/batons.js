@@ -70,3 +70,4 @@ function gatherBaton(){
  batonTarget=null;
  return true
 }
+batons.tick=(dt)=>updateBatons();

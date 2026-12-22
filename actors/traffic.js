@@ -421,3 +421,4 @@ for(let id=0;id<12+liveBays.length;id++){
    }
  }
 }
+traffic.tick=(dt)=>updateTraffic(dt);

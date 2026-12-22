@@ -354,3 +354,4 @@ function drawAmbulance(){
    for(const k of [-1,1])bar(.59*k,.073,j*.31,.034,.15,.035,silver)
  }
 }
+ambulance.tick=(dt)=>updateAmbulance(dt);

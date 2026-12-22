@@ -162,3 +162,4 @@ function serveCustomer(p){
  if(n===1)shopSay(p,p.offer?20:18,p.offer?'Poproszę jeden batonik.':'Tak, już pokazuję kod.');
  if(n===2)shopSay(cashier,21,'Dziękuję za zakupy. Miłego dnia!')
 }
+const store={tick(){updateStore()}};

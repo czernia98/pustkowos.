@@ -133,3 +133,4 @@ function createDroneMesh(){
   gl.bindVertexArray(null)
  }
 }
+drone.tick=(dt)=>updateDrone(dt);

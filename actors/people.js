@@ -357,3 +357,4 @@ function drawPeople(eye,segment){
 resident(685,169,2.6,'dronePilot',0xffffff);
 const pilot=residents[residents.length-1];
 pilot.hair=null;pilot.beard=0x4a3b2a;pilot.shorts=1;pilot.noKO=true;
+const people={tick(dt){updatePeople(dt)}};

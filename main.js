@@ -44,11 +44,13 @@ if(bike.mounted&&e.code==='KeyC'){bike.first=!bike.first;bike.look=bike.tilt=0}
 };
 onkeyup=e=>keys.delete(e.code);onblur=()=>{lowerAim();keys.clear();fight.block=false};
 function valid(X,Z,Y){return inside(X,Z)&&(Y>2||!trafficSolid(X,Z))&&!solid.some(t=>t(X,Z,1,Y))}
+const systems=[daylight,districtLife,people,cat,traffic,ambulance,batons];
 function tick(now){
  let dt=clamp((now-last)/1000,0,.05);last=now;
  if(mapEditor.active){mapEditor.tick(dt);requestAnimationFrame(tick);return}
  if(minimap.open||developerPanel.open||optionsPanelEl.open||pack.open){requestAnimationFrame(tick);return}
- daylight.tick(dt);districtLife.tick(dt);updatePeople(dt);updateCats(dt);updateTraffic(dt);updateAmbulance(dt);updateBatons();updateMeal();updateThrows(dt);combatTick(dt);updateStore();updateDrone(dt);
+ for(const s of systems)s.tick?.(dt);
+ gameplay.tick();throwing.tick(dt);gameplay.combat(dt);store.tick();drone.tick(dt);
  stamina=Math.min(100,stamina+10*dt);
  ui('stam').textContent='WYTRZYMAŁOŚĆ  '+Math.round(stamina)+' / 100';
  ui('stamFill').style.width=stamina+'%';

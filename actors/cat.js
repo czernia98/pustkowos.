@@ -178,3 +178,4 @@ function drawCats(eye,segment){
    }
  }
 }
+const cat={tick(dt){updateCats(dt)}};

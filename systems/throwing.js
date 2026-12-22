@@ -72,3 +72,4 @@ function updateThrows(dt){
    }
  }
 }
+throwing.tick=(dt)=>updateThrows(dt);

@@ -243,3 +243,4 @@ canvas.onmousedown=e=>{
 window.onmouseup=e=>{if(e.button===2){fight.block=false;lowerAim()}};
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement){fight.block=false;lowerAim()}});
 refreshBag();
+const gameplay={tick(){updateMeal()},combat(dt){combatTick(dt)}};
