@@ -100,7 +100,7 @@ konwencji. **Ryzyko:** zerowe (brak kodu).
 | `world/` | `map`, `stadion`, `orlik`, `kosciol`, `district`, `galleryBlocks`, `nemo`, `shops`, `scene` |
 | `world/landmarks/` | `fishing394`, `postOffice393`, `market305`, `garages304`, `church298` (krok 4) |
 | `data/` | generowane: `geodata.js`, `voices.js`, `numery-budynkow.json`, `Mapa-budynkow.svg/.html`, `indeks-test.html`; surowe: `*.osm`, `*.asc`, `*.gml`; `map-edits.json` (przeniesione z korzenia) |
-| `assets/` | wszystkie `.mp3` i `.png` (burp, drone, music background, orlik-top, mapy, tekstury) |
+| `assets/` | wszystkie `.mp3` i `.png` (burp, drone, music background, mapy, tekstury) |
 | `actors/` | `trafficLanes`, `traffic`, `bike`, `drone`, `hero`, `ko`, `people`, `talk`, `cat`, `police`, `ambulance`, `ambulance/crew`, `districtLife` |
 | `systems/` | `daylight`, `store`, `fishing/shop`, `mushrooms`, `batons`, `clock`, `audio`, `audio/music`, `audio/sfx`, `throwing`, `gameplay`, `developer` |
 | `render/` | `shaders`, `renderer`, `minimap` |

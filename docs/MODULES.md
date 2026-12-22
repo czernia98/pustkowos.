@@ -40,7 +40,7 @@ używa natywnego `window.Audio` (MP3) + głosów w base64.
 | `world/` | `map`, `stadion`, `orlik`, `kosciol`, `district`, `galleryBlocks`, `nemo`, `shops`, `scene` |
 | `world/landmarks/` | `fishing394`, `postOffice393`, `market305`, `garages304`, `church298` — jeden plik = jeden budynek (twarde okno, patrz niżej) |
 | `data/` | **generowane:** `geodata.js`, `voices.js`, `numery-budynkow.json`, `Mapa-budynkow.svg/.html`, `indeks-test.html`; **surowe:** `pustkow.osm`, `budynki.gml`, `grunt.asc`, `dachy.asc`; **edycje:** `map-edits.json` |
-| `assets/` | wszystkie `.mp3` i `.png` (`burp`, `drone`, `music background`, `orlik-top`) |
+| `assets/` | wszystkie `.mp3` i `.png` (`burp`, `drone`, `music background`) |
 | `actors/` | `trafficLanes`, `traffic`, `bike`, `drone`, `hero`, `ko`, `people`, `talk`, `cat`, `police`, `ambulance`, `ambulance/crew`, `districtLife` |
 | `systems/` | `daylight`, `store`, `fishing/shop`, `mushrooms`, `batons`, `clock`, `audio`, `audio/music`, `audio/sfx`, `throwing`, `gameplay`, `developer`, `settings` |
 | `render/` | `shaders`, `renderer`, `minimap` |
