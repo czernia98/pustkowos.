@@ -4,7 +4,7 @@
 
 Gra jest **vanilla WebGL2**: brak frameworka, brak buildu, brak zależności.
 Stronę tworzy jeden dokument `index.html` (korzeń repo = korzeń strony
-`czernia98.github.io/pustkowos./`), który ładuje 52 **klasycznych**
+`czernia98.github.io/pustkowos./`), który ładuje 56 **klasycznych**
 `<script src=…>` w stałej kolejności. Każdy plik deklaruje top-level
 `const`/`let`/`function`, które są **globalne dla całej gry** — pliki
 odwołują się do siebie bezpośrednio po nazwie, a **kolejność ładowania
@@ -39,19 +39,42 @@ używa natywnego `window.Audio` (MP3) + głosów w base64.
 | **korzeń** | `index.html` (UI + lista `<script>`), `main.js` (pętla gry, rejestr systemów), `gameplay.css`, `AGENTS.md`, `.gitignore` |
 | `world/` | `map`, `stadion`, `orlik`, `kosciol`, `district`, `galleryBlocks`, `nemo`, `shops`, `scene` |
 | `world/landmarks/` | `fishing394`, `postOffice393`, `market305`, `garages304`, `church298` — jeden plik = jeden budynek (twarde okno, patrz niżej) |
-| `data/` | **generowane:** `geodata.js`, `voices.js`, `numery-budynkow.json`, `Mapa-budynkow.svg/.html`, `indeks-test.html`; **surowe:** `pustkow.osm`, `budynki.gml`, `grunt.asc`, `dachy.asc`; **edycje:** `map-edits.json` |
+| `data/` | `npcProfiles.js`, **generowane:** `geodata.js`, `voices.js`, `numery-budynkow.json`, `Mapa-budynkow.svg/.html`, `indeks-test.html`; **surowe:** `pustkow.osm`, `budynki.gml`, `grunt.asc`, `dachy.asc`; **edycje:** `map-edits.json` |
 | `assets/` | wszystkie `.mp3` i `.png` (`burp`, `drone`, `music background`) |
-| `actors/` | `trafficLanes`, `traffic`, `bike`, `drone`, `hero`, `mother`, `ko`, `people`, `talk`, `cat`, `dog`, `pigeon`, `police`, `ambulance`, `ambulance/crew`, `districtLife` |
+| `actors/` | `npcPopulation`, `trafficLanes`, `traffic`, `bike`, `drone`, `hero`, `mother`, `ko`, `people`, `talk`, `cat`, `dog`, `pigeon`, `police`, `ambulance`, `ambulance/crew`, `districtLife` |
 | `systems/` | `daylight`, `store`, `fishing/shop`, `mushrooms`, `batons`, `clock`, `audio`, `audio/music`, `audio/sfx`, `throwing`, `gameplay`, `developer`, `settings`, `bedroom`, `opening` |
-| `render/` | `shaders`, `renderer`, `minimap` |
-| `tools/` | `editor-server.cjs`, `editor.js`, `editor.css`, `Edytor.cmd`, `Edytor.html`, `Zasieg.html`, `Mapa-6230191.bundle`, `import-map.cjs`, `indeks.cjs`, `makeVoices.ps1`, `Wyslij-mape.cmd` |
+| `render/` | `faceGenerator`, `npcRenderer`, `shaders`, `renderer`, `minimap` |
+| `tools/` | `Twarze.html`, `twarze.js`, `test-npc.cjs`, `editor-server.cjs`, `editor.js`, `editor.css`, `Edytor.cmd`, `Edytor.html`, `Zasieg.html`, `Mapa-6230191.bundle`, `import-map.cjs`, `indeks.cjs`, `makeVoices.ps1`, `Wyslij-mape.cmd` |
 | `docs/` | `MODULES.md`, `RESTRUCTURE.md`, `MAPA.md`, `EDYTOR.md`, `RYBAK.md`, `CATS.md`, `PSY.md`, `GOLEBIE.md` |
 
 `tools/` nie jest serwowane grze — to lokalna infrastruktura (edytor,
 pipeline danych, skrypty release). `Edytor.cmd` robi `cd /d "%~dp0"`,
 więc zmiana katalogu jest dla niego bezbolowa.
 
-## Kolejność ładowania (52 slotów — stan docelowy)
+## Kreator twarzy
+
+Otwórz `tools/Twarze.html` bezpośrednio lub z serwera w korzeniu repo.
+Wybierz postać, ustaw rolę i wiek, zapisz NPC i użyj „Eksport do gry”.
+Zastąp `data/npcProfiles.js` pobranym plikiem i odśwież grę. Lokalny zapis
+kreatora nie zmienia gry. JSON v3 przechowuje wygląd, wiek i rolę pod ID
+w `fixed` oraz `poolSeed` dla `npcPopulation.pool(seed)`. Import v1/v2
+uzupełnia brakujące pola. Puste role fabularne dostają domyślne profile.
+Zapisani przechodnie trafiają kolejno do dostępnych miejsc na trasach.
+
+Po `districtLife.setup()` i utworzeniu właścicieli psów `spawnNeighbours()`
+dodaje spacerowicza przy Jubilatce i sprzedawcę przy ladzie B394.
+`npcRenderer.init()` buduje wspólne bufory trzech poziomów szczegółowości
+i teksturę tablicową 128 × 128 z warstwą na NPC oraz rezerwą dla kierowcy
+garażu. `drawPeople` przekazuje stawy do `npcRenderer.pose`. Rysowanie
+następuje po aktorach przed graczem, z progami 12 i 35 m. Służby zachowują
+istniejące mundury. Test danych i geometrii uruchamia `node tools/test-npc.cjs`.
+
+Zachowaj kolejność opcji
+przy rozbudowie lub zmień wersję i dodaj migrację. Atlas PNG zawiera
+portrety od przodu z ubraniem, 16 × 16 pól po 128 px, wierszami od
+lewego górnego rogu. Model 3D powstaje osobno z tych samych cech.
+
+## Kolejność ładowania (56 slotów — stan docelowy)
 
 Pogrubione = pliki nowe. **[OKNO]** = twarde okno: plik **musi** tam być.
 Zmiana miejsca istniejącego pliku = błąd (tabela jest 1:1 z historią
@@ -87,30 +110,34 @@ kolejności dzisiejszego `index.html`).
 | 26 | `actors/hero.js` | gracz: mesh/pose, `health`/`fight`, `playerCamera`, `makeHero` |
 | 27 | `actors/ko.js` | K.O.: `corpseState`, `deathCamera`, `backPrint` (animacja 2.6 s + respawn) |
 | 28 | `systems/clock.js` | deklaracja `let townTime` — globalny zegar gry (slot = dawna pozycja deklaracji w `people.js`; inkrement zostaje w `people.tick`) |
-| 29 | `actors/people.js` | rezydenci: `populateStreets`, `addWalker`, `nearWalker`, `startleWalkers`, `people.tick` (inkrementuje `townTime`), `drawPeople` |
-| 30 | `actors/talk.js` | dialogi: `yells`, `protest`, `freeWalker`, `meetWalker`, `greetWalker`, `endConversation` |
-| 31 | `actors/cat.js` | koty (dynamiczny spawn, `nextCatSpawn`): `petCat`, `cat.tick` |
-| 32 | `actors/dog.js` | psy i właściciele (`people`, `cat`, `bike`), `dogs`, `spawnDogOwners`, `spawnDog`, `nearDog`, `petDog`, `startleDogs`, `dogBark`, `drawDogs`, `dog.tick`. Szczekanie woła `startlePigeons` i fasadę `sound` po załadowaniu skryptów |
-| 33 | `actors/pigeon.js` | plac, dachy i tułacze (`district`, `daylight`, `cat`, `dog`, efekty `sfx` przez `sound` w czasie gry), `perches`, `pigeons`, `nearPigeon`, `feedPigeons`, `startlePigeons`, `moveFlock`, `drawPigeons`, `pigeon.setup/tick` |
-| 34 | `data/voices.js` | **[gen]** głosy rezydentów w base64 (działa na file://, bez fetch) |
-| 35 | `systems/settings.js` | panel ustawień: `preferences` (localStorage), V/N |
-| 36 | `systems/audio/music.js` | muzyka background (pętla MP3) + logika V/N |
-| 37 | `systems/audio/sfx.js` | efekty: walka (burp, swing, hit), pojazdy, koty, psy, gołębie, syrena, kroki |
-| 38 | `systems/audio.js` | **fasada `sound`** (IIFE + `safe()` — błąd audio wyłącza audio bez łamania gry): właściciel trzech `window.Audio`; **API zewnętrzne bez zmian** (`sound.*` z reszty gry) |
-| 39 | `systems/throwing.js` | ekwipunek i rzuty (rzucić można tylko pustą butelkę); `throwing` |
-| 40 | `systems/gameplay.js` | `gameplay.tick` (meal/interakcje) **i** `gameplay.combat` (walka) — dwa entry pointy, bo w pętli między nimi siedzi `throwing` |
-| 41 | `actors/trafficLanes.js` | geometria dróg: `roadPoints`, `lane`, `planPoint`, `drivingLine`, `junctions` (**kod top-level** — musi działać przed `traffic.js`), `junctionLimit` |
-| 42 | `actors/traffic.js` | runtime/AI ruchu: `traffic.tick`, `carPoint`, `driverTick`, `moveCar`, garaże (`updateGarages`, `garageSwing`), `buildTraffic(eye)` (wołany co klatkę z renderera) |
-| 43 | `actors/police.js` | pojedynczy F109 patrolujący pasy; pościg; `officer` w walce |
-| 44 | `actors/ambulance/crew.js` | animacja załogi: `stretcherPose`, `rescueWalk`, `crewToRear`, `finishRescue` |
-| 45 | `actors/ambulance.js` | karetka: `rescueQueue`, `callAmbulance`, `dispatchEmergency`, `ambulance.tick`, `rescueAtlas` |
-| 46 | `actors/districtLife.js` | życie dzielnicy (zegar decyduje o destynacjach): zdarzenia, `districtLife.tick` |
-| 47 | `actors/mother.js` | Matka, ok. 50 lat, śliwkowy szlafrok i długie ciemne włosy. Po aktorach, przed panelem. Model wywołuje `makeHero` podczas renderowania, bez osobnego ticka. |
-| 48 | `systems/developer.js` | panel dewelopera: teleporty, pory dnia, debug (F2) |
-| 49 | `render/minimap.js` | minimapa 2D (`radar` 400×400): `minimap.toggleMap` |
-| 50 | `systems/bedroom.js` | Pokój, rekwizyty, pozy i kadry po wczytaniu modeli bohatera i Matki. |
-| 51 | `systems/opening.js` | Reżyseria intro po definicji pokoju, przed startem gry. Korzysta z `systems/opening.css`. |
-| 52 | `main.js` | **pętla gry**: `tick(now)`, input (pointer-lock/klawiatura), `reset()`, `valid()`, rejestr systemów; start `tick(last)` |
+| 29 | `render/faceGenerator.js` | wspólne przekroje 3D i rysy twarzy |
+| 30 | `data/npcProfiles.js` | zapis ról i ziarna puli z kreatora |
+| 31 | `actors/npcPopulation.js` | profil losowania i przypisania przed pierwszym wywołaniem resident |
+| 32 | `actors/people.js` | rezydenci: `populateStreets`, `addWalker`, `nearWalker`, `startleWalkers`, `people.tick` (inkrementuje `townTime`), `drawPeople` |
+| 33 | `actors/talk.js` | dialogi: `yells`, `protest`, `freeWalker`, `meetWalker`, `greetWalker`, `endConversation` |
+| 34 | `actors/cat.js` | koty (dynamiczny spawn, `nextCatSpawn`): `petCat`, `cat.tick` |
+| 35 | `actors/dog.js` | psy i właściciele (`people`, `cat`, `bike`), `dogs`, `spawnDogOwners`, `spawnDog`, `nearDog`, `petDog`, `startleDogs`, `dogBark`, `drawDogs`, `dog.tick`. Szczekanie woła `startlePigeons` i fasadę `sound` po załadowaniu skryptów |
+| 36 | `actors/pigeon.js` | plac, dachy i tułacze (`district`, `daylight`, `cat`, `dog`, efekty `sfx` przez `sound` w czasie gry), `perches`, `pigeons`, `nearPigeon`, `feedPigeons`, `startlePigeons`, `moveFlock`, `drawPigeons`, `pigeon.setup/tick` |
+| 37 | `data/voices.js` | **[gen]** głosy rezydentów w base64 (działa na file://, bez fetch) |
+| 38 | `systems/settings.js` | panel ustawień: `preferences` (localStorage), V/N |
+| 39 | `systems/audio/music.js` | muzyka background (pętla MP3) + logika V/N |
+| 40 | `systems/audio/sfx.js` | efekty: walka (burp, swing, hit), pojazdy, koty, psy, gołębie, syrena, kroki |
+| 41 | `systems/audio.js` | **fasada `sound`** (IIFE + `safe()` — błąd audio wyłącza audio bez łamania gry): właściciel trzech `window.Audio`; **API zewnętrzne bez zmian** (`sound.*` z reszty gry) |
+| 42 | `systems/throwing.js` | ekwipunek i rzuty (rzucić można tylko pustą butelkę); `throwing` |
+| 43 | `systems/gameplay.js` | `gameplay.tick` (meal/interakcje) **i** `gameplay.combat` (walka) — dwa entry pointy, bo w pętli między nimi siedzi `throwing` |
+| 44 | `actors/trafficLanes.js` | geometria dróg: `roadPoints`, `lane`, `planPoint`, `drivingLine`, `junctions` (**kod top-level** — musi działać przed `traffic.js`), `junctionLimit` |
+| 45 | `actors/traffic.js` | runtime/AI ruchu: `traffic.tick`, `carPoint`, `driverTick`, `moveCar`, garaże (`updateGarages`, `garageSwing`), `buildTraffic(eye)` (wołany co klatkę z renderera) |
+| 46 | `actors/police.js` | pojedynczy F109 patrolujący pasy; pościg; `officer` w walce |
+| 47 | `actors/ambulance/crew.js` | animacja załogi: `stretcherPose`, `rescueWalk`, `crewToRear`, `finishRescue` |
+| 48 | `actors/ambulance.js` | karetka: `rescueQueue`, `callAmbulance`, `dispatchEmergency`, `ambulance.tick`, `rescueAtlas` |
+| 49 | `actors/districtLife.js` | życie dzielnicy (zegar decyduje o destynacjach): zdarzenia, `districtLife.tick` |
+| 50 | `actors/mother.js` | Matka, ok. 50 lat, śliwkowy szlafrok i długie ciemne włosy. Po aktorach, przed panelem. Model wywołuje `makeHero` podczas renderowania, bez osobnego ticka. |
+| 51 | `systems/developer.js` | panel dewelopera: teleporty, pory dnia, debug (F2) |
+| 52 | `render/minimap.js` | minimapa 2D (`radar` 400×400): `minimap.toggleMap` |
+| 53 | `systems/bedroom.js` | Pokój, rekwizyty, pozy i kadry po wczytaniu modeli bohatera i Matki. |
+| 54 | `systems/opening.js` | Reżyseria intro po definicji pokoju, przed startem gry. Korzysta z `systems/opening.css`. |
+| 55 | `render/npcRenderer.js` | program WebGL2 i animowane siatki po definicjach aktorów, przed init |
+| 56 | `main.js` | **pętla gry**: `tick(now)`, input (pointer-lock/klawiatura), `reset()`, `valid()`, rejestr systemów; start `tick(last)` |
 
 ## Intro
 

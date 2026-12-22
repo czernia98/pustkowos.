@@ -1,7 +1,7 @@
 const helpBar=document.getElementById('help'),walkHelp=helpBar.textContent;
 mapEditor.setup();
 daylight.setup();
-populateStreets();districtLife.setup();spawnDogOwners();
+populateStreets();districtLife.setup();spawnDogOwners();spawnNeighbours();
 let playerRunning=false,playerWalking=false;
 const draw=init(),keys=new Set();let x,z,y,yaw,pitch,fly,last=performance.now();
 function reset(top=false){lowerAim();throwing.zoom=1;parkBike();parkDrone();hero.heading=.65;hero.walk=0;hero.air=0;hero.v=0;hero.shoulder=0;stamina=100;x=top?319:432;z=top?610:395;y=top?Math.max(840,940*innerHeight/innerWidth):1.72;yaw=top?0:.65;pitch=top?-1.57:-.32;fly=top}

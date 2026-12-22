@@ -118,7 +118,7 @@ const districtLife=(()=>{
      s.d=0;s.stop=null;s.detour=false;p.inCar=false
    }
    if(s.line.length<.01)s.line={length:0,at:()=>pos(p)}
-   const d=Math.min(s.line.length,s.d+dt*(p.runUntil>townTime?3.5:1.42+.12*(p.id%4)));
+   const d=Math.min(s.line.length,s.d+dt*(p.runUntil>townTime?3.5:p.pace*(1.42+.12*(p.id%4))));
    if(trafficSolid(...s.line.at(d+.6))){
      p.drivingWalk=false;s.block=(s.block||0)+dt;
      if(s.block>3){s.line=null;s.block=0;s.detour=true}

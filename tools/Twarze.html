@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pracownia postaci · Pustków Osiedle</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:24px;max-width:1160px;background:#f4f2e9;color:#203e37;font:15px system-ui}
+header,nav,.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:20px}
+h1,h2{margin:0;letter-spacing:-.04em}h2{font-size:21px}
+small{font:bold 12px monospace;letter-spacing:.11em}
+button,input,select{font:inherit;color:inherit;padding:9px;border:1px solid #becbc0;border-radius:8px;background:#fffefa;min-width:0}
+button,select{cursor:pointer}button:hover,button[aria-pressed=true]{background:#e2edb1;border-color:#638551}
+.primary,.primary:hover{background:#184e40;color:white;font-weight:bold}
+main{display:grid;grid-template-columns:1.15fr 1fr;gap:18px}
+section{background:#fffefa;border:1px solid #d5dacd;border-radius:16px;padding:18px;min-width:0}
+#stage{height:390px;position:relative;touch-action:none;cursor:grab;border-radius:12px;
+background:radial-gradient(#47746a28 1px,transparent 1px) 0 0/16px 16px,radial-gradient(#f6f7cc,#bddecb);overflow:hidden}
+#stage small{position:absolute;top:15px;left:15px}
+#mini{position:absolute;bottom:12px;right:12px;width:64px;background:#fffefa;border-radius:9px}
+nav{justify-content:center;margin:10px 0 20px}
+.row>*{flex:1}
+p{font-size:13px;color:#527068;margin:8px 0 14px}
+.trait{display:grid;grid-template-columns:100px 1fr 22px;gap:8px;align-items:center;min-height:42px}
+.trait select{padding:6px;width:100%}
+#stage.full{height:clamp(440px,60vh,620px)}
+#outfit{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);pointer-events:none}
+#tabs{margin:12px 0}
+#tabs button{flex:1}
+input[type=checkbox]{accent-color:#184e40;width:18px;height:18px}
+.swatch{width:24px;height:24px;border-radius:50%;border:1px solid #0002;margin:3px}
+.swatch[aria-pressed=true]{outline:2px solid #184e40;outline-offset:1px}
+#gallery{display:grid;grid-template-columns:repeat(10,1fr);gap:8px;margin-top:12px}
+#gallery button{padding:0;background:#f0ecdd}#gallery button:hover{background:#dbeab2}
+#gallery canvas{display:block;width:100%}
+footer{padding:14px 0;font-weight:600;min-height:50px}
+@media(max-width:850px){main{grid-template-columns:1fr}body{padding:10px}#gallery{grid-template-columns:repeat(5,1fr)}section{padding:12px}#traits .trait{grid-template-columns:82px 1fr 22px}}
+</style>
+<header><div><small>PUSTKÓW OSIEDLE / NPC</small><h1>Pracownia postaci</h1></div>
+<div class="row"><button id="load">Import JSON</button><input id="file" type="file" accept=".json" hidden>
+<button id="export">Eksport JSON</button><button class="primary" id="game">Eksport do gry</button></div></header>
+<main>
+<section>
+<div id="stage"><small>3D · PRZECIĄGNIJ, BY OBRÓCIĆ</small><canvas id="outfit" width="440" height="940"></canvas>
+<canvas id="mini" width="128" height="128" title="Portret w skali 64 px"></canvas></div>
+<nav><button data-angle="0">Przód</button><button data-angle="32">¾</button><button data-angle="90">Profil</button><button data-angle="180">Tył</button></nav>
+<label>Szczegółowość <select id="lod">
+<option value="-1">Kreator</option><option value="0">Gra · do 12 m</option>
+<option value="1">Gra · 12–35 m</option><option value="2">Gra · od 35 m</option>
+</select></label>
+<p>Podgląd pokazuje gęstość siatki w wybranym zakresie.</p>
+<h2>Stałe postacie</h2>
+<p>Wybierz zapis lub wpisz nowy identyfikator. Zapis aktualizuje postać o tym samym ID.</p>
+<div class="row"><select id="list" aria-label="Zapisane postacie"></select><input id="identity" aria-label="Identyfikator NPC" placeholder="ID postaci" maxlength="64"><button class="primary" id="save">Zapisz NPC</button></div>
+<p>Eksport do gry zawiera zapisane postacie i ziarno puli. Umieść pobrany plik w <code>data/npcProfiles.js</code> i odśwież grę.</p>
+<footer id="status" role="status"></footer>
+</section>
+<section>
+<div class="row"><h2>Wygląd</h2><button id="all">Losuj postać</button></div>
+<div class="trait"><label for="role">Rola</label><select id="role"></select></div>
+<div class="trait"><label for="age">Wiek</label><input id="age" type="number" min="18" max="85"><input type="checkbox" id="ageLock" aria-label="Zachowaj wiek"></div>
+<p>Wiek wpływa na tempo spaceru. Siwiznę i zmarszczki możesz zmienić niezależnie.</p>
+<div id="gender"></div>
+<nav id="tabs"><button id="bodyTab">Sylwetka i ubiór</button><button id="faceTab">Twarz</button></nav>
+<button class="primary" id="roll">Losuj ubiór</button>
+<p>Zaznacz po prawej cechy, które chcesz zachować przy losowaniu.</p>
+<div id="wardrobe"></div><div id="traits" hidden></div>
+</section>
+</main>
+<section style="margin-top:18px">
+<div class="row"><h2>Losowi mieszkańcy</h2><input id="seed" aria-label="Ziarno puli" value="pustkow-01" maxlength="64"><button id="refresh">Nowa pula</button><button id="atlas">Atlas PNG</button></div>
+<p>Profil „Pustków Osiedle” · pierwsze 10 z 256 postaci. Kliknij sylwetkę, by ją edytować. Ziarno określa twarze i stroje. Atlas PNG zawiera tylko portrety losowych mieszkańców.</p>
+<div id="gallery"></div></section>
+<script src="../render/faceGenerator.js"></script>
+<script src="../data/npcProfiles.js"></script>
+<script src="../actors/npcPopulation.js"></script>
+<script src="twarze.js"></script>
+</html>

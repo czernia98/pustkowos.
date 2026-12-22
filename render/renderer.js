@@ -11,6 +11,7 @@ function program(f,vertexSource=vs){
  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p
 }
 function init(){
+ npcRenderer.init();
  const renderActors=createActorMesh();
  const renderHero=makeHero();
  const renderDrone=createDroneMesh();
@@ -153,6 +154,10 @@ function init(){
  gl.uniform1i(gl.getUniformLocation(main,'bicycle'),1);
  if(!room&&!mapEditor.active){renderActors(eye);renderDrone(eye)}
  gl.uniform1i(gl.getUniformLocation(main,'bicycle'),0);
+ if(!room&&!mapEditor.active){
+   npcRenderer.draw(eye,c,s,a,b);
+   gl.useProgram(main)
+ }
  gl.uniform1i(gl.getUniformLocation(main,'playerMesh'),1);
  if(!mapEditor.active)renderHero();
  gl.uniform1i(gl.getUniformLocation(main,'playerMesh'),0);

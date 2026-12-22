@@ -19,9 +19,17 @@ function greetWalker(){
  const plan=p.schedule;
  const reply=plan?.inside?'Jeszcze tylko kasa i wracam.':({work:'Lecę do pracy, zaraz zaczynam zmianę!',shop:'Idę do Żabki. Chcesz coś?',home:'Późno już, wracam do domu.',stroll:'Zakupy zrobione, jeszcze się przejdę.'})[plan?.goal];
  caption.textContent=reply?reply:p.met?'O, znowu ty! Do zobaczenia!':lines[p.id%lines.length];
- caption.hidden=false;captionUntil=townTime+2.6;
+ if(p.neighbour){
+   const greetings=['Cześć, jestem Arman. Z Kazachstanu przyjechałem, a teraz mieszkam tuż obok.',
+    'Idziesz do lasu? Po deszczu warto zajrzeć pod sosny.',
+    'Miło cię znów widzieć! Właśnie wracam z marketu.'];
+   p.visits=(p.visits||0)+1;
+   caption.textContent=greetings[p.visits===1?0:1+p.visits%2]
+ }
+ const duration=p.neighbour?4:2.6;
+ caption.hidden=false;captionUntil=townTime+duration;
  endConversation(p);
- p.met=true;p.greetUntil=townTime+2.6;p.wait=2.6;p.socialAt=townTime+16;
+ p.met=true;p.greetUntil=townTime+duration;p.wait=duration;p.socialAt=townTime+16;
  p.dir=Math.atan2(x-p.x,p.z-z);
 }
 function meetWalker(p){

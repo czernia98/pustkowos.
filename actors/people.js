@@ -2,9 +2,10 @@
 const residents=[],caption=document.getElementById('shout');
 function resident(x,z,dir,job,coat,route=null){
  const id=residents.length;
- residents.push({x,z,dir,job,coat,route,id,step:0,next:1,wait:0,hit:-99,
-   hair:[0x42291c,0x231e21,0xbdb7a6,0x975121][id%4],
-   skin:[0xe2ab81,0xbd805f,0xf1bc91][id%3]})
+ const p={x,z,dir,job,coat,route,id,step:0,next:1,wait:0,hit:-99};
+ npcPopulation.assign(p);
+ residents.push(p);
+ return p
 }
 function walk(points,color){
  resident(...points[0],0,'walk',color,points)
@@ -90,6 +91,34 @@ function populateStreets(){
  }
 }
 const cashier=setupShop();
+// Po wybraniu dojeżdżających i właścicieli psów. Reset gracza nie tworzy NPC ponownie.
+function spawnNeighbours(){
+ if(residents.some(p=>p.neighbour))return;
+ const [mx,mz]=buildings.find(b=>b[8]==='market')||[432,395];
+ const route=routeAt((mx-440)*scale,(mz-222)*scale);
+ const nearest=points=>points.reduce((best,q,i)=>Math.hypot(q[0]-mx,q[1]-mz)<
+   Math.hypot(points[best][0]-mx,points[best][1]-mz)?i:best,0);
+ const path=route.length?route:residents.find(p=>p.direction&&p.route)?.route;
+ if(!path){
+   console.warn('Brak trasy przy markecie. Arman czeka na chodniku.');
+   const [u,v]=sampleWalks().flatMap(q=>q.line).filter(q=>clearPoint(...q))
+    .sort((a,b)=>Math.hypot(a[0]-mx,a[1]-mz)-Math.hypot(b[0]-mx,b[1]-mz))[0]||[432,395];
+   Object.assign(resident(u,v,0,'neighbour',0x335681),{job:'walk',neighbour:true,noKO:true})
+ }else placeNeighbour(path,nearest(path));
+ const counter=localMap(...fishingWorld(fishTill.u+.045,fishTill.d+.64));
+ resident(...counter,FISH_ANGLE*rad-Math.PI,'fishingSeller',0x46553b).noKO=true
+}
+function placeNeighbour(path,mid){
+ const lo=Math.max(0,mid-20),points=path.slice(lo,mid+21);
+ let start=mid-lo;
+ if(trafficSolid(...points[start])){
+   const free=points.findIndex(q=>!trafficSolid(...q));
+   if(free>=0)start=free
+ }
+ const direction=start===points.length-1?-1:1;
+ const p=resident(...points[start],0,'neighbour',0x335681,points);
+ Object.assign(p,{job:'walk',neighbour:true,noKO:true,direction,next:start+direction,socialAt:0});
+}
 function startleWalkers(source,victim){
  for(const p of residents){
    if(!p.direction||p===victim||!freeWalker(p)||!visibleFrom(p,source,9))continue;
@@ -133,7 +162,7 @@ function updatePeople(dt){
      if(p.wait>0)continue
    }
    let [X,Z]=p.route[p.next],dx=X-p.x,dz=Z-p.z,len=Math.hypot(dx,dz);
-   let dist=dt*(p.runUntil>townTime?3.6:1.02+.14*(p.id%4));
+   let dist=dt*(p.runUntil>townTime?3.6:p.pace*(1.02+.14*(p.id%4)));
    if(p.direction&&trafficSolid(X,Z)){
      if((p.blocked=(p.blocked||0)+dt)>2){
        p.next-=p.direction;p.direction*=-1;p.blocked=0
@@ -199,13 +228,13 @@ function drawPeople(eye,segment){
      return [X+ahead*s+r*c,base+.85+(h-.85)*cs-f*sn-.67*fall,Z-ahead*c+r*s]
    }
    const rod=(u,v,r,color,end=r)=>segment(point(u),point(v),r,color,end);
-   const pants=p.firefighter?0x292d34:p.medic?0xce351d:p.officer?0x192638:p.shorts?0x17171c:p.id%2?0x344263:0x484441,shoe=0x302a29,skin=p.skin;
-   rod([0,hip-.05,0],[lean,hip+.48,0],.156,p.coat,.192);
-   rod([lean,hip+.47,0],[lean+.02,hip+.62,0],.071,skin);
+   const pants=p.firefighter?0x292d34:p.medic?0xce351d:p.officer?0x192638:p.id%2?0x344263:0x484441,shoe=0x302a29,skin=p.skin;
    let head=lean+.046,top=hip+.72;
-   rod([head,top-.12,0],[head,top+.085,0],.094,skin,.118);
-   if(p.hair)rod([head-.018,top+.044,0],[head-.026,top+.138,0],.133,p.hair,.091);
-   if(p.beard)rod([head+.034,top-.045,0],[head+.052,top-.125,0],.098,p.beard,.06);
+   const limb=npcRenderer.pose(p,eye,point,hip,lean,head,top);
+   if(!limb){
+     rod([0,hip-.05,0],[lean,hip+.48,0],.156,p.coat,.192);
+     rod([lean,hip+.47,0],[lean+.02,hip+.62,0],.071,skin)
+   }
    if(p.medic){
      rod([0,hip+.07,0],[lean*.4,hip+.15,0],.18,0xedf6b1);
      rod([lean,hip+.32,0],[lean,hip+.38,0],.2,0xf2f2da);
@@ -229,22 +258,21 @@ function drawPeople(eye,segment){
      rod([lean+.165,hip+.24,.08],[lean+.169,hip+.295,.08],.034,0xe3c178)
    }
    if(p.job==='cashier'){
-     rod([head-.12,top+.06,0],[head-.13,top-.24,0],.103,p.hair,.119);
      rod([.192,hip+.31,.085],[.192,hip+.31,.016],.024,0xfcf3ba);
      rod([.205,hip+.32,-.02],[.21,hip+.32,-.11],.016,0xe6cc6d)
    }
-   rod([head+.097,top-.039,0],[head+.137,top-.045,0],.022,skin,.013);
    if(repair)rod([head,top+.082,0],[head,top+.158,0],.14,p.coat,.098);
    for(let j of [-1,1]){
-     rod([head+.101,top-.012,j*.044],[head+.115,top-.012,j*.044],.012,shoe);
      let ankle=[.29*j*stride+.39*sit+.09*repair,.105+walk*.13*Math.max(0,j*Math.cos(p.step)),j*.115];
      let knee=[.06+.16*j*stride+.38*sit+.25*repair,.51+.093*sit-.23*repair+.084*Math.abs(stride),j*.13];
-     rod([0,hip,j*.093],knee,.098,pants,.076);
-     rod(knee,ankle,.079,p.shorts?skin:pants,.048);
-     rod([ankle[0]-.06,ankle[1]-.033,ankle[2]],[ankle[0]+.178,ankle[1]-.043,ankle[2]],.069,shoe,.056);
+     if(!limb){
+       rod([0,hip,j*.093],knee,.098,pants,.076);
+       rod(knee,ankle,.079,pants,.048);
+       rod([ankle[0]-.06,ankle[1]-.033,ankle[2]],[ankle[0]+.178,ankle[1]-.043,ankle[2]],.069,shoe,.056)
+     }
      let shoulder=[lean,hip+.406,j*.164],elbow=[lean-.095*j*stride,hip+.114,j*.224];
      let hand=[.15-.27*j*stride+.22*sit,hip-.07+.11*sit,j*.225];
-     if(p.job==='cashier'||(p.job==='customer'&&p.wait>0&&p.next===6)){
+     if(p.job==='cashier'||p.job==='fishingSeller'||(p.job==='customer'&&p.wait>0&&p.next===6)){
        elbow=[.17,hip+.19,j*.22];hand=[.49,hip+.19+.07*Math.sin(t*4+j),j*.16]
      }
      if(p.openingGate&&!react&&!p.fighting){
@@ -311,8 +339,11 @@ function drawPeople(eye,segment){
        rod(end(-.115),end(.49),.024,0x161a21,.018);
        rod(end(.04),end(.077),.033,0x474b54)
      }
-     rod(shoulder,elbow,.073,p.coat,.056);rod(elbow,hand,.055,p.coat,.037);
-     rod(hand,[hand[0]+.046,hand[1]+.019,hand[2]],.043,skin)
+     if(limb)limb(j,shoulder,elbow,hand,knee,ankle);
+     else{
+       rod(shoulder,elbow,.073,p.coat,.056);rod(elbow,hand,.055,p.coat,.037);
+       rod(hand,[hand[0]+.046,hand[1]+.019,hand[2]],.043,skin)
+     }
    }
    if(!react&&!p.fighting&&p.job==='dronePilot'){
      const c=[.34,hip+.28,0];
@@ -333,5 +364,5 @@ function drawPeople(eye,segment){
 // The drone pilot by blok 49: white shirt, bald with a beard, black shorts, controller in both hands.
 resident(685,169,2.6,'dronePilot',0xffffff);
 const pilot=residents[residents.length-1];
-pilot.hair=null;pilot.beard=0x4a3b2a;pilot.shorts=1;pilot.noKO=true;
+pilot.noKO=true;
 const people={tick(dt){updatePeople(dt)}};
