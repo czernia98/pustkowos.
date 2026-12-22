@@ -193,6 +193,10 @@ function block49(B,W,D,H,levels,mint){
  }
 }
 const modelSeeds=new Map();
+const buildingSpans=[];
+function markBuilding(start){
+ buildingSpans.push([start,batches[0].length,'structure'])
+}
 for(let [x,z,w,d,a,f,col,name,model] of buildings){
  fixedLevel=elevation(x,z);
  // Repeat glazing and chimney details without changing the environment RNG.
@@ -210,8 +214,10 @@ for(let [x,z,w,d,a,f,col,name,model] of buildings){
    shops(x,z,a,W,D,H,B,model==='market');continue
  }
  area(x,z,w,d,a,H+.5);
+ const start=batches[0].length;
  if(model==='block49'){
    block49(B,W,D,H,f,col);
+   markBuilding(start);
    area(x,z,w+4,d+24,a);
    // Preserve the original random sequence for the other buildings and trees.
    for(let i=0;i<167;i++)rand();
@@ -254,7 +260,9 @@ for(let [x,z,w,d,a,f,col,name,model] of buildings){
  let ctx=document.createElement('canvas').getContext('2d');ctx.canvas.width=140;ctx.canvas.height=16;ctx.font='bold 14px Arial';ctx.fillText(name,1,13);let data=ctx.getImageData(0,0,140,16).data;
  for(let q=0;q<2240;q++)if(data[q*4+3]>100)B(j*(q%140-ctx.measureText(name).width/2)*.074,y+(8-Math.floor(q/140))*.074,v+j*.09,.075,.075,.05,'fffcee')
  }
- }}
+ }
+ markBuilding(start)
+}
 fixedLevel=null;
 for(let i=0;i<2100;i++){
  let x=110+rand()*710,z=30+rand()*550;

@@ -162,7 +162,8 @@ function makeDistrict(){
    const gallery=galleryBlocks.match(e,s);
    if(gallery){
      rand(); // Preserve the material draw used by the original residential facade.
-     galleryBlocks.build(gallery);continue
+     const start=batches[0].length;
+     galleryBlocks.build(gallery);markBuilding(start);continue
    }
    if(p.length===16&&Math.hypot(e+268.6,s-218.9)<.1){oldChurch298();continue}
    if(p.length===17&&Math.hypot(e+290.25,s-313)<.1){market305(p);continue}
@@ -172,6 +173,7 @@ function makeDistrict(){
    if(p.length===4&&Math.hypot(e+471.3,s-374.25)<.1){postOffice393();continue}
    fixedLevel=elevation(X,Z);
    const top=H;
+   const start=batches[0].length;
    roof(p,top+fixedLevel);
    for(let i=0;i<p.length;i++){
      let [a,b]=p[i],[u,v]=p[(i+1)%p.length],L=Math.hypot(u-a,v-b);
@@ -207,6 +209,7 @@ function makeDistrict(){
        if(water)B(0,top-.53,0,L,.77,.44,'217ea8')
      }
    }
+   markBuilding(start);
    fixedLevel=null
  }
  for(const [type,p] of district.greens){

@@ -236,6 +236,20 @@ zmienia się tylko ich katalog):
 - `tools/Wyslij-mape.cmd` — **awaryjny** manualny push pinned commita,
   nie workflow.
 
+## Szczegółowość budynków
+
+Tylko profil Średnie poza edytorem używa `createBuildingLOD` w `render/renderer.js`.
+`world/scene.js` i `world/district.js` zapisują zakresy konstrukcji w `buildingSpans`.
+Edytor przy każdej odbudowie uzupełnia `mapEditor.facades` o okna i drzwi.
+Zakresy są rozłączne i uporządkowane według przesunięcia w `batches[0]`
+(początek włącznie, koniec wyłącznie, jednostką jest float, 11 na instancję).
+
+Sektory 24 × 24 m mają trzy poziomy detali. Odległość do sfery sektora
+wyznacza progi 50 i 130 m z histerezą przy oddalaniu. Do cieni trafiają
+uproszczone konstrukcje ze wszystkich sektorów, także spoza kadru.
+Bufor pełnej geometrii pozostaje dostępny dla edytora i pozostałych profili.
+Zmiana mapy unieważnia kopię, a ruch bram aktualizuje obydwa bufory.
+
 ## Indeks kolizji i pomiary CPU
 
 `world/scene.js` rejestruje obrócone prostokąty z `area()` w siatkach
@@ -252,6 +266,7 @@ Narzędzia Node uruchamia się z korzenia repo, bez instalowania pakietów.
 |---|---|
 | `node tools/test-collisions.cjs` | Izolowany test obu indeksów na obrysach z geodanych |
 | `node tools/measure.cjs` | CPU i statystyki wywołań WebGL z indeksem |
+| `node tools/measure.cjs --graphics=medium` | Ten sam pomiar dla wybranego profilu (`low`, `medium`, `high`) |
 | `node tools/measure.cjs --scan` | Ten sam scenariusz z pełnym skanem, indeks nadal powstaje przy starcie |
 | `node tools/measure.cjs --verify` | Porównanie każdego zapytania z pełnym skanem podczas budowy i symulacji |
 | `node tools/measure.cjs --profile` | Czasy funkcji i klatek z aktywnym A*, można połączyć z `--scan` |
