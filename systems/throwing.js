@@ -36,6 +36,8 @@ function breakGlass(b,p){
    const a=Math.random()*Math.PI*2,v=.55+Math.random()*2.2;
    throwing.shards.push({x:b.x,z:b.z,h:b.h,vx:v*Math.sin(a),vz:v*Math.cos(a),vy:Math.random()*2.8,age:0})
  }
+ startleDogs(b.x,b.z,BARK_GLASS);
+ startlePigeons(b.x,b.z,S_STARTLE.glass);
  if(p)damageNPC(p,35,b.dir,true)
 }
 function updateThrows(dt){

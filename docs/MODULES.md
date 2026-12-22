@@ -4,7 +4,7 @@
 
 Gra jest **vanilla WebGL2**: brak frameworka, brak buildu, brak zależności.
 Stronę tworzy jeden dokument `index.html` (korzeń repo = korzeń strony
-`czernia98.github.io/pustkowos./`), który ładuje ~47 **klasycznych**
+`czernia98.github.io/pustkowos./`), który ładuje 49 **klasycznych**
 `<script src=…>` w stałej kolejności. Każdy plik deklaruje top-level
 `const`/`let`/`function`, które są **globalne dla całej gry** — pliki
 odwołują się do siebie bezpośrednio po nazwie, a **kolejność ładowania
@@ -41,17 +41,17 @@ używa natywnego `window.Audio` (MP3) + głosów w base64.
 | `world/landmarks/` | `fishing394`, `postOffice393`, `market305`, `garages304`, `church298` — jeden plik = jeden budynek (twarde okno, patrz niżej) |
 | `data/` | **generowane:** `geodata.js`, `voices.js`, `numery-budynkow.json`, `Mapa-budynkow.svg/.html`, `indeks-test.html`; **surowe:** `pustkow.osm`, `budynki.gml`, `grunt.asc`, `dachy.asc`; **edycje:** `map-edits.json` |
 | `assets/` | wszystkie `.mp3` i `.png` (`burp`, `drone`, `music background`) |
-| `actors/` | `trafficLanes`, `traffic`, `bike`, `drone`, `hero`, `ko`, `people`, `talk`, `cat`, `police`, `ambulance`, `ambulance/crew`, `districtLife` |
+| `actors/` | `trafficLanes`, `traffic`, `bike`, `drone`, `hero`, `ko`, `people`, `talk`, `cat`, `dog`, `pigeon`, `police`, `ambulance`, `ambulance/crew`, `districtLife` |
 | `systems/` | `daylight`, `store`, `fishing/shop`, `mushrooms`, `batons`, `clock`, `audio`, `audio/music`, `audio/sfx`, `throwing`, `gameplay`, `developer`, `settings` |
 | `render/` | `shaders`, `renderer`, `minimap` |
 | `tools/` | `editor-server.cjs`, `editor.js`, `editor.css`, `Edytor.cmd`, `Edytor.html`, `Zasieg.html`, `Mapa-6230191.bundle`, `import-map.cjs`, `indeks.cjs`, `makeVoices.ps1`, `Wyslij-mape.cmd` |
-| `docs/` | `MODULES.md`, `RESTRUCTURE.md`, `MAPA.md`, `EDYTOR.md`, `RYBAK.md`, `CATS.md` |
+| `docs/` | `MODULES.md`, `RESTRUCTURE.md`, `MAPA.md`, `EDYTOR.md`, `RYBAK.md`, `CATS.md`, `PSY.md`, `GOLEBIE.md` |
 
 `tools/` nie jest serwowane grze — to lokalna infrastruktura (edytor,
 pipeline danych, skrypty release). `Edytor.cmd` robi `cd /d "%~dp0"`,
 więc zmiana katalogu jest dla niego bezbolowa.
 
-## Kolejność ładowania (47 slotów — stan docelowy)
+## Kolejność ładowania (49 slotów — stan docelowy)
 
 Pogrubione = pliki nowe. **[OKNO]** = twarde okno: plik **musi** tam być.
 Zmiana miejsca istniejącego pliku = błąd (tabela jest 1:1 z historią
@@ -87,25 +87,27 @@ kolejności dzisiejszego `index.html`).
 | 26 | `actors/hero.js` | gracz: mesh/pose, `health`/`fight`, `playerCamera`, `makeHero` |
 | 27 | `actors/ko.js` | K.O.: `corpseState`, `deathCamera`, `backPrint` (animacja 2.6 s + respawn) |
 | 28 | `systems/clock.js` | deklaracja `let townTime` — globalny zegar gry (slot = dawna pozycja deklaracji w `people.js`; inkrement zostaje w `people.tick`) |
-| 29 | `actors/people.js` | rezydenci: `populateStreets`, `nearWalker`, `startleWalkers`, `people.tick` (inkrementuje `townTime`), `drawPeople` |
+| 29 | `actors/people.js` | rezydenci: `populateStreets`, `addWalker`, `nearWalker`, `startleWalkers`, `people.tick` (inkrementuje `townTime`), `drawPeople` |
 | 30 | `actors/talk.js` | dialogi: `yells`, `protest`, `freeWalker`, `meetWalker`, `greetWalker`, `endConversation` |
 | 31 | `actors/cat.js` | koty (dynamiczny spawn, `nextCatSpawn`): `petCat`, `cat.tick` |
-| 32 | `data/voices.js` | **[gen]** głosy rezydentów w base64 (działa na file://, bez fetch) |
-| 33 | `systems/settings.js` | panel ustawień: `preferences` (localStorage), V/N |
-| 34 | `systems/audio/music.js` | muzyka background (pętla MP3) + logika V/N |
-| 35 | `systems/audio/sfx.js` | efekty: walka (burp, swing, hit), pojazdy, koty, syrena, kroki |
-| 36 | `systems/audio.js` | **fasada `sound`** (IIFE + `safe()` — błąd audio wyłącza audio bez łamania gry): właściciel trzech `window.Audio`; **API zewnętrzne bez zmian** (`sound.*` z reszty gry) |
-| 37 | `systems/throwing.js` | ekwipunek i rzuty (rzucić można tylko pustą butelkę); `throwing` |
-| 38 | `systems/gameplay.js` | `gameplay.tick` (meal/interakcje) **i** `gameplay.combat` (walka) — dwa entry pointy, bo w pętli między nimi siedzi `throwing` |
-| 39 | `actors/trafficLanes.js` | geometria dróg: `roadPoints`, `lane`, `planPoint`, `drivingLine`, `junctions` (**kod top-level** — musi działać przed `traffic.js`), `junctionLimit` |
-| 40 | `actors/traffic.js` | runtime/AI ruchu: `traffic.tick`, `carPoint`, `driverTick`, `moveCar`, garaże (`updateGarages`, `garageSwing`), `buildTraffic(eye)` (wołany co klatkę z renderera) |
-| 41 | `actors/police.js` | pojedynczy F109 patrolujący pasy; pościg; `officer` w walce |
-| 42 | `actors/ambulance/crew.js` | animacja załogi: `stretcherPose`, `rescueWalk`, `crewToRear`, `finishRescue` |
-| 43 | `actors/ambulance.js` | karetka: `rescueQueue`, `callAmbulance`, `dispatchEmergency`, `ambulance.tick`, `rescueAtlas` |
-| 44 | `actors/districtLife.js` | życie dzielnicy (zegar decyduje o destynacjach): zdarzenia, `districtLife.tick` |
-| 45 | `systems/developer.js` | panel dewelopera: teleporty, pory dnia, debug (F2) |
-| 46 | `render/minimap.js` | minimapa 2D (`radar` 400×400): `minimap.toggleMap` |
-| 47 | `main.js` | **pętla gry**: `tick(now)`, input (pointer-lock/klawiatura), `reset()`, `valid()`, rejestr systemów; start `tick(last)` |
+| 32 | `actors/dog.js` | psy i właściciele (`people`, `cat`, `bike`), `dogs`, `spawnDogOwners`, `spawnDog`, `nearDog`, `petDog`, `startleDogs`, `dogBark`, `drawDogs`, `dog.tick`. Szczekanie woła `startlePigeons` i fasadę `sound` po załadowaniu skryptów |
+| 33 | `actors/pigeon.js` | plac, dachy i tułacze (`district`, `daylight`, `cat`, `dog`, efekty `sfx` przez `sound` w czasie gry), `perches`, `pigeons`, `nearPigeon`, `feedPigeons`, `startlePigeons`, `moveFlock`, `drawPigeons`, `pigeon.setup/tick` |
+| 34 | `data/voices.js` | **[gen]** głosy rezydentów w base64 (działa na file://, bez fetch) |
+| 35 | `systems/settings.js` | panel ustawień: `preferences` (localStorage), V/N |
+| 36 | `systems/audio/music.js` | muzyka background (pętla MP3) + logika V/N |
+| 37 | `systems/audio/sfx.js` | efekty: walka (burp, swing, hit), pojazdy, koty, psy, gołębie, syrena, kroki |
+| 38 | `systems/audio.js` | **fasada `sound`** (IIFE + `safe()` — błąd audio wyłącza audio bez łamania gry): właściciel trzech `window.Audio`; **API zewnętrzne bez zmian** (`sound.*` z reszty gry) |
+| 39 | `systems/throwing.js` | ekwipunek i rzuty (rzucić można tylko pustą butelkę); `throwing` |
+| 40 | `systems/gameplay.js` | `gameplay.tick` (meal/interakcje) **i** `gameplay.combat` (walka) — dwa entry pointy, bo w pętli między nimi siedzi `throwing` |
+| 41 | `actors/trafficLanes.js` | geometria dróg: `roadPoints`, `lane`, `planPoint`, `drivingLine`, `junctions` (**kod top-level** — musi działać przed `traffic.js`), `junctionLimit` |
+| 42 | `actors/traffic.js` | runtime/AI ruchu: `traffic.tick`, `carPoint`, `driverTick`, `moveCar`, garaże (`updateGarages`, `garageSwing`), `buildTraffic(eye)` (wołany co klatkę z renderera) |
+| 43 | `actors/police.js` | pojedynczy F109 patrolujący pasy; pościg; `officer` w walce |
+| 44 | `actors/ambulance/crew.js` | animacja załogi: `stretcherPose`, `rescueWalk`, `crewToRear`, `finishRescue` |
+| 45 | `actors/ambulance.js` | karetka: `rescueQueue`, `callAmbulance`, `dispatchEmergency`, `ambulance.tick`, `rescueAtlas` |
+| 46 | `actors/districtLife.js` | życie dzielnicy (zegar decyduje o destynacjach): zdarzenia, `districtLife.tick` |
+| 47 | `systems/developer.js` | panel dewelopera: teleporty, pory dnia, debug (F2) |
+| 48 | `render/minimap.js` | minimapa 2D (`radar` 400×400): `minimap.toggleMap` |
+| 49 | `main.js` | **pętla gry**: `tick(now)`, input (pointer-lock/klawiatura), `reset()`, `valid()`, rejestr systemów; start `tick(last)` |
 
 ## Kontrakty modułów
 
@@ -122,13 +124,15 @@ a `combat`):
 | 2 | `actors/districtLife` | — | `districtLife.setup()` | `districtLife.tick(dt)` |
 | 3 | `actors/people` | `populateStreets()` | — | `people.tick(dt)` |
 | 4 | `actors/cat` | — (spawn dynamiczny) | — | `cat.tick(dt)` |
-| 5 | `actors/traffic` | — (`buildTraffic(eye)` co klatkę z `renderer.js`) | — | `traffic.tick(dt)` |
-| 6 | `actors/ambulance` | — | — | `ambulance.tick(dt)` |
-| 7 | `systems/batons` | — | — | `batons.tick(dt)` |
-| 8 | `systems/gameplay` | — | — | `gameplay.tick(dt)` (meal) + `gameplay.combat(dt)` (walka) |
-| 9 | `systems/throwing` | — | — | `throwing.tick(dt)` |
-| 10 | `systems/store` | — | — | `store.tick(dt)` (wewnątrz: hook `updateFishingShop()`) |
-| 11 | `actors/drone` | — | — | `drone.tick(dt)` |
+| 5 | `actors/dog` | — | `spawnDogOwners()` po `districtLife.setup()`, poza wyborem dojeżdżających | `dog.tick(dt)` |
+| 6 | `actors/pigeon` | — | `pigeon.setup()` po pierwszym `reset()` (pozycja gracza) | `pigeon.tick(dt)` |
+| 7 | `actors/traffic` | — (`buildTraffic(eye)` co klatkę z `renderer.js`) | — | `traffic.tick(dt)` |
+| 8 | `actors/ambulance` | — | — | `ambulance.tick(dt)` |
+| 9 | `systems/batons` | — | — | `batons.tick(dt)` |
+| 10 | `systems/gameplay` | — | — | `gameplay.tick(dt)` (meal) + `gameplay.combat(dt)` (walka) |
+| 11 | `systems/throwing` | — | — | `throwing.tick(dt)` |
+| 12 | `systems/store` | — | — | `store.tick(dt)` (wewnątrz: hook `updateFishingShop()`) |
+| 13 | `actors/drone` | — | — | `drone.tick(dt)` |
 
 Uwagi:
 
