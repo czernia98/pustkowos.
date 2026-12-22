@@ -88,8 +88,32 @@ function makeHero(){
    loft(map([[-.115,0],[-.106,.024],[.44,.024],[.49,0]]),0x161a21,10);
    loft(map([[.04,0],[.04,.033],[.077,.033],[.077,0]]),0x474b54,10)
  }
+ function submit(){
+   gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+   gl.bufferSubData(gl.ARRAY_BUFFER,0,data.subarray(0,cursor));gl.drawArrays(gl.TRIANGLES,0,cursor/11)
+ }
  let waist;
  return ()=>{
+   if(opening.door){
+     cursor=0;heroGround=0;opening.door(tri);submit()
+   }
+   const shot=opening.room;
+   if(shot){
+     cursor=0;waist=.97;heroGround=0;world=p=>p;
+     // Keep the set, props and cast in separate draws within the existing mesh budget.
+     bedroom.build(shot,{loft,oval,tri,bottleMesh,transform(fn){world=fn},flush(){
+       if(cursor)submit();cursor=0;world=p=>p
+     }})
+   }
+   const m=mother.pose;
+   if(!shot&&m.visible&&Math.hypot(m.x-x,m.z-z)*scale<100){
+     const sin=Math.sin(m.dir),cos=Math.cos(m.dir);
+     cursor=0;waist=.97;
+     heroGround=churchGround(m.x,m.z)+shopFloor(m.x,m.z);
+     world=([f,h,r])=>[(m.x-470)*scale+sin*f+cos*r,h,(m.z-310)*scale-cos*f+sin*r];
+     mother.build(loft,oval);
+     submit()
+   }
    if(drone.view)return;
    const dead=!health&&fight.ko>0,ride=bike.mounted&&!dead;
    const eating=meal&&!ride&&!fly,boxing=focused()&&!eating,handsOnly=!ride&&!hero.visible;
@@ -116,11 +140,13 @@ function makeHero(){
        return [(x-470)*scale+s*a+c*r,y+hero.air+f*Math.sin(pitch)+(h-1.72)*Math.cos(pitch),(z-310)*scale-c*a+s*r]
      }
    }
+   if(shot){heroGround=0;world=shot.body}
    let stride=dead?0:Math.sin(hero.phase)*hero.walk;
    let u=ride?clamp(bike.rev/.7,0,1):0;
    const crouch=meal?.gather?Math.sin(Math.PI*clamp((townTime-meal.start)/meal.duration,0,1))**2:0;
    waist=ride?.666+.07*u:.935+.036*Math.abs(stride)-.44*crouch;
    let base=ride?.27:0,lean=ride?.162-.10*u:.018+hero.walk*.052+.36*crouch;
+   if(shot){waist=shot.waist;lean=shot.lean}
    for(let j of [-1,1]){
      let swing=j*stride,lift=ride?0:Math.max(0,j*Math.cos(hero.phase))*hero.walk;
      let af=ride?.354+j*.148*Math.cos(bike.crank):.334*swing;
@@ -135,13 +161,28 @@ function makeHero(){
      let kf=ride?base+dx/2-dy*bend:.185*swing+.104*lift+.04+.29*crouch;
      let kh=ride?waist+dy/2+dx*bend:.513+.076*lift-.17*crouch;
      let kr=j*(ride?.161:.13);
+     if(shot){af+=(.42-af)*shot.sit;kf+=(.41-kf)*shot.sit;kh+=(.48-kh)*shot.sit}
      if(!handsOnly&&(!ride||!bike.first)){
        loft([[ah-.093,af+.057,ar,0,0],[ah-.093,af+.057,ar,.169,.071],[ah-.051,af+.057,ar,.173,.074,0xdeddd8],[ah+.005,af+.056,ar,.159,.069],[ah+.066,af,ar,.095,.063],[ah+.085,af,ar,0,0]],shoe,14);
        for(let n=0;n<3;n++)oval(af+.072+n*.022,ah+.053-.01*n,ar,.009,.009,.047,0xd4d3ce);
-       loft([[ah+.014,af,ar,.096,.076],[ah+.034,af,ar,.139,.109],[ah+.086,af-.016,ar,.143,.126],[ah+.118,af,ar,.111,.095,0x40516b],[ah+.162,af+.01,ar,.145,.12],[(kh+ah)/2,af*.52+kf*.48,ar,.12,.115],[kh-.053,kf-.019,kr,.117,.11],[kh,kf,kr,.134,.12],[kh+.06,kf,kr,.113,.109,0x485d76],[(kh+waist)/2,(kf+base)/2,j*.11,.15,.13],[waist+.046,base,j*.094,.154,.133]],blue,14,.075)
+       if(shot&&shot.sit>.66){
+         loft([[ah+.01,af,ar,.099,.085],[ah+.052,af,ar,.128,.116],[ah+.153,af,ar,.107,.099],[kh,kf,kr,.117,.111]],blue,12,.04);
+         for(let n=0;n<6;n++)oval(kf*(1-n/5),kh+(waist-kh)*n/5,kr,.134,.113,.113,blue)
+       }else loft([[ah+.014,af,ar,.096,.076],[ah+.034,af,ar,.139,.109],[ah+.086,af-.016,ar,.143,.126],[ah+.118,af,ar,.111,.095,0x40516b],[ah+.162,af+.01,ar,.145,.12],[(kh+ah)/2,af*.52+kf*.48,ar,.12,.115],[kh-.053,kf-.019,kr,.117,.11],[kh,kf,kr,.134,.12],[kh+.06,kf,kr,.113,.109,0x485d76],[(kh+waist)/2,(kf+base)/2,j*.11,.15,.13],[waist+.046,base,j*.094,.154,.133]],blue,14,.075)
      }
      let hand=ride?[.765,.947,j*.243]:[.048-.281*swing,waist-.118+.067*Math.abs(swing),j*.298];
      let elbow=ride?[.53,.968,j*.296]:[.005-.165*swing,waist+.152,j*.294];
+     if(shot&&shot.hands[j]){
+       hand=shot.hands[j];
+       elbow=[hand[0]*.45+lean*.55,(hand[1]+waist+.41)*.5-.14,j*.34];
+       for(let n=0;n<12;n++){
+         const a=n<6?[lean,waist+.42,j*.205]:elbow,b=n<6?elbow:hand;
+         oval(...a.map((v,i)=>v+(b[i]-v)*(n%6)/6),.084,.085,.081,n>=10?rib:black)
+       }
+       oval(...hand,.059,.067,.05,skin);
+       for(let i=0;i<4;i++)oval(hand[0]+.042,hand[1]+.037-i*.023,hand[2]-.017*j,.035,.014,.042,skin);
+       continue
+     }
      if(dead){hand=[.4,.9,j*.5];elbow=[.08,1.02,j*.44]}
      if(handsOnly&&!eating&&!boxing&&!throwPose)continue;
      if((eating||throwPose)&&handsOnly&&j<0)continue;
@@ -280,7 +321,6 @@ function makeHero(){
      const v=(x,y,z)=>({p:[X+x,H+y,Z+z],u:0,v:0});
      tri(v(0,.039,0),v(-.025,-.024,.018),v(.028,-.016,-.024),b.vx>0?0xc8803c:0x78401d,false)
    }
-   gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buf);
-   gl.bufferSubData(gl.ARRAY_BUFFER,0,data.subarray(0,cursor));gl.drawArrays(gl.TRIANGLES,0,cursor/11)
+   submit()
  }
 }

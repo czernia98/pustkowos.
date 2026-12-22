@@ -4,7 +4,7 @@
 
 Gra jest **vanilla WebGL2**: brak frameworka, brak buildu, brak zależności.
 Stronę tworzy jeden dokument `index.html` (korzeń repo = korzeń strony
-`czernia98.github.io/pustkowos./`), który ładuje 49 **klasycznych**
+`czernia98.github.io/pustkowos./`), który ładuje 52 **klasycznych**
 `<script src=…>` w stałej kolejności. Każdy plik deklaruje top-level
 `const`/`let`/`function`, które są **globalne dla całej gry** — pliki
 odwołują się do siebie bezpośrednio po nazwie, a **kolejność ładowania
@@ -41,8 +41,8 @@ używa natywnego `window.Audio` (MP3) + głosów w base64.
 | `world/landmarks/` | `fishing394`, `postOffice393`, `market305`, `garages304`, `church298` — jeden plik = jeden budynek (twarde okno, patrz niżej) |
 | `data/` | **generowane:** `geodata.js`, `voices.js`, `numery-budynkow.json`, `Mapa-budynkow.svg/.html`, `indeks-test.html`; **surowe:** `pustkow.osm`, `budynki.gml`, `grunt.asc`, `dachy.asc`; **edycje:** `map-edits.json` |
 | `assets/` | wszystkie `.mp3` i `.png` (`burp`, `drone`, `music background`) |
-| `actors/` | `trafficLanes`, `traffic`, `bike`, `drone`, `hero`, `ko`, `people`, `talk`, `cat`, `dog`, `pigeon`, `police`, `ambulance`, `ambulance/crew`, `districtLife` |
-| `systems/` | `daylight`, `store`, `fishing/shop`, `mushrooms`, `batons`, `clock`, `audio`, `audio/music`, `audio/sfx`, `throwing`, `gameplay`, `developer`, `settings` |
+| `actors/` | `trafficLanes`, `traffic`, `bike`, `drone`, `hero`, `mother`, `ko`, `people`, `talk`, `cat`, `dog`, `pigeon`, `police`, `ambulance`, `ambulance/crew`, `districtLife` |
+| `systems/` | `daylight`, `store`, `fishing/shop`, `mushrooms`, `batons`, `clock`, `audio`, `audio/music`, `audio/sfx`, `throwing`, `gameplay`, `developer`, `settings`, `bedroom`, `opening` |
 | `render/` | `shaders`, `renderer`, `minimap` |
 | `tools/` | `editor-server.cjs`, `editor.js`, `editor.css`, `Edytor.cmd`, `Edytor.html`, `Zasieg.html`, `Mapa-6230191.bundle`, `import-map.cjs`, `indeks.cjs`, `makeVoices.ps1`, `Wyslij-mape.cmd` |
 | `docs/` | `MODULES.md`, `RESTRUCTURE.md`, `MAPA.md`, `EDYTOR.md`, `RYBAK.md`, `CATS.md`, `PSY.md`, `GOLEBIE.md` |
@@ -51,7 +51,7 @@ używa natywnego `window.Audio` (MP3) + głosów w base64.
 pipeline danych, skrypty release). `Edytor.cmd` robi `cd /d "%~dp0"`,
 więc zmiana katalogu jest dla niego bezbolowa.
 
-## Kolejność ładowania (49 slotów — stan docelowy)
+## Kolejność ładowania (52 slotów — stan docelowy)
 
 Pogrubione = pliki nowe. **[OKNO]** = twarde okno: plik **musi** tam być.
 Zmiana miejsca istniejącego pliku = błąd (tabela jest 1:1 z historią
@@ -105,9 +105,20 @@ kolejności dzisiejszego `index.html`).
 | 44 | `actors/ambulance/crew.js` | animacja załogi: `stretcherPose`, `rescueWalk`, `crewToRear`, `finishRescue` |
 | 45 | `actors/ambulance.js` | karetka: `rescueQueue`, `callAmbulance`, `dispatchEmergency`, `ambulance.tick`, `rescueAtlas` |
 | 46 | `actors/districtLife.js` | życie dzielnicy (zegar decyduje o destynacjach): zdarzenia, `districtLife.tick` |
-| 47 | `systems/developer.js` | panel dewelopera: teleporty, pory dnia, debug (F2) |
-| 48 | `render/minimap.js` | minimapa 2D (`radar` 400×400): `minimap.toggleMap` |
-| 49 | `main.js` | **pętla gry**: `tick(now)`, input (pointer-lock/klawiatura), `reset()`, `valid()`, rejestr systemów; start `tick(last)` |
+| 47 | `actors/mother.js` | Matka, ok. 50 lat, śliwkowy szlafrok i długie ciemne włosy. Po aktorach, przed panelem. Model wywołuje `makeHero` podczas renderowania, bez osobnego ticka. |
+| 48 | `systems/developer.js` | panel dewelopera: teleporty, pory dnia, debug (F2) |
+| 49 | `render/minimap.js` | minimapa 2D (`radar` 400×400): `minimap.toggleMap` |
+| 50 | `systems/bedroom.js` | Pokój, rekwizyty, pozy i kadry po wczytaniu modeli bohatera i Matki. |
+| 51 | `systems/opening.js` | Reżyseria intro po definicji pokoju, przed startem gry. Korzysta z `systems/opening.css`. |
+| 52 | `main.js` | **pętla gry**: `tick(now)`, input (pointer-lock/klawiatura), `reset()`, `valid()`, rejestr systemów; start `tick(last)` |
+
+## Intro
+
+Przed pierwszym krokiem symulacji `opening.setup()` pokazuje menu. „Start gry” rozpoczyna intro, a „Deweloper” przechodzi prosto na mapę w miejscu zakończenia sceny. Panoramy powstają z bieżącej geometrii mapy. Przy ograniczonym ruchu wyświetla się jeden kadr. Tryb `#edytor` pomija tę ścieżkę. Podczas intro wyłącznie `opening.tick(now)` prowadzi kamerę i dźwięk. Esc i zakończenie sekwencji uruchamiają tę samą funkcję powrotu do gry przed prawą klatką bloku (717, 397).
+
+- 0–13 s obejmuje tytuł i lot do okna. Ostatnie 7 s to wyjście i obrót kamery.
+- Wnętrze korzysta z czasu lokalnego `t = clock - 13`. Kadry i animacje zmienia się w `bedroom.pose`, wyposażenie w `bedroom.build`. Renderowanie omija geometrię osiedla i używa osobnego oświetlenia.
+- `assets/intro.mp3` cichnie do 30% w momencie obrotu pokrętła. Od 44 s zegar śledzi `assets/matka intro.mp3`. Po zmianie głosu trzeba zmienić obwiednię `lips` (RMS co 40 ms) i dostosować długość dialogu (obecnie 25 s). Przełącznik dźwięku intro nie zapisuje preferencji.
 
 ## Kontrakty modułów
 
@@ -226,3 +237,7 @@ w bajtach, zależna również od GC. `uploadBytes` sumuje dane buforów
 przekazane przez `bufferData` i `bufferSubData`. WebGL, DOM i Canvas2D są
 symulowane. Raster podłoża jest pusty, więc rozmieszczenie roślin może
 się różnić od gry. Wyniki nie mierzą czasu GPU ani FPS w przeglądarce.
+
+## Matka
+
+Model pozostaje ukryty do wywołania `mother.place(x,z,dir)` (jednostki mapy, kierunek w radianach). W scenie można ustawić `mother.pose.turn` (obrót głowy w radianach) i `mother.pose.speech` (otwarcie ust 0–1). Po scenie wywołaj `mother.hide()`. Podgląd w panelu dewelopera → Świat → Postacie.

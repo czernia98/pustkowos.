@@ -1,0 +1,40 @@
+#cinema{display:none}
+body:has(#cinema:not([hidden]))> :not(#canvas,#cinema,script,style,link){visibility:hidden!important}
+#cinema:not([hidden]){display:grid;place-items:center;position:fixed;inset:0;z-index:2147483646;background:linear-gradient(#000 5%,transparent 5%,transparent 95%,#000 95%),radial-gradient(ellipse,transparent 46%,#12091560);overflow:hidden}
+#filmShade{position:absolute;inset:0;background:#000}
+#titlePaint{position:absolute;width:min(78vw,120vh);height:auto;inset:auto;background:none;transform:rotate(-5deg);opacity:0}
+#cinema button{position:absolute;color:#eee;font:600 14px 'Segoe UI',sans-serif;letter-spacing:2px;text-transform:uppercase;background:#0a0a0abf;border:1px solid #fff6;padding:14px 26px;cursor:pointer;border-radius:3px}
+#cinema #filmSound,#cinema #filmSkip{bottom:1.1vh;right:2vw;padding:4px 10px;font-size:11px;letter-spacing:1px;color:#ccc;border:0}
+#cinema button:hover,#cinema button:focus-visible{color:white;border-color:white;background:#292929}
+#cinema #filmStart[hidden]{display:none}
+
+#cinema #filmSound{left:2vw;right:auto}
+/* Front screen. The two panoramic stills alternate without keeping WebGL busy. */
+#cinema.choosing>:not(#gameMenu),#cinema:not(.choosing) #gameMenu{display:none}
+#gameMenu{position:absolute;inset:0;isolation:isolate;background:#151419;display:flex;align-items:center}
+#gameMenu .estateView{position:absolute;inset:0;width:100%;height:100%;opacity:0;filter:saturate(1.23) contrast(1.08);background:none;z-index:-3}
+#gameMenu .estateView.current{opacity:1;z-index:-2;animation:estateFloat 18s ease-in-out both,estateFade 1.45s ease both}
+#gameMenu .estateView.previous{opacity:1;animation:estateFloat 18s ease-in-out both}
+@keyframes estateFade{from{opacity:0}to{opacity:1}}
+@keyframes estateFloat{from{transform:scale(1.045) translateX(1.3%)}to{transform:scale(1.13) translateX(-2.8%)}}
+#gameMenu:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#090816ca,#12102473 34%,transparent 71%),linear-gradient(0deg,#09071199,transparent 28%),radial-gradient(ellipse at 63% 46%,transparent 43%,#110f2388)}
+.menuArt{width:min(50vw,88vh);margin-left:4vw;transform:translateY(-3%);container-type:inline-size}
+#estateTag{width:100%;height:auto;background:none;display:block;transform:rotate(-6deg);filter:drop-shadow(3px 8px 4px #07051050)}
+#gameMenu nav{margin:4% 0 0 11%;width:67%;display:grid;gap:1cqw;transform:rotate(-3deg)}
+#gameMenu button{position:relative;display:flex;align-items:center;justify-content:flex-start;gap:5%;padding:0 0 0 12%;width:100%;aspect-ratio:4.89;border:none;background:none;color:#181421;font:italic 1000 5.3cqw/1 "Arial Black","Segoe UI",sans-serif;letter-spacing:-.04em;text-shadow:.035em 0;transition:transform .19s,filter .2s;isolation:isolate;white-space:nowrap;filter:drop-shadow(3px 5px 0 #090814b5)}
+#gameMenu button canvas{position:absolute;inset:0;width:100%;height:100%;background:none;z-index:-1}
+#gameMenu button svg{width:10%;height:auto;transform:skew(-9deg)}
+#gameMenu #devStart{color:#fff8e9;transform:translateX(-2%)}
+#gameMenu button:is(:hover,:focus-visible),#gameMenu #devStart:is(:hover,:focus-visible){transform:translateX(5%) scale(1.045);filter:drop-shadow(3px 5px 0 #0b0813) brightness(1.16)}
+#gameMenu button:focus-visible{outline:2px dashed white;outline-offset:3px}
+#gameMenu button:active{scale:.97}
+.estateSign{position:absolute;bottom:4.5%;right:3.7%;color:#fff8e9;font:800 clamp(10px,1vw,16px)/1 "Segoe UI",sans-serif;letter-spacing:.18em;text-transform:uppercase;display:flex;align-items:center;gap:.8em;text-shadow:0 2px 6px #000}
+.estateSign svg{width:1.28em;color:#ffcc28}
+@media(max-aspect-ratio:1/1){
+ #gameMenu{align-items:flex-end;justify-content:center}
+ .menuArt{width:min(96vw,83vh);margin:0 0 10vh}
+ #gameMenu nav{width:75%;margin-left:12%}
+ #gameMenu button{font-size:6cqw}
+ #gameMenu:before{background:linear-gradient(0deg,#070614de,transparent 85%)}
+}
+@media(prefers-reduced-motion:reduce){#gameMenu .estateView.current,#gameMenu .estateView.previous{animation:none}#gameMenu button{transition:none}}

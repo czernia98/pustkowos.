@@ -123,11 +123,13 @@ function init(){
  gl.clearColor(0,0,0,0);
  let lastView;
  daylight.preview=()=>{if(lastView)draw([...lastView.eye],lastView.y,lastView.p)};
- return (eye,y,p)=>{
+ return (eye,y,p,room=false)=>{
+ if(!room){
  lastView={eye:[...eye],y,p};
  projectHit(eye,y,p);
  eye[1]+=elevation(eye[0]/scale+470,eye[2]/scale+310);
  if(!mapEditor.active&&!fly)eye[1]+=churchGround(x,z)-elevation(x,z);
+ }
  syncGarageDoors();
  daylight.frame(eye);
  gl.bindFramebuffer(gl.FRAMEBUFFER,target);
@@ -146,16 +148,17 @@ function init(){
  for(let [key,val] of Object.entries({eye,right:[c,0,s],forward:[s*a,b,-c*a],up:[-s*b,a,c*b]}))gl.uniform3fv(gl.getUniformLocation(main,key),val);
  gl.uniform1f(gl.getUniformLocation(main,'aimZoom'),throwing.zoom);
  gl.viewport(0,0,canvas.width,canvas.height);gl.uniform1f(gl.getUniformLocation(main,'aspect'),canvas.width/canvas.height);
- buildTraffic(eye);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);meshes.forEach(draw=>draw());
+ gl.uniform1i(gl.getUniformLocation(main,"bedroom"),room);
+ if(!room)buildTraffic(eye);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);if(!room)meshes.forEach(draw=>draw());
  gl.uniform1i(gl.getUniformLocation(main,'bicycle'),1);
- if(!mapEditor.active){renderActors(eye);renderDrone(eye)}
+ if(!room&&!mapEditor.active){renderActors(eye);renderDrone(eye)}
  gl.uniform1i(gl.getUniformLocation(main,'bicycle'),0);
  gl.uniform1i(gl.getUniformLocation(main,'playerMesh'),1);
  if(!mapEditor.active)renderHero();
  gl.uniform1i(gl.getUniformLocation(main,'playerMesh'),0);
  gl.uniform1f(gl.getUniformLocation(main,'waterTime'),townTime);
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
- waterDraw();gl.depthMask(false);netDraw();gl.depthMask(true);gl.disable(gl.BLEND);
+ if(!room){waterDraw();gl.depthMask(false);netDraw();gl.depthMask(true)}gl.disable(gl.BLEND);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.DEPTH_TEST);
  gl.useProgram(outline);daylight.bind(outline,true);
  gl.uniform3fv(gl.getUniformLocation(outline,'viewRight'),[c,0,s]);
@@ -163,12 +166,12 @@ function init(){
  gl.uniform3fv(gl.getUniformLocation(outline,'viewForward'),[s*a,b,-c*a]);
  gl.uniform1f(gl.getUniformLocation(outline,'lens'),.74*throwing.zoom);
  gl.uniform1f(gl.getUniformLocation(outline,'skyTime'),townTime);
- if(mapEditor.active)sporeLight.fill(0);else projectMushrooms(eye,y,p);
+ if(mapEditor.active||opening.active)sporeLight.fill(0);else projectMushrooms(eye,y,p);
  gl.uniform4fv(gl.getUniformLocation(outline,'spores[0]'),sporeLight);
- if(mapEditor.active)batonLight.fill(0);else projectBatons(eye,y,p);
+ if(mapEditor.active||opening.active)batonLight.fill(0);else projectBatons(eye,y,p);
  gl.uniform4fv(gl.getUniformLocation(outline,'sporesB[0]'),batonLight);
  gl.uniform1f(gl.getUniformLocation(outline,'visionAge'),mapEditor.active?31:townTime-visionStart);
  gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3);
- minimap.render(y)
+ if(!opening.active)minimap.render(y)
  }
 }

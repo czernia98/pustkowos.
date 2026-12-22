@@ -63,6 +63,7 @@ flat in vec3 origin;
 flat in float T;
 uniform vec3 eye,forward,right,up;
 uniform float aspect;
+uniform bool bedroom;
 uniform highp sampler2DShadow depth;
 uniform highp sampler2D streets,lettering,graffiti,rescueSheet,policeSheet,civicSheet,nemoSheet,orlikAtlas,entranceAtlas,marketAtlas,chapelSheet,fishingSheet;
 uniform float waterTime;
@@ -356,6 +357,15 @@ void main(){
    vec3 cloth=C;
    if(C.b>C.r+.1)cloth+=.028*(hash(gl_FragCoord.xy)-.5);
    col=mix(col,mix(cloth,vec3(1.,.98,.91),paint)*(.69+.32*tone+.07*n.y),.33+.67*day);
+ }
+ if(bedroom){
+   vec3 lamp=vec3(.88,1.87,-.57)-P;
+   float lit=max(0.,dot(n,normalize(lamp)));
+   vec3 fill=vec3(.53,.48,.49)+vec3(.18,.22,.29)*max(0.,-n.z);
+   vec3 light=vec3(1.,.79,.54)*(.26+.82*lit)/(1.+.39*dot(lamp,lamp));
+   vec3 base=mix(C,vec3(1.),texture(graffiti,local.xy).a);
+   col=base*(fill+light)+.024*(hash(gl_FragCoord.xy)-.5);
+   if(C.r>.995)col=C;
  }
  frag=vec4(mix(col,haze,1.-exp(-mix(.000012,.000000035,smoothstep(70.,350.,eye.y))*dist*dist)),T==58.?mix(.48,.92,1.-clamp(v.y,0.,1.)):opacity);
  surface=vec4(n*.5+.5,T>=96.&&T<=98.?0.:T==58.?.5:(T==60.||T==63.)?0.:1.);

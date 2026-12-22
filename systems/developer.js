@@ -39,6 +39,8 @@ const developerPanel=document.getElementById('developerPanel');
      'Sport i rekreacja':{'Stadion':landmark(-139,480,-128,494),'Orlik':visit(orlikPoint(-18.45,-11),-3.613,-.11),'NEMO':landmark(-13,363,-19,397,.09),'Basen':visit(localMap(-22,484),.08,-.14)}
    },
    'Świat':{
+     'Postacie':{'Pokaż Matkę':move(()=>mother.preview()||showError('Stań pieszo na wolnej przestrzeni.')),
+       'Ukryj Matkę':move(mother.hide)},
      'Zwierzęta':{'Kot przy graczu':move(()=>spawnCatNearPlayer()||showError('Brak wolnego miejsca w odległości 2 m.')),
        'Pies przy graczu':move(()=>spawnDog(null)||showError('Brak miejsca za graczem lub osiągnięto limit psów.')),
        'Stado na dachu':move(()=>moveFlock(true)),
@@ -73,6 +75,7 @@ const developerPanel=document.getElementById('developerPanel');
      group==='Teleporty'?'Wybierz miejsce, aby przenieść tam postać.':
      group==='Zdarzenia'?'Kliknij zdarzenie, aby uruchomić je w grze.':
      clock?'Podczas zmiany godziny gra pozostaje wstrzymana.':
+     name==='Postacie'?'Podgląd modelu w pierwszej osobie. Ukrycie Matki przywraca poprzedni tryb kamery.':
      name==='Edytor mapy'?'Edytuj obiekty i chodniki w świetle dziennym.':
      'W locie poruszaj się klawiszami WASD. E podnosi, Q obniża wysokość.')
  }
