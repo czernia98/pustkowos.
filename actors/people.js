@@ -1,6 +1,5 @@
 // Map positions in pixels, limb dimensions and velocities in metres.
 const residents=[],caption=document.getElementById('shout');
-let townTime=0,captionUntil=0,shoutIndex=0;
 function resident(x,z,dir,job,coat,route=null){
  const id=residents.length;
  residents.push({x,z,dir,job,coat,route,id,step:0,next:1,wait:0,hit:-99,
@@ -79,19 +78,6 @@ function populateStreets(){
  }
 }
 const cashier=setupShop();
-const yells=['Ej! Patrz, jak jedziesz!','O rany! Zwolnij trochę!','Halo! To nie tor wyścigowy!','Uważaj, człowieku!','No pięknie! Kto ci dał ten rower?!'];
-function protest(p){
- const line=yells[shoutIndex++%yells.length];
- caption.textContent=line;caption.hidden=false;captionUntil=townTime+3.1;
- sound.protest(p,(shoutIndex-1)%yells.length)
-}
-function freeWalker(p){
- return !p.down&&p.job==='walk'&&!p.inCar&&!p.fighting&&!p.returning&&townTime-p.hit>4.6
-}
-function endConversation(p){
- if(!p.partner)return;
- p.partner.wait=0;p.partner.partner=null;p.partner=null;p.wait=0
-}
 function startleWalkers(source,victim){
  for(const p of residents){
    if(!p.direction||p===victim||!freeWalker(p)||!visibleFrom(p,source,9))continue;
@@ -110,27 +96,6 @@ function startleWalkers(source,victim){
 function nearWalker(){
  if(fly||bike.mounted||!health||meal||holdingBottle()||shopFloor(x,z))return;
  return residents.find(p=>freeWalker(p)&&!(p.runUntil>townTime)&&facing(p)>.65&&visibleFrom(p,{x,z},3.2))
-}
-function greetWalker(){
- const p=nearWalker();
- if(!p||townTime<p.greetUntil)return;
- const lines=['Cześć! Wybierasz się na stadion?','Dzień dobry! Miłego spaceru!','Hej! Masz ochotę na mecz na Orliku?','Siema! Co tam na osiedlu?'];
- const plan=p.schedule;
- const reply=plan?.inside?'Jeszcze tylko kasa i wracam.':({work:'Lecę do pracy, zaraz zaczynam zmianę!',shop:'Idę do Żabki. Chcesz coś?',home:'Późno już, wracam do domu.',stroll:'Zakupy zrobione, jeszcze się przejdę.'})[plan?.goal];
- caption.textContent=reply?reply:p.met?'O, znowu ty! Do zobaczenia!':lines[p.id%lines.length];
- caption.hidden=false;captionUntil=townTime+2.6;
- endConversation(p);
- p.met=true;p.greetUntil=townTime+2.6;p.wait=2.6;p.socialAt=townTime+16;
- p.dir=Math.atan2(x-p.x,p.z-z);
-}
-function meetWalker(p){
- if(!p.direction||townTime<p.socialAt)return;
- const q=residents.find(q=>q!==p&&q.direction&&freeWalker(q)&&q.wait<=0&&townTime>=q.socialAt&&visibleFrom(p,q,2.4));
- if(!q)return;
- p.partner=q;q.partner=p;
- p.dir=Math.atan2(q.x-p.x,p.z-q.z);q.dir=p.dir+Math.PI;
- p.wait=q.wait=5.8;p.socialAt=q.socialAt=townTime+40;
- sound.converse(p,q)
 }
 function updatePeople(dt){
  townTime+=dt;
