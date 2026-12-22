@@ -128,3 +128,6 @@ footer{font-size:13px;padding:8px 13px;bottom:12px;max-width:90vw}
  #stats{left:10px;bottom:12px;transform:scale(.54)}
 }
 @media(max-width:350px){#stats{transform:scale(.47)}}
+
+#graphicsQuality{font:600 14px Segoe UI,sans-serif;color:#d5ef91;background:#203d39;border:1px solid #48675e;border-radius:9px;padding:8px 12px;cursor:pointer}
+#fpsCounter{margin-top:5px;font:600 13px monospace;color:#d5ef91}

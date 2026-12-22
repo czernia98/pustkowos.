@@ -76,7 +76,14 @@ function init(){
  const netDraw=meshes.pop();
  const waterDraw=meshes.pop();
  gl.enable(gl.DEPTH_TEST);
- let tex=gl.createTexture(),D=gl.TEXTURE_2D;gl.bindTexture(D,tex);gl.texStorage2D(D,1,gl.DEPTH_COMPONENT24,4096,4096);
+ const tex=gl.createTexture(),D=gl.TEXTURE_2D;
+ let shadowSize;
+ function resizeShadows(){
+   shadowSize=graphicsProfiles[preferences.graphics].shadow;
+   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(D,tex);
+   gl.texImage2D(D,0,gl.DEPTH_COMPONENT24,shadowSize,shadowSize,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null)
+ }
+ resizeShadows();
  for(let [key,val] of [['MIN_FILTER',gl.LINEAR],['MAG_FILTER',gl.LINEAR],['COMPARE_MODE',gl.COMPARE_REF_TO_TEXTURE],['WRAP_S',gl.CLAMP_TO_EDGE],['WRAP_T',gl.CLAMP_TO_EDGE]])gl.texParameteri(D,gl['TEXTURE_'+key],val);
  const shadowBuffer=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,shadowBuffer);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,D,tex,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
@@ -103,7 +110,7 @@ function init(){
  let lastSun=[-.5,1,.4];
  daylight.shadows=dir=>{
    lastSun=dir;
-   gl.bindFramebuffer(gl.FRAMEBUFFER,shadowBuffer);gl.viewport(0,0,4096,4096);
+   gl.bindFramebuffer(gl.FRAMEBUFFER,shadowBuffer);gl.viewport(0,0,shadowSize,shadowSize);
    gl.useProgram(light);gl.enable(gl.DEPTH_TEST);
    gl.uniform1i(gl.getUniformLocation(light,'shadow'),1);
    gl.uniform3fv(gl.getUniformLocation(light,'shadowDir'),dir);
@@ -134,7 +141,10 @@ function init(){
  if(!mapEditor.active&&!fly)eye[1]+=churchGround(x,z)-elevation(x,z);
  }
  syncGarageDoors();
- daylight.frame(eye);
+ const profile=graphicsProfiles[preferences.graphics];
+ const resized=shadowSize!==profile.shadow;
+ if(resized)resizeShadows();
+ daylight.frame(eye,resized);
  gl.bindFramebuffer(gl.FRAMEBUFFER,target);
  if(canvas.width!==width||canvas.height!==height){
    width=canvas.width;height=canvas.height;
@@ -168,6 +178,7 @@ function init(){
  if(!room){waterDraw();gl.depthMask(false);netDraw();gl.depthMask(true)}gl.disable(gl.BLEND);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.DEPTH_TEST);
  gl.useProgram(outline);daylight.bind(outline,true);
+ gl.uniform1i(gl.getUniformLocation(outline,'outlineQuality'),profile.outline);
  gl.uniform3fv(gl.getUniformLocation(outline,'viewRight'),[c,0,s]);
  gl.uniform3fv(gl.getUniformLocation(outline,'viewUp'),[-s*b,a,c*b]);
  gl.uniform3fv(gl.getUniformLocation(outline,'viewForward'),[s*a,b,-c*a]);

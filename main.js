@@ -2,8 +2,14 @@ const helpBar=document.getElementById('help'),walkHelp=helpBar.textContent;
 let playerRunning=false,playerWalking=false;
 const keys=new Set();let draw,x,z,y,yaw,pitch,fly,last;
 function reset(top=false){lowerAim();throwing.zoom=1;parkBike();parkDrone();hero.heading=.65;hero.walk=0;hero.air=0;hero.v=0;hero.shoulder=0;stamina=100;x=top?319:432;z=top?610:395;y=top?Math.max(840,940*innerHeight/innerWidth):1.72;yaw=top?0:.65;pitch=top?-1.57:-.32;fly=top}
+function resizeGameCanvas(){
+ const factor=graphicsProfiles[preferences.graphics].scale;
+ const w=Math.max(1,Math.round(innerWidth*factor)),h=Math.max(1,Math.round(innerHeight*factor));
+ if(canvas.width!==w)canvas.width=w;
+ if(canvas.height!==h)canvas.height=h
+}
 function bindGameInput(){
-onresize=()=>{canvas.width=innerWidth;canvas.height=innerHeight};onresize();
+onresize=resizeGameCanvas;resizeGameCanvas();
 canvas.onpointerdown=sound.begin;
 onmousemove=e=>{if(opening.active||mapEditor.active||minimap.open)return;forageCursor=e.buttons?null:{u:e.clientX/innerWidth,v:1-e.clientY/innerHeight};if(developerPanel.open||optionsPanelEl.open||pack.open)return;const sens=.002*preferences.mouse/100/throwing.zoom;if(document.pointerLockElement||e.buttons){if(drone.view){drone.dir+=e.movementX*sens;drone.tilt=clamp(drone.tilt-e.movementY*sens,-.85,1.35);return}if(bike.mounted){bike.look=clamp(bike.look+e.movementX*sens,-2.9,2.9);bike.tilt=clamp(bike.tilt-e.movementY*sens,-.76,.86);return}yaw+=e.movementX*sens;pitch=Math.max(-1.57,Math.min(1.57,pitch-e.movementY*sens))}};
 onkeydown=e=>{
@@ -47,12 +53,26 @@ onkeyup=e=>keys.delete(e.code);onblur=()=>{lowerAim();keys.clear();fight.block=f
 }
 function valid(X,Z,Y){return inside(X,Z)&&(Y>2||!trafficSolid(X,Z))&&!solid.hit(X,Z,1,Y)}
 const systems=[daylight,districtLife,people,cat,dog,pigeon,traffic,ambulance,batons];
+const fpsCounter=document.getElementById('fpsCounter');
+let fpsStart=null,fpsFrames=0;
+function updateFps(now){
+ if(fpsStart===null){
+   fpsStart=now;fpsFrames=0;fpsCounter.textContent='— FPS';return
+ }
+ fpsFrames++;
+ const elapsed=now-fpsStart;
+ if(elapsed<750)return;
+ fpsCounter.textContent=Math.round(fpsFrames*1000/elapsed)+' FPS';
+ fpsStart=now;fpsFrames=0
+}
+document.addEventListener('visibilitychange',()=>{fpsStart=null});
 function tick(now){
  let dt=clamp((now-last)/1000,0,.05);last=now;
  if(opening.active){opening.tick(now);requestAnimationFrame(tick);return}
  benchStories.pause(document.hidden||mapEditor.active||minimap.open||developerPanel.open||optionsPanelEl.open||pack.open);
  if(mapEditor.active){mapEditor.tick(dt);requestAnimationFrame(tick);return}
- if(minimap.open||developerPanel.open||optionsPanelEl.open||pack.open){requestAnimationFrame(tick);return}
+ if(minimap.open||developerPanel.open||optionsPanelEl.open||pack.open){fpsStart=null;requestAnimationFrame(tick);return}
+ if(preferences.fps)updateFps(now);
  for(const s of systems)s.tick?.(dt);
  playerWalking=playerRunning=false;
  benchStories.tick();gameplay.tick();throwing.tick(dt);gameplay.combat(dt);store.tick();drone.tick(dt);
