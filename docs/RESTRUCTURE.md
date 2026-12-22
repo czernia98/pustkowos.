@@ -473,3 +473,117 @@ wygląd/logikę) → (4 dla kroku 2) → merge dopiero po 5 i 6.
 
 Każdy commit: gra musi działać (§5). Jeśli któryś commit nie przejdzie
 weryfikacji → rollback tylko tego commita, reszta PR stoi.
+
+---
+
+## Decyzje implementatora
+
+Sesja implementująca (2026-12-22). Użytkownik poprosił o autonomiczną
+implementację całego planu; pytania wymagające decyzji zapisano poniżej
+z odpowiedziami udzielonymi przez implementatora. Brak pytań blokujących
+— plan był wystarczająco określony; poniższe punkty to rozstrzygnięcia
+szczegółów, które plan zostawiał otwarte. Zasady twarde §0 nie zostały
+złamane: `index.html` w korzeniu, tylko ścieżki względne, klasyczne
+`<script>`, kolejność wg §2.2, pliki generowane tylko przenoszone,
+kroki 2–4 = ruch deklaracji bez zmiany ciał funkcji. Wszystkie 14 commitów
+używa dokładnych komunikatów z tabeli §6.
+
+**Q1. Commit 1 — zakres `MODULES.md` poza tabelą §2.1.**
+Plan §2.1 opisuje `tools/` i `docs/` wycinkowo. Czy dokumentacja ma
+pokryć pełne drzewo?
+**A1.** Tak — `tools/` obejmuje dodatkowo `editor.css`,
+`Mapa-6230191.bundle`, `Zasieg.html`; `docs/` dodatkowo `MAPA.md`,
+`EDYTOR.md`, `RYBAK.md`. Mapa projektu ma być kompletna, nie tylko
+kopią tabeli planu.
+
+**Q2. Commit 6 — rejestr systemów: ilustrowana tablica §3.2 zmienia
+kolejność ticków.**
+W oryginale `updateThrows(dt)` siedzi **pomiędzy** `updateMeal()` a
+`combatTick(dt)`; tablica §3.2 (`gameplay` przed `throwing`) nie
+zachowa tego jednym `tick`. Jak zaimplementować rejestr?
+**A2.** Pętla nad 7-elementową tablicą
+`[daylight, districtLife, people, cat, traffic, ambulance, batons]` +
+jawny ogon: `gameplay.tick(); throwing.tick(dt); gameplay.combat(dt);
+store.tick(); drone.tick(dt);` — kolejność ticków 1:1 z oryginałem
+(kolejność jest nośna; patrz §3.2). Tam gdzie nazwa modułu to już
+globalny obiekt-stan (`traffic`, `batons`, `ambulance`, `drone`,
+`throwing`), `tick` przywieszono do istniejącego obiektu (przypisanie
+właściwości); nowe obiekty tylko dla `gameplay` (`{tick, combat}`) i
+`store` (`{tick}`).
+
+**Q3. Commit 10 — pre-existing failure `tools/indeks.cjs`.**
+`node tools/indeks.cjs` był łamany już **przed** PR (`fishingWorld is
+not defined` — narzędzie ładuje tylko 4 pliki world, bez modułu
+fishing). Czy naprawić?
+**A3.** Nie — commit 10 zaktualizował ścieżki narzędzia do nowych
+lokalizacji, ale istniejący błąd pozostawia bez zmian (narzędzie
+pomocnicze; fix jest poza zakresem planu).
+
+**Q4. Commit 12 — gdzie zostają `rescueDistance`/`rescueRoads`/
+`rescueStage`?**
+**A4.** W `ambulance.js` — `rescueDistance` jest współdzielone z
+`traffic.js` i `districtLife.js`; właściciel globala bez zmian.
+`crew.js` = 4 czyste deklaracje funkcji (`rescueWalk`, `stretcherPose`,
+`crewToRear`, `finishRescue`) — zero side-effectów przy ładowaniu,
+więc kolejność względem `ambulance.js` jest dowolna (Q5c).
+
+**Q5. Commit 13 — granice i mechanika splitu audio.**
+§4.8 jest niedookreślone ("pętla background, logika V/N").
+**A5.**
+a. **De-IFF fasady:** `const sound=(()=>{…})();` → zwykły klasyczny
+skrypt; końcowe `return {…}` staje się top-level `const sound={…}`
+(klasyczny skrypt nie może `return`-ować). Fasada odnosi się do
+globali z `music.js`/`sfx.js` (obiekt API na końcu pliku), więc
+**ładowana jest ostatnia**: `music.js` (slot 34) → `sfx.js` (35) →
+`audio.js` (36) — zgodnie z §2.2.
+b. **Podział:** reguła "window.Audio dotyka tylko fasada" ma
+pierwszeństwo — instancja `music` (`new window.Audio('assets/music
+background.mp3')`), jej volume/ducking (`syncMusic`), handler V/N
+(`controls`) i `show()` zostają w fasadzie. `music.js` = `jet` +
+`timer` (cykady, ptaki, lot odrzutowca, rampa poziomu drona) +
+`droneSound`; `sfx.js` = `combat`, `vehicle`, koty, dialogi
+(`speak/converse/chat/protestSfx`), syreny i `update`. Ciało
+`update(dt,metres)` nie jest rozcinane.
+c. **Zgodność kolejności `index.html` z tabelą §2.2** — poprawa dwóch
+odchyleń wcześniejszych commitów, dokonana w tym samym commicie 13
+(ostatnim, który edytuje `index.html`): `crew.js` przed `ambulance.js`
+(42/43) i okno landmarków `fishing394 → postOffice393 → market305 →
+garages304 → church298` (18–22). Obie permutacje są bezpieczne przy
+ładowaniu (same deklaracje funkcji; jedyny top-level side-effect
+okna — wrap `shopFloor` w `fishing394.js` — zostaje w obu
+kolejnościach po `store.js` (slot 13) i przed top-level buildem
+`scene.js` (slot 23)). Commit 13 pozostaje samowycofywalny: revert
+przywraca stan zweryfikowany commitem 12.
+d. **Jedyna realna kolizja nazw** po de-IFF: `protest` (audio) vs
+top-level `function protest(p)` w `actors/talk.js` → `protestSfx` w
+`sfx.js`; API bez zmian (`sound.protest` = `safe(protestSfx)`).
+Audyt 66 nazw promowanych na globalne (45 plików): pozostałe 6
+kandydatów (`side`, `hud`, `gain`, `begin`, `show`, `distance`)
+okazały się lokalami funkcji lub nazwami prywatnymi innych IIFE —
+bez przemian.
+e. **Kosmetyka:** de-indent usuwa 1-spacowy poziom bazy IIFE;
+`audio.js` zostaje bez końcowego newlinera (jak przed splitem), nowe
+pliki z newline; pliki mają wzajemnie odwołujące się
+nagłówki-komentarze.
+
+**Q6. Commit 14 — plan oznacza go jako opcjonalny.**
+Czy wykonać?
+**A6.** Tak — zgodnie z poleceniem (implementacja całego planu)
+włączony. Przed `git rm` zweryfikowano zero odwołań w kodzie
+(`orlik-top.png` — tylko w tabelach §2.1/MODULES; `l3hrja…mp3` —
+tylko w tabeli §6); po usunięciu zaktualizowano listy `assets/`
+w obu dokumentach.
+
+**Q7. Weryfikacja (metoda, nie odchylenie).**
+Po każdym commicie: `node --check` (rekursywnie), Mode A (stub GL,
+oś czasu absolutna) z wartościami identycznymi do bazy, Mode B
+(swiftshader, niebo zamarznięte): 7 deterministycznych zrzutów
+bit-identyczne (zawsze), 6 stochastycznych w przedziale jittera
+(04/09 potwierdzone A/B na tym samym kodzie — jitter jest własny
+dla swiftshadera, nie zmianą). Dźwięku nie da się zweryfikować
+headless → commit 13 wymaga **ręcznego testu** (V/N, sfx walki,
+burp) — §4.8/§5.
+
+**Q8. Forma zapisu decyzji.**
+**A8.** Niniejsza sekcja jako 15. commit (docs-only) — tabela 14
+commitów z §6 zostaje nienaruszona i każdy z nich bisectowalny.
