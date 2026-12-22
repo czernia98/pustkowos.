@@ -50,6 +50,9 @@ moveDrone(quad,.05);
 assert.equal(quad.x,49.9);
 const people=read('actors/people.js');
 const walkers=Function('solid','scale',`
+  ${read('render/faceGenerator.js')}
+  ${read('data/npcProfiles.js')}
+  ${read('actors/npcPopulation.js')}
   const residents=[],paths=[[1,100,100,200,100]],roads=[],parkedCars=[];
   const inside=()=>true,localMap=()=>[150,100],trafficSolid=()=>false;
   ${people.slice(people.indexOf('function resident('),people.indexOf('const cashier='))}

@@ -197,7 +197,7 @@ function timed(name,fn){
 }
 function profileRenderer(){
   ctx.timed=timed;
-  // main.js stores the result of init() in a lexical const.
+  // Wrap init before startGame creates the renderer.
   run('const benchInit=init; init=()=>timed("draw",benchInit())');
 }
 function profileGame(){
@@ -250,7 +250,7 @@ function scenario(label,jumps){
   })).sort((a,b)=>b.selfMs-a.selfMs))
 }
 let simT;
-function main(){
+async function main(){
   log('CPU only, stub GL/Canvas2D, 1920x1080',process.version,[...flags]);
   const t0=performance.now();
   for(const s of srcs){
@@ -271,6 +271,7 @@ function main(){
     if(s==='main.js'&&flags.has('--profile'))profileRenderer();
     const t=performance.now();
     vm.runInContext(source,ctx,{filename:s});
+    if(s==='main.js')await run('gameReady');
     const ms=performance.now()-t;
     if(s==='main.js'&&flags.has('--profile'))profileGame();
     if(ms>25)log(s,Math.round(ms),'ms')
