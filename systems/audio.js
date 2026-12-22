@@ -112,4 +112,5 @@ function safe(fn){
   }
 }
 show();
-const sound={meow:safe(meow),purr:safe(purr),converse:safe(converse),vehicle:safe(vehicle),apply:safe(apply),preview:safe(preview),pauseRide:safe(()=>{if(roll)fade(roll,0)}),begin:safe(begin),controls:safe(controls),update:safe(update),protest:safe(protestSfx),combat:safe(combat),shopVoice:safe((p,i)=>{answer=null;speak(p,i)}),pilotVoice:safe((p,i)=>{answer=null;speak(p,i)}),drone:safe(droneSound)}
+const sound={bark:safe(bark),yip:safe(yip),whimper:safe(whimper),coo:safe(coo),flap:safe(flap),
+ meow:safe(meow),purr:safe(purr),converse:safe(converse),vehicle:safe(vehicle),apply:safe(apply),preview:safe(preview),pauseRide:safe(()=>{if(roll)fade(roll,0)}),begin:safe(begin),controls:safe(controls),update:safe(update),protest:safe(protestSfx),combat:safe(combat),shopVoice:safe((p,i)=>{answer=null;speak(p,i)}),pilotVoice:safe((p,i)=>{answer=null;speak(p,i)}),drone:safe(droneSound)}

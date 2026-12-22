@@ -198,3 +198,44 @@ function vehicle(car,horn){
     hiss(dest,t,340+car.speed*36,.33,.045*vol)
   }
 }
+
+// Short animal calls share the cats' listener position and distance curve.
+function animalSound(X,Z,range){
+ if(!ac||ac.state!=='running')return;
+ const d=distance({x:X,z:Z});
+ if(d>=range)return;
+ const a=bike.mounted?bike.dir+bike.look:yaw;
+ const right=((X-x)*Math.cos(a)+(Z-z)*Math.sin(a))*scale;
+ return gain(pan(ambient,right/Math.max(1,d)),(1-d/range)**1.4)
+}
+function bark(X,Z,count,flee){
+ const dest=animalSound(X,Z,18);
+ if(!dest)return;
+ for(let i=0;i<count;i++){
+   const t=ac.currentTime+i*(flee?.12:.15);
+   hiss(dest,t,550,.07,.05,.58);
+   tone(dest,t,190,130,.07,.05,'sawtooth')
+ }
+}
+function yip(X,Z){
+ const dest=animalSound(X,Z,10);
+ if(dest)for(const delay of [0,.15])tone(dest,ac.currentTime+delay,1100,1500,.06,.03)
+}
+function animalCall(dest,from,to,duration,peak,vibrato){
+ if(!dest)return;
+ const osc=ac.createOscillator(),env=gain(dest,0),mod=ac.createOscillator(),t=ac.currentTime;
+ osc.frequency.setValueAtTime(from,t);osc.frequency.linearRampToValueAtTime(to,t+duration);
+ mod.frequency.value=vibrato?6:8;
+ const volume=gain(env,1);
+ mod.connect(gain(vibrato?osc.frequency:volume.gain,vibrato?7:.55));
+ env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(peak,t+.04);
+ env.gain.setValueAtTime(peak,t+duration*.6);env.gain.linearRampToValueAtTime(0,t+duration);
+ osc.connect(volume);
+ for(const node of [osc,mod]){node.start(t);node.stop(t+duration)}
+}
+function whimper(X,Z){animalCall(animalSound(X,Z,12),300,250,.4,.02,false)}
+function coo(X,Z){animalCall(animalSound(X,Z,14),190,140,.45,.025,true)}
+function flap(X,Z){
+ const dest=animalSound(X,Z,18);
+ if(dest)hiss(dest,ac.currentTime,520,.35,.04,.87)
+}

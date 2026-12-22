@@ -10,7 +10,9 @@ function walk(points,color){
  resident(...points[0],0,'walk',color,points)
 }
 // Sample the mapped footways and road shoulders in metres, including the outer district.
-function populateStreets(){
+// routeAt and addWalker also serve the all-day dog walkers after districtLife.setup().
+let lines;
+function sampleWalks(){
  const lines=[];
  for(const group of [paths,roads])for(const [width,...points] of group){
    const line=[];
@@ -23,36 +25,52 @@ function populateStreets(){
    }
    if(line.length>18)lines.push({line,penalty:group===roads?30:0})
  }
- function clearPoint(X,Z){
-   return inside(X,Z)&&!solid.hit(X,Z,.85,1.5)&&!parkedCars.some(c=>Math.hypot(c.x-X,c.z-Z)*scale<2.58)
- }
- function routeAt(e,s){
-   const [cx,cz]=localMap(e,s);
-   const options=lines.map(({line,penalty})=>{
-     let score=Infinity,index=0;
-     line.forEach(([u,v],i)=>{
-       const d=Math.hypot(u-cx,v-cz)*scale+penalty;
-       if(d<score){score=d;index=i}
-     });
-     return {line,index,score}
-   }).sort((a,b)=>a.score-b.score);
-   let best=[],value=Infinity;
-   for(const {line,index,score} of options){
-     if(score>=value)break;
-     let run=[],distance=Infinity;
-     for(let i=Math.max(0,index-70);i<=Math.min(line.length,index+70);i++){
-       const q=i<index+70?line[i]:null,prev=run.at(-1);
-       if(q&&clearPoint(...q)&&(!prev||clearPoint((prev[0]+q[0])/2,(prev[1]+q[1])/2))){
-         run.push(q);distance=Math.min(distance,Math.abs(i-index))
-       }else{
-         const cost=score+distance*1.5+Math.max(0,65-run.length);
-         if(run.length>18&&cost<value){best=run;value=cost}
-         run=[];distance=Infinity
-       }
-     }
-   }
-   return best
- }
+ return lines
+}
+function clearPoint(X,Z){
+  return inside(X,Z)&&!solid.hit(X,Z,.85,1.5)&&!parkedCars.some(c=>Math.hypot(c.x-X,c.z-Z)*scale<2.58)
+}
+function routeAt(e,s){
+  lines??=sampleWalks();
+  const [cx,cz]=localMap(e,s);
+  const options=lines.map(({line,penalty})=>{
+    let score=Infinity,index=0;
+    line.forEach(([u,v],i)=>{
+      const d=Math.hypot(u-cx,v-cz)*scale+penalty;
+      if(d<score){score=d;index=i}
+    });
+    return {line,index,score}
+  }).sort((a,b)=>a.score-b.score);
+  let best=[],value=Infinity;
+  for(const {line,index,score} of options){
+    if(score>=value)break;
+    let run=[],distance=Infinity;
+    for(let i=Math.max(0,index-70);i<=Math.min(line.length,index+70);i++){
+      const q=i<index+70?line[i]:null,prev=run.at(-1);
+      if(q&&clearPoint(...q)&&(!prev||clearPoint((prev[0]+q[0])/2,(prev[1]+q[1])/2))){
+        run.push(q);distance=Math.min(distance,Math.abs(i-index))
+      }else{
+        const cost=score+distance*1.5+Math.max(0,65-run.length);
+        if(run.length>18&&cost<value){best=run;value=cost}
+        run=[];distance=Infinity
+      }
+    }
+  }
+  return best
+}
+function placeWalker(points,coat,pair=false){
+ let start=Math.floor(points.length*(pair ? .32 : .2+.6*Math.random()));
+ while(start<points.length-1&&trafficSolid(...points[start]))start++;
+ if(start===points.length-1)start=points.findIndex(q=>!trafficSolid(...q));
+ if(start<0||start>=points.length-1)return;
+ resident(...points[start],0,'walk',coat,points);
+ return Object.assign(residents.at(-1),{next:start+1,direction:1,socialAt:0})
+}
+function addWalker(e,s,coat){
+ const points=routeAt(e,s);
+ if(points.length)return placeWalker(points,coat)
+}
+function populateStreets(){
  const coats=[0xa13d39,0x2d687b,0xcd8934,0x557147,0x845378,0x418883,0xc95a33,0x4f5c99,0x567b92,0x796341];
  // Two meeting routes, plus six independent walks.
  for(const [e,s,pair] of [[-14,77,true],[-238,192,true],[-462,302],[-130,471],[5,390],[347,201],[202,-151],[-294,-60]]){
@@ -67,13 +85,7 @@ function populateStreets(){
        const side=[u-dz*r,v+dx*r];
        return clearPoint(...side)?side:[u,v]
      }):path;
-     const i=Math.floor(points.length*(pair ? .32 : .2+.6*Math.random()));
-     let start=i;
-     while(start<points.length-1&&trafficSolid(...points[start]))start++;
-     if(start===points.length-1)start=points.findIndex(q=>!trafficSolid(...q));
-     if(start<0||start>=points.length-1)continue;
-     resident(...points[start],0,'walk',coats.pop(),points);
-     Object.assign(residents.at(-1),{next:start+1,direction:1,socialAt:0})
+     if(placeWalker(points,coats.at(-1),pair))coats.pop()
    }
  }
 }

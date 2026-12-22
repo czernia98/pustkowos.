@@ -39,7 +39,10 @@ const developerPanel=document.getElementById('developerPanel');
      'Sport i rekreacja':{'Stadion':landmark(-139,480,-128,494),'Orlik':visit(orlikPoint(-18.45,-11),-3.613,-.11),'NEMO':landmark(-13,363,-19,397,.09),'Basen':visit(localMap(-22,484),.08,-.14)}
    },
    'Świat':{
-     'Zwierzęta':{'Kot przy graczu':move(()=>spawnCatNearPlayer()||showError('Brak wolnego miejsca w odległości 2 m.'))},
+     'Zwierzęta':{'Kot przy graczu':move(()=>spawnCatNearPlayer()||showError('Brak wolnego miejsca w odległości 2 m.')),
+       'Pies przy graczu':move(()=>spawnDog(null)||showError('Brak miejsca za graczem lub osiągnięto limit psów.')),
+       'Stado na dachu':move(()=>moveFlock(true)),
+       'Stado na placu':move(()=>moveFlock(false))},
      'Kamera i lot':{'Widok całej mapy':move(()=>reset(true)),'Lot':flight},
      'Czas i oświetlenie':{'Następna pora dnia':daylight.jump,'Przywróć 18:20 i 24 min':daylight.reset},
      'Edytor mapy':{'Otwórz edytor':()=>{close();mapEditor.open()}}
