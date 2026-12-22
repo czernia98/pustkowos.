@@ -10,7 +10,7 @@ function program(f,vertexSource=vs){
  let sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));gl.attachShader(p,sh)}
  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p
 }
-// Medium only. Keep the original instance offsets intact for editing and gates.
+// Keep the original instance offsets intact for editing and gates.
 function createBuildingLOD(vertexBuffer){
  const vao=gl.createVertexArray(),buffer=gl.createBuffer();
  gl.bindVertexArray(vao);
@@ -20,7 +20,7 @@ function createBuildingLOD(vertexBuffer){
    if(i<2)gl.vertexAttribPointer(i,3,gl.FLOAT,false,24,i*12);
    else gl.vertexAttribDivisor(i,1)
  }
- let cells,baseSize,shadowSize,visibleSize,visible,offsets;
+ let cells,baseSize,shadowSize,visibleSize,visible,offsets,lastLimits;
  function rebuild(){
    const data=new Float32Array(batches[0]),grid=new Map(),base=[],shadow=[];
    offsets=new Int32Array(data.length/11);
@@ -43,8 +43,8 @@ function createBuildingLOD(vertexBuffer){
        const anchor=type==='structure'?i:start;
        const x=Math.floor(data[anchor]/24)*24+12,z=Math.floor(data[anchor+2]/24)*24+12;
        const key=x+','+z;
-       if(!grid.has(key))grid.set(key,{x,z,r:0,levels:[[],[],[]],level:-1});
-       const cell=grid.get(key),[full,simple,far]=cell.levels;
+       if(!grid.has(key))grid.set(key,{x,z,r:0,levels:[[],[],[],[]],level:-1});
+       const cell=grid.get(key),[full,simple,far,shell]=cell.levels;
        const w=data[i+3],h=data[i+4],d=data[i+5],material=data[i+10];
        cell.r=Math.max(cell.r,Math.hypot(data[i]-x,data[i+1],data[i+2]-z)+Math.hypot(w,h,d)/2);
        copy(full,i);
@@ -55,6 +55,7 @@ function createBuildingLOD(vertexBuffer){
          const broad=(w>=.5)+(h>=.5)+(d>=.5)>=2;
          if(material===6||broad||material===93)copy(simple,i);
          if(material===6||broad&&Math.max(w,h,d)>=2||material===4)copy(far,i);
+         if(type==='structure'&&(material===6||broad&&Math.max(w,h,d)>=3))copy(shell,i);
          if(type==='structure'&&(material===6||broad&&Math.max(w,h,d)>=1.5))copy(shadow,i)
        }
      }
@@ -69,23 +70,29 @@ function createBuildingLOD(vertexBuffer){
    gl.bufferSubData(gl.ARRAY_BUFFER,0,new Float32Array(base));
    gl.bufferSubData(gl.ARRAY_BUFFER,baseSize*4,new Float32Array(shadow))
  }
- function update(eye,c,s,a,b){
+ function update(eye,c,s,a,b,limits){
    const ky=1/(1.48*throwing.zoom),kx=ky*canvas.width/canvas.height;
    const rx=Math.hypot(1,kx),ry=Math.hypot(1,ky);
    let changed=false;
    for(const cell of cells){
      const x=cell.x-eye[0],y=-eye[1],z=cell.z-eye[2],r=cell.r;
      const f=x*s-z*c,depth=f*a+y*b;
-     let level=3;
+     let level=4;
      if(depth>=-r&&Math.abs(x*c+z*s)<=depth*kx+r*rx&&Math.abs(y*a-f*b)<=depth*ky+r*ry){
        const distance=Math.hypot(x,y,z)-r;
-       level=distance<(cell.level===0?55:50)?0:distance<(cell.level===1?138:130)?1:2
+       level=0;
+       while(level<limits.length){
+         const margin=lastLimits===limits&&cell.level===level?5+3*level:0;
+         if(distance<limits[level]+margin)break;
+         level++
+       }
      }
      if(level!==cell.level){cell.level=level;changed=true}
    }
+   lastLimits=limits;
    if(!changed)return;
    visibleSize=0;
-   for(const cell of cells)if(cell.level<3){
+   for(const cell of cells)if(cell.level<4){
      const parts=cell.levels[cell.level];
      visible.set(parts,visibleSize);visibleSize+=parts.length
    }
@@ -125,7 +132,7 @@ function init(){
  // Static triangle groups share the normal lighting and depth passes.
  const custom=[...churchSurfaces.entries()];
  batches.splice(7,0,...custom.map(([hex])=>[0,0,0,1,1,1,...hex.match(/../g).map(v=>parseInt(v,16)/255),0,0]));
- let refreshing=false,lod,boxVertices,medium=false;
+ let refreshing=false,lod,boxVertices,lodActive=false;
  const buildingBuffers=[];
  let meshes=batches.map((instances,index)=>{
  const k=index>=7?0:index%3,dynamic=index===3||index===4;
@@ -220,7 +227,7 @@ function init(){
    gl.uniform3fv(gl.getUniformLocation(light,'shadowDir'),dir);
    gl.clear(gl.DEPTH_BUFFER_BIT);
    meshes.forEach((draw,i)=>{
-     if(i===0&&medium&&!refreshing)lod.draw();
+     if(i===0&&lodActive&&!refreshing)lod.draw();
      else if(i!==3&&i!==4)draw()
    });
    renderCars(light);
@@ -229,7 +236,7 @@ function init(){
  daylight.collect();
  mapEditor.refresh=groundChanged=>{
    lod?.invalidate();
-   medium=false;
+   lodActive=false;
    minimap.invalidate();
    if(groundChanged){
      gl.activeTexture(gl.TEXTURE4);
@@ -253,10 +260,10 @@ function init(){
  const profile=graphicsProfiles[preferences.graphics];
  const resized=shadowSize!==profile.shadow;
  if(resized)resizeShadows();
- const useLOD=preferences.graphics==='medium'&&!mapEditor.active;
- const changed=medium!==useLOD;
- medium=useLOD;
- if(medium&&!lod)lod=createBuildingLOD(boxVertices);
+ const useLOD=!!profile.lod&&!mapEditor.active;
+ const changed=lodActive!==useLOD;
+ lodActive=useLOD;
+ if(lodActive&&!lod)lod=createBuildingLOD(boxVertices);
  daylight.frame(eye,resized||changed);
  gl.bindFramebuffer(gl.FRAMEBUFFER,target);
  if(canvas.width!==width||canvas.height!==height){
@@ -278,7 +285,7 @@ function init(){
  if(!room)buildTraffic(eye);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  if(!room){
    meshes.forEach((draw,i)=>{
-     if(i===0&&medium)lod.draw([eye,c,s,a,b]);
+     if(i===0&&lodActive)lod.draw([eye,c,s,a,b,profile.lod]);
      else draw()
    });
    renderCars(main,eye)

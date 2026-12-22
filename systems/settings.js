@@ -1,7 +1,7 @@
 const optionsPanelEl=document.getElementById('optionsPanel');
 const graphicsProfiles={
- low:{scale:.70,shadow:1024,shadowMinutes:18,outline:0},
- medium:{scale:.85,shadow:2048,shadowMinutes:12,outline:1},
+ low:{scale:.70,shadow:1024,shadowMinutes:18,outline:0,lod:[25,75,180]},
+ medium:{scale:.85,shadow:2048,shadowMinutes:12,outline:1,lod:[50,130]},
  high:{scale:1,shadow:4096,shadowMinutes:6,outline:2}
 };
 const graphicsSelect=document.getElementById('graphicsQuality');

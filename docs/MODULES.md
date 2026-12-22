@@ -238,16 +238,18 @@ zmienia się tylko ich katalog):
 
 ## Szczegółowość budynków
 
-Tylko profil Średnie poza edytorem używa `createBuildingLOD` w `render/renderer.js`.
+Profile Niskie i Średnie poza edytorem używają `createBuildingLOD` w `render/renderer.js`.
 `world/scene.js` i `world/district.js` zapisują zakresy konstrukcji w `buildingSpans`.
 Edytor przy każdej odbudowie uzupełnia `mapEditor.facades` o okna i drzwi.
 Zakresy są rozłączne i uporządkowane według przesunięcia w `batches[0]`
 (początek włącznie, koniec wyłącznie, jednostką jest float, 11 na instancję).
 
-Sektory 24 × 24 m mają trzy poziomy detali. Odległość do sfery sektora
-wyznacza progi 50 i 130 m z histerezą przy oddalaniu. Do cieni trafiają
+Odległość do sfery sektora 24 × 24 m wyznacza poziom detali z histerezą
+przy oddalaniu. Średnie mają progi 50 i 130 m. Niskie mają progi 25, 75
+i 180 m. Za ostatnim progiem Niskie zachowują bryły bez okien i drzwi.
+Do cieni trafiają
 uproszczone konstrukcje ze wszystkich sektorów, także spoza kadru.
-Bufor pełnej geometrii pozostaje dostępny dla edytora i pozostałych profili.
+Bufor pełnej geometrii pozostaje dostępny dla edytora i profilu Wysokie.
 Zmiana mapy unieważnia kopię, a ruch bram aktualizuje obydwa bufory.
 
 ## Indeks kolizji i pomiary CPU
