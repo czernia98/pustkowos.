@@ -71,6 +71,7 @@ const glStub=(()=>{
     bufferData:(t,data)=>{counters.bufferBytes+=data?.byteLength||0},
     bufferSubData:(t,off,data)=>{counters.subBytes+=data.byteLength},
     drawArrays:countDraw,drawArraysInstanced:countDraw,
+    drawElements:(mode,count)=>countDraw(mode,0,count),
   },{
     get(t,k){
       if(k in t)return t[k];
@@ -146,6 +147,7 @@ const ctx={
   cancelAnimationFrame(){},
   addEventListener(){},removeEventListener(){},dispatchEvent(){return true},
   location:{hash:''},
+  matchMedia:()=>({matches:false}),
   innerWidth:1920,innerHeight:1080,devicePixelRatio:1,
   setTimeout,clearTimeout,setInterval,clearInterval,
   structuredClone,atob,btoa,
@@ -264,6 +266,8 @@ function main(){
       if(!source.includes(marker))throw Error('Check path generator');
       source='let benchIterations=0;\n'+source.replace(marker,marker+' benchIterations++;')
     }
+    // Benchmark starts on the map, without waiting for input in the intro menu.
+    if(s==='main.js')run('opening.setup=()=>{}');
     if(s==='main.js'&&flags.has('--profile'))profileRenderer();
     const t=performance.now();
     vm.runInContext(source,ctx,{filename:s});

@@ -107,7 +107,7 @@ const daylight=(()=>{
 })();
 
 // Apply illumination before aerial perspective. Keep indoor lighting independent.
-const districtIllumination=`
+const districtActorLight=`
  float day=solar.x,amber=solar.y,night=solar.z;
  vec3 moonlight=base*vec3(.255,.335,.50)*(.66+.26*lit+.2*max(n.y,0.))+.012;
  vec3 evening=col*mix(vec3(1.),vec3(1.19,.76,.53),amber*tone);
@@ -147,6 +147,8 @@ const districtIllumination=`
    float glow=max(0.,1.-length(delta)*.108);
    col+=vec3(1.,.34,.045)*glow*glow*fireSource.w*(.51+night);
  }
+`;
+const districtIllumination=districtActorLight+`
  if(T==96.)col=C;
  if(T==97.)col=mix(vec3(1.,.98,.49),C,smoothstep(-.5,.04,local.y))*(1.-.24*smoothstep(.22,.5,local.y));
  if(T==98.)col=mix(col,base,.29)+.056*wash;
