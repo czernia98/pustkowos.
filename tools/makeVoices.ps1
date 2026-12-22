@@ -57,4 +57,4 @@ for($i=0;$i -lt $sentences.Count;$i++){
  $reader.Dispose();$stream.Dispose()
 }
 $engine.Dispose()
-[IO.File]::WriteAllText((Join-Path $pwd "voices.js"),"const voiceClips="+($clips|ConvertTo-Json -Compress)+";")
+[IO.File]::WriteAllText((Join-Path $pwd "data/voices.js"),"const voiceClips="+($clips|ConvertTo-Json -Compress)+";")

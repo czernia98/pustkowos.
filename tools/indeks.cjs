@@ -1,5 +1,5 @@
 const fs=require('fs');
-const src=['map.js','geodata.js','stadion.js','district.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n');
+const src=['world/map.js','data/geodata.js','world/stadion.js','world/district.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n');
 const {roads,paths,aisles,parking,buildings,district,sportsBuildings,solarRows}=Function(src+';districtRoads();return {roads,paths,aisles,parking,buildings,district,sportsBuildings,solarRows}')()
 const objects=[],r=v=>Math.round(v*100)/100,local=(x,z)=>[r((x-440)*.44),r((z-222)*.44)];
 function rect([x,z,w,d,a]){
@@ -11,7 +11,7 @@ function add(p,source,name=''){
  let [x,y]=center(p),id='B'+String(objects.length+1).padStart(3,'0');
  objects.push({id,x,y,p,source,name})
 }
-buildings.forEach((b,i)=>add(rect(b),'map.js #'+i,({1:'Żabka',9:'Blok 49',12:'Jubilatka'})[i]||b[7]))
+buildings.forEach((b,i)=>add(rect(b),'world/map.js #'+i,({1:'Żabka',9:'Blok 49',12:'Jubilatka'})[i]||b[7]))
 const names={112:'Kościół',424:'Szkoła • część wschodnia',425:'Szkoła • część zachodnia',136:'Szkoła • 34a',57:'Szkoła • klasy 1–3'};
 const rest=[];
 district.structures.forEach(({p},i)=>{
@@ -19,13 +19,13 @@ district.structures.forEach(({p},i)=>{
  if(e>-106&&e<140&&s>-68&&s<138&&['m','h'].includes(kind))return;
  rest.push({p,i,e,s})
 })
-for(let i of [112,424,425,136,57])add(rest.find(o=>o.i===i).p,'geodata.js #'+i,names[i]);
-add(district.greens.find(([k,p])=>k==='swimming_pool'&&p.length>6)[1].slice(0,-1),'district.js NEMO','Baseny NEMO');
+for(let i of [112,424,425,136,57])add(rest.find(o=>o.i===i).p,'data/geodata.js #'+i,names[i]);
+add(district.greens.find(([k,p])=>k==='swimming_pool'&&p.length>6)[1].slice(0,-1),'world/district.js NEMO','Baseny NEMO');
 rest.sort((a,b)=>Math.floor(a.s/65)-Math.floor(b.s/65)||a.e-b.e);
-for(let {p,i} of rest)if(!names[i])add(p,'geodata.js #'+i,i===111?'Stary kościół':'')
-add(sportsBuildings[0],'stadion.js 36C','Bank Spółdzielczy • 36C')
-add(sportsBuildings[1],'stadion.js 36B','Ośrodek zdrowia • 36B')
-fs.writeFileSync('numery-budynkow.json',JSON.stringify(objects,null,1))
+for(let {p,i} of rest)if(!names[i])add(p,'data/geodata.js #'+i,i===111?'Stary kościół':'')
+add(sportsBuildings[0],'world/stadion.js 36C','Bank Spółdzielczy • 36C')
+add(sportsBuildings[1],'world/stadion.js 36B','Ośrodek zdrowia • 36B')
+fs.writeFileSync('data/numery-budynkow.json',JSON.stringify(objects,null,1))
 let out='';
 const points=p=>p.map(a=>a.join(',')).join(' ');
 function poly(p,c){out+='<polygon points="'+points(p)+'" fill="'+c+'"/>'}
@@ -74,8 +74,8 @@ for(let o of objects){
 }
 console.log(objects.length,moved,max,objects.filter(o=>o.name).map(o=>o.id+' '+o.name))
 let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="-710 -415 1320 1170" font-family="Arial,sans-serif" font-weight="bold">'+out+'<g class="leaders" pointer-events="none">'+leaders+'</g>'+labels+'</svg>';
-fs.writeFileSync('Mapa-budynkow.svg',svg)
-fs.writeFileSync('Mapa-budynkow.html',`<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pustków • Indeks zdjęć</title>
+fs.writeFileSync('data/Mapa-budynkow.svg',svg)
+fs.writeFileSync('data/Mapa-budynkow.html',`<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pustków • Indeks zdjęć</title>
 <style>*{box-sizing:border-box}body{margin:0;font:15px system-ui;background:#ecf1ee;display:flex;flex-direction:column;height:100dvh}header,footer{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#133d49;color:white;padding:11px 16px}b{margin-right:auto}button,input{font:inherit;border:none;padding:8px 11px;border-radius:6px}button{background:#ace7cd;color:#133d49;cursor:pointer}input{width:98px}main{flex:1;min-height:0}svg{width:100%;height:100%;touch-action:none;cursor:grab}svg.hide g[data-id]:not(.active),svg.hide .leaders{display:none}g[data-id],polygon[id]{cursor:pointer}.active rect,polygon.active{fill:#df3822;stroke:#ffdd50;stroke-width:.7}footer{font-size:13px}#msg{flex:1}a{color:white}</style>
 <header><b>PUSTKÓW–OSIEDLE</b><form><input aria-label="Numer" placeholder="np. B015"><button>Szukaj</button></form><button id="minus">−</button><button id="plus">+</button><button id="home">Całość</button><button id="core">Osiedle</button><button id="toggle">Etykiety</button></header>
 <main>${svg}</main><footer><span id="msg">Kliknij numer lub budynek. Przeciągaj mapę i powiększaj kółkiem myszy.</span><button id="copy" disabled>Kopiuj numer</button><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a></footer>
@@ -103,4 +103,4 @@ document.getElementById('home').onclick=()=>{cx=-50;cy=170;w=1320;show()};
 document.getElementById('core').onclick=()=>{cx=10;cy=28;w=306;show()};
 document.getElementById('plus').onclick=()=>zoom(.6);document.getElementById('minus').onclick=()=>zoom(1.67)
 </script></html>`)
-fs.writeFileSync('indeks-test.html','<style>*{margin:0}svg{width:100%;height:100%}</style>'+svg.replace('-710 -415 1320 1170','-144 -88 322 244'))
+fs.writeFileSync('data/indeks-test.html','<style>*{margin:0}svg{width:100%;height:100%}</style>'+svg.replace('-710 -415 1320 1170','-144 -88 322 244'))

@@ -1,8 +1,8 @@
 // Native audio keeps local MP3 playback working on file:// URLs.
 const sound=(()=>{
- const burp=new window.Audio("burp.mp3");
+ const burp=new window.Audio("assets/burp.mp3");
  burp.preload="auto";
- const droneAudio=new window.Audio("drone.mp3");
+ const droneAudio=new window.Audio("assets/drone.mp3");
  droneAudio.preload="auto";droneAudio.loop=true;
  droneAudio.onerror=()=>{droneAudio=null};
  let ac,master,music,fx,noise,roll,chain,voice,voicePan,speaker,ambient,voices;
@@ -44,7 +44,7 @@ const sound=(()=>{
      let data=noise.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
      roll=gain(fx,0);chain=filtered(roll,560,.68);chain.src.start();
      nextJet=ac.currentTime+8;nextVoice=ac.currentTime+2;nextBird=ac.currentTime+.45;
-     music=new window.Audio('music background.mp3');music.loop=true;
+     music=new window.Audio('assets/music background.mp3');music.loop=true;
      music.onerror=()=>{music=null;hud.textContent='Muzyka niedostępna · efekty włączone'};
      // Spread voice decoding across tasks so input and drawing can continue.
      function decodeNext(i){

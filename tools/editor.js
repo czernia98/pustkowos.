@@ -209,7 +209,7 @@ const mapEditor=(()=>{
    const data={version:1,edits},snapshot=JSON.stringify(edits);
    try{
      if(boot){
-       const r=await fetch('/map-edits.json',{method:'PUT',headers:{'Content-Type':'application/json','If-Match':revision},body:JSON.stringify(data,null,2)});
+       const r=await fetch('data/map-edits.json',{method:'PUT',headers:{'Content-Type':'application/json','If-Match':revision},body:JSON.stringify(data,null,2)});
        if(!r.ok)throw Error(r.status===409?'Plik zmieniono na dysku. Wyeksportuj kopię.':'Błąd zapisu '+r.status);
        revision=await r.text()
      }else{
