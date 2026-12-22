@@ -188,3 +188,37 @@ zmienia się tylko ich katalog):
   albo `tools/Edytor.cmd` → `editor-server.cjs` dla edytora).
 - `tools/Wyslij-mape.cmd` — **awaryjny** manualny push pinned commita,
   nie workflow.
+
+## Indeks kolizji i pomiary CPU
+
+`world/scene.js` rejestruje obrócone prostokąty z `area()` w siatkach
+o komórkach 6 m. Współrzędne i promień wywołań `solid.hit(x,z,r,y)`
+i `clear.hit(x,z,r)` są w jednostkach mapy, wysokość jest w metrach.
+`clear` rezerwuje teren podczas budowy świata. Przemalowanie dróg w edytorze
+nie zmienia rezerwacji. `solid.addSpecial(test)` rejestruje osobne predykaty
+np. bram garaży, sprawdzane na bieżąco. Promienie powyżej 4 dla `solid`
+lub 5 dla `clear` uruchamiają pełny skan.
+
+Narzędzia Node uruchamia się z korzenia repo, bez instalowania pakietów.
+
+| Polecenie | Wynik |
+|---|---|
+| `node tools/test-collisions.cjs` | Izolowany test obu indeksów na obrysach z geodanych |
+| `node tools/measure.cjs` | CPU i statystyki wywołań WebGL z indeksem |
+| `node tools/measure.cjs --scan` | Ten sam scenariusz z pełnym skanem, indeks nadal powstaje przy starcie |
+| `node tools/measure.cjs --verify` | Porównanie każdego zapytania z pełnym skanem podczas budowy i symulacji |
+| `node tools/measure.cjs --profile` | Czasy funkcji i klatek z aktywnym A*, można połączyć z `--scan` |
+
+Porównuj te same scenariusze w osobnych procesach, najlepiej w kilku
+powtórzeniach. Stałe ziarno, klawisz W i krok 1/60 s obowiązują dla trzech
+kolejnych odcinków po 300 klatek. Pierwszy obejmuje rozgrzewkę. Sprawdź
+przemieszczenie gracza i liczbę iteracji A*. Profilowanie dodaje narzut,
+a tryb weryfikacji wykonuje obie wersje każdego zapytania. Do porównań
+czasu całej klatki używaj przebiegów bez obu tych opcji.
+
+`selfMs` pomija czas innych profilowanych funkcji wywołanych wewnątrz,
+`inclusiveMs` go uwzględnia. `heapDelta` to zmiana rozmiaru użytej sterty
+w bajtach, zależna również od GC. `uploadBytes` sumuje dane buforów
+przekazane przez `bufferData` i `bufferSubData`. WebGL, DOM i Canvas2D są
+symulowane. Raster podłoża jest pusty, więc rozmieszczenie roślin może
+się różnić od gry. Wyniki nie mierzą czasu GPU ani FPS w przeglądarce.

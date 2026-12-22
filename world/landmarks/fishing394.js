@@ -81,7 +81,7 @@ function fishing394(p){
  fixedLevel=elevation(X,Z);
  roof(p,3.1+fixedLevel);
  area(X,Z,9.6/scale,6.8/scale,FISH_ANGLE);
- solid.push(fishingBlocked);
+ solid.addSpecial(fishingBlocked);
  const at=(u,d,angle=0)=>frame(...localMap(...fishingWorld(u,d)),FISH_ANGLE+angle);
  const front=at(0,0),B=(u,y,d,...args)=>front(u,y,-d,...args);
  const metal='343c3e',white='eeeadd',green='184936';

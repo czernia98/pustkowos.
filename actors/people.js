@@ -24,7 +24,7 @@ function populateStreets(){
    if(line.length>18)lines.push({line,penalty:group===roads?30:0})
  }
  function clearPoint(X,Z){
-   return inside(X,Z)&&!solid.some(t=>t(X,Z,.85,1.5))&&!parkedCars.some(c=>Math.hypot(c.x-X,c.z-Z)*scale<2.58)
+   return inside(X,Z)&&!solid.hit(X,Z,.85,1.5)&&!parkedCars.some(c=>Math.hypot(c.x-X,c.z-Z)*scale<2.58)
  }
  function routeAt(e,s){
    const [cx,cz]=localMap(e,s);

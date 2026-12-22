@@ -19,7 +19,7 @@ function visibleFrom(a,b,range){
  if(d>range)return false;
  for(let i=1;i<d;i+=.75){
    const X=a.x+dx*i/d,Z=a.z+dz*i/d;
-   if(solid.some(test=>test(X,Z,0,1.5)))return false
+   if(solid.hit(X,Z,0,1.5))return false
  }
  return true
 }
@@ -50,7 +50,7 @@ function deployPatrol(){
 function policeStep(p,goal,dt){
  const dx=goal[0]-p.x,dz=goal[1]-p.z,d=Math.hypot(dx,dz);
  if(d*scale<.14){p.drivingWalk=false;return true}
- const open=(X,Z)=>!trafficSolid(X,Z)&&!solid.some(t=>t(X,Z,.62,1.65));
+ const open=(X,Z)=>!trafficSolid(X,Z)&&!solid.hit(X,Z,.62,1.65);
  if(townTime>=p.navAt||!p.way){
    p.navAt=townTime+.45;p.way=goal;
    const n=Math.ceil(d*scale/.44);

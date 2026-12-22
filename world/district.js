@@ -234,7 +234,7 @@ function makeDistrict(){
    if(U>-46&&U<20&&V<36&&V>(U<-21?-16:-36))continue;
    if((e>-63&&e<12&&s>436&&s<498)||(e>-52&&e<15&&s>387&&s<444)||(e>-15&&e<21&&s>298&&s<365)||(e>51&&e<71&&s>260&&s<274))continue;
    const [x,z]=localMap(e,s);
-   if(solid.some(test=>test(x,z,4,1)))continue;
+   if(solid.hit(x,z,4,1))continue;
    const ix=Math.floor((x+1200)*atlasScale),iz=Math.floor((z+700)*atlasScale);
    if(pixels[(iz*4096+ix)*4+3])continue;
    // These two surveyed trees form the pair of tall pines in front of the post office.

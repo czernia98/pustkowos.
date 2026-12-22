@@ -124,7 +124,6 @@ const mapEditor=(()=>{
  }
  function repaint(){
    g.save();g.resetTransform();g.clearRect(0,0,4096,4096);g.restore();sportsSurfaces();
-   const count=clear.length;
    for(const edge of [true,false])paths.forEach(r=>line(r,true,edge));
    roads.forEach(r=>line(r,false,true));
    aprons.forEach(p=>paintRect(...p,'#ff0000'));
@@ -137,7 +136,6 @@ const mapEditor=(()=>{
        paintRect(x+p*Math.cos(a*rad),z+p*Math.sin(a*rad),.32,d-.4,a,'#0000ff')
      }
    }
-   clear.length=count
  }
  function validate(doc){
    const valid=n=>Number.isFinite(n)&&Math.abs(n)<5000;

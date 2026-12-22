@@ -124,6 +124,6 @@ function outdoorPool(){
  }
  area(...basinCenter,56/scale,25/scale,-28,.96);
  const [x,z]=basinCenter;
- solid.push((X,Z,r=0,Y=1)=>Y<=2.1&&Math.abs((X-x)*.88295-(Z-z)*.46947)<28/scale+r&&Math.abs((X-x)*.46947+(Z-z)*.88295)<12.5/scale+r);
+ solid.addSpecial((X,Z,r=0,Y=1)=>Y<=2.1&&Math.abs((X-x)*.88295-(Z-z)*.46947)<28/scale+r&&Math.abs((X-x)*.46947+(Z-z)*.88295)<12.5/scale+r);
  fixedLevel=null
 }

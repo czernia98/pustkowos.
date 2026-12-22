@@ -55,7 +55,7 @@ function updateThrows(dt){
          if(b.age>.63||h<floor)list.splice(i,1);
          continue
        }
-       const blocked=h<floor+.065||!inside(b.x,b.z)||solid.some(test=>test(b.x,b.z,.13,h))||
+       const blocked=h<floor+.065||!inside(b.x,b.z)||solid.hit(b.x,b.z,.13,h)||
          (h<1.6&&(trafficSolid(b.x,b.z)||parkedCars.some(car=>{
            const dx=(b.x-car.x)*scale,dz=(b.z-car.z)*scale,c=Math.cos(car.a),s=Math.sin(car.a);
            return Math.abs(dx*c+dz*s)<.98&&Math.abs(dz*c-dx*s)<2.13
