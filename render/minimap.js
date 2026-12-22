@@ -58,7 +58,10 @@ const minimap=(()=>{
    pen.restore();dirty=false
  }
  const shops=buildings.filter(b=>['market','zabka'].includes(b[8])).map(([x,z])=>({x,z}));
+ const [fishX,fishZ]=localMap(...fishingWorld(0,3.3));
+ shops.push({x:fishX,z:fishZ});
  const icons={
+   drone:new Path2D('M-3 -3L3 3 M-3 3L3 -3 M-2 -4a2 2 0 1 1 -4 0a2 2 0 1 1 4 0 M6 -4a2 2 0 1 1 -4 0a2 2 0 1 1 4 0 M-2 4a2 2 0 1 1 -4 0a2 2 0 1 1 4 0 M6 4a2 2 0 1 1 -4 0a2 2 0 1 1 4 0'),
    shop:new Path2D('M-6 -2H6L4 5H-4Z M-3 -2L-1 -5 M3 -2L1 -5 M-1 1V2 M1 1V2'),
    bike:new Path2D('M-1 2A3 3 0 1 1 -7 2A3 3 0 1 1 -1 2 M7 2A3 3 0 1 1 1 2A3 3 0 1 1 7 2 M-4 2L-2 -3L0 2H-4 M0 2L3 -3L4 2 M-3 -3H3L2 -5H4'),
    cross:new Path2D('M-5 0H5 M0 -5V5'),
@@ -72,6 +75,7 @@ const minimap=(()=>{
  }
  function markers(badge){
    shops.forEach(p=>badge(p,'shop','#22734f'));
+   badge(pilot,'drone','#7043a0');
    if(!bike.mounted)badge(bike,'bike','#176784');
    if(ambulance.lights)badge(ambulance,'cross','#c23e34');
    if(patrol.alarm)badge(patrol,'alert','#245bb2');
