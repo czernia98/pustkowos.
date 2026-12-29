@@ -29,25 +29,29 @@ function game(job='walk'){
    daylight:{day:0,hour:9,restore(day,hour){Object.assign(this,{day,hour})}},
    districtLife:{entrances:[[35,0],[46,0]],*path(a,b){return {length:1,at:()=>b}}},
    sound:{converse(){},memory(p,ids){for(const id of ids)assert.ok(lines[id],id);spoken.push(ids.join(' '))}},
-   memoryVoices:{lines},visibleFrom:(a,b,r)=>!a.wall&&Math.hypot(a.x-b.x,a.z-b.z)<=r,
-   rescueDistance:(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),nearWalker:()=>residents[1],
+   memoryVoices:{lines},solid:{hit:()=>false},shopFloor:()=>0,
+   rescueDistance:(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),
  });
  const run=s=>vm.runInContext(s,env);
+ const police=read('actors/police.js'),gameplay=read('systems/gameplay.js'),people=read('actors/people.js');
+ run(police.slice(police.indexOf('function visibleFrom('),police.indexOf('function reportCrime(')));
+ run(gameplay.slice(gameplay.indexOf('function facing('),gameplay.indexOf('function targetNPC(')));
+ run(people.slice(people.indexOf('function nearWalker('),people.indexOf('function updatePeople(')));
  run(read('actors/talk.js').split('// Seated residents')[0]);
  for(const f of ['actors/neighbours.js','systems/estateMemory.js'])run(read(f));
  run('estateMemory.restore();neighbours.setup();estateMemory.setup()');
  return {env,run,m:run('estateMemory'),n:run('neighbours'),residents,clear,spoken}
 }
-function collision(job){
+function collision(job,withWitness=false){
  const {env,run,m,residents,spoken}=game(job),p=residents[1];
  if(job==='driver')p.job='walk'; // The former driver takes over a walking route.
  env.cashier.inCar=true;
  Object.assign(env,{reportCrime(){},clamp:(v,a,b)=>Math.max(a,Math.min(v,b)),shoutIndex:0});
  env.sound.protest=()=>{};
- const people=read('actors/people.js'),gameplay=read('systems/gameplay.js'),bike=read('actors/bike.js');
+ if(withWitness)Object.assign(residents[2],{x:0,z:1});
+ const people=read('actors/people.js'),bike=read('actors/bike.js');
  run(bike.slice(bike.indexOf('function bikeCameraYaw('),bike.indexOf('function ride(')));
  run(people.slice(people.indexOf('function updatePeople('),people.indexOf('function drawPeople(')));
- run(gameplay.slice(gameplay.indexOf('function facing('),gameplay.indexOf('function targetNPC(')));
  Object.assign(env.bike,{mounted:true,speed:5,z:0,angle:0,air:0,look:0});
  run('checkImpacts()');
  assert.equal(p.hit,env.townTime);
@@ -55,6 +59,75 @@ function collision(job){
    env.bike.z=env.z=z;env.townTime+=seconds;m.tick(.05)
  }
  return {env,m,residents,spoken,p,step}
+}
+function pressT(env){
+ const main=read('main.js');
+ Object.assign(env,{keys:new Set(),opening:{},developerPanel:{},minimap:{},optionsPanelEl:{},pack:{}});
+ env.sound.begin=env.sound.controls=()=>{};
+ vm.runInContext(main.slice(main.indexOf('onkeydown=e=>'),main.indexOf('onkeyup=e=>')),env);
+ env.onkeydown({code:'KeyT'})
+}
+for(const job of ['walk','customer']){
+ const {env,m,residents,p,step}=collision(job,true),witness=residents[2];
+ step(-13,2);
+ env.bike.mounted=false;
+ p.x=6;
+ step(2,5);
+ assert.equal(m.hint(),'T · Odpowiedz');
+ p.x=1;
+ residents.reverse();
+ assert.equal(m.hint(),'T · Przeproś za potrącenie',job);
+ pressT(env);
+ assert.equal(p.memory.events[0].apology,true);
+ assert.equal(witness.memory.events[0].apology,undefined);
+ storage.clear()
+}
+for(const job of ['walk','customer'])for(const reverse of [false,true]){
+ for(const scenario of ['prosto','obrót','ściana','odległość','remis']){
+   const {env,m,residents,p,step}=collision(job,true),q=residents[2];
+   Object.assign(q,{x:2,z:0});
+   env.bike.x=2;
+   env.checkImpacts();
+   assert.equal(q.hit,env.townTime);
+   if(reverse)residents.reverse();
+   env.bike.mounted=false;
+   step(2,5);
+   if(scenario==='obrót')env.yaw=Math.PI/4;
+   if(scenario==='ściana')env.solid.hit=(x,z)=>x===0&&z===1;
+   if(scenario==='odległość')Object.assign(q,{x:0,z:1});
+   if(scenario==='remis')p.x=-2;
+   const expected=scenario==='prosto'||scenario==='remis'?p:q;
+   assert.equal(m.hint(),'T · Przeproś za potrącenie');
+   pressT(env);
+   for(const person of [p,q]){
+     const injury=person.memory.events.find(e=>e.direct);
+     assert.equal(!!injury.apology,person===expected,job+' '+scenario)
+   }
+   storage.clear()
+ }
+}
+for(const job of ['walk','customer']){
+ const {env,m,p}=collision(job);
+ function unavailable(){
+   assert.equal(m.hint(),'');
+   assert.equal(m.talk(),false)
+ }
+ env.z=2;env.bike.mounted=false;
+ unavailable(); // upadek
+ env.townTime+=5;env.bike.mounted=true;
+ unavailable();
+ env.bike.mounted=false;env.z=3.21;
+ unavailable();
+ env.z=-2;
+ unavailable();
+ env.z=3.2;
+ if(job==='customer'){
+   Object.assign(p,{next:6,wait:4,service:env.townTime});
+   unavailable();
+   p.next=0
+ }
+ assert.equal(m.hint(),'T · Przeproś za potrącenie');
+ storage.clear()
 }
 for(const job of ['walk','customer','driver']){
  const {env,m,residents,spoken,p,step}=collision(job);
@@ -162,7 +235,7 @@ for(const reason of ['leave','busy','apology','expiry']){
  if(reason==='expiry')env.daylight.day+=6;
  if(reason==='apology'){
    env.bike.mounted=false;
-   env.z=2;
+   env.z=2;env.townTime+=1.4;
    assert.ok(m.talk())
  }
  const distance=reason==='leave'?13:6;
@@ -194,10 +267,10 @@ for(const outcome of ['open','nearby','apology','expiry']){
  storage.clear()
 }
 const {env,m,n,residents,spoken}=game(),[,a,b,c,d,e]=residents;
-b.x=2;b.wall=true;
+b.x=2;env.solid.hit=x=>x===1;
 m.record('fight',a);
 assert.equal(b.memory.events.length,0);
-b.wall=false;
+env.solid.hit=()=>false;
 for(const [p,q] of [[a,b],[b,c],[c,d],[d,e]])m.share(p,q);
 assert.equal(d.memory.events[0].path.length,4);
 assert.equal(e.memory.events.length,0);
@@ -210,7 +283,7 @@ m.record('bike',a);
 env.x=15;env.townTime+=20;m.tick(.1);
 env.bike.mounted=true;env.x=1;env.townTime++;m.tick(.1);
 assert.ok(a.dodge);assert.ok(spoken.includes('bike1'));
-env.bike.mounted=false;assert.ok(m.talk());
+env.bike.mounted=false;env.yaw=-Math.PI/2;env.townTime+=2;assert.ok(m.talk());
 assert.equal(a.memory.events[0].calm,3);
 n.tick(1.1);assert.ok(n.talk());assert.ok(n.carrying);
 n.drop();assert.ok(!n.carrying);assert.ok(n.use());

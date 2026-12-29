@@ -135,8 +135,14 @@ function startleWalkers(source,victim){
  }
 }
 function nearWalker(){
- if(fly||bike.mounted||!health||meal||holdingBottle()||shopFloor(x,z))return;
- return residents.find(p=>freeWalker(p)&&!(p.runUntil>townTime)&&facing(p)>.65&&visibleFrom(p,{x,z},3.2))
+ if(!canTalkOnFoot())return;
+ return residents.find(p=>freeWalker(p)&&inTalkingRange(p))
+}
+function canTalkOnFoot(){
+ return !fly&&!bike.mounted&&health&&!meal&&!holdingBottle()&&!shopFloor(x,z)
+}
+function inTalkingRange(p,aim=facing(p)){
+ return !(p.runUntil>townTime)&&aim>.65&&visibleFrom(p,{x,z},3.2)
 }
 function updatePeople(dt){
  townTime+=dt;

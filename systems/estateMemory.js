@@ -273,12 +273,25 @@ const estateMemory=(()=>{
    }
  }
  function target(){
-   if(fly||bike.mounted||drone.view)return;
-   const p=nearWalker();
-   if(!p?.memory||p.busy)return;
-   const e=injury(p);
-   if(e&&!e.apology&&e.calm<3)return {p,e};
-   if(reply?.p===p&&reply.until>townTime)return {p}
+   if(drone.view||!canTalkOnFoot())return;
+   let best,answer;
+   for(const p of residents){
+     if(!p.memory||!canWarn(p))continue;
+     if(p.job==='customer'&&p.next===6&&p.wait>0)continue;
+     const e=injury(p);
+     if(!e||e.apology||e.calm>=3){
+       if(p.job==='walk'&&reply?.p===p&&reply.until>townTime&&inTalkingRange(p))answer={p};
+       continue
+     }
+     const aim=facing(p);
+     if(!inTalkingRange(p,aim))continue;
+     const distance=dist(p,player());
+     if(!best||aim>best.aim||aim===best.aim&&
+       (distance<best.distance||distance===best.distance&&p.id<best.p.id)){
+       best={p,e,aim,distance}
+     }
+   }
+   return best||answer
  }
  function talk(){
    const t=target();if(!t)return false;
