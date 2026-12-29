@@ -49,6 +49,7 @@ function listen(){
 }
 function speak(p,i,loud=false){
   if(!ac||!clips[i])return;
+  speechRequest++;
   if(voice)voice.stop();
   let source=ac.createBufferSource();voice=source;speaker=p;source.buffer=clips[i];
   voicePan=pan(voices,0);source.volume=gain(voicePan,0);source.loud=loud;source.connect(source.volume);
@@ -59,7 +60,7 @@ function speak(p,i,loud=false){
 }
 function protestSfx(p,i){answer=null;speak(p,12+i,true)}
 function converse(p,q){
-  if(benchStories.speaking||!ac||voice||distance(p)>11.5||shopFloor(x,z)||townTime<checkout.until)return;
+  if(estateMemory.speaking||benchStories.speaking||!ac||voice||distance(p)>11.5||shopFloor(x,z)||townTime<checkout.until)return;
   const id=dialogTurn++%2?3:0;
   if(!clips[id]||!clips[id+1])return;
   answer={p:q,id:id+1};

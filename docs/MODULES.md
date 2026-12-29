@@ -4,7 +4,7 @@
 
 Gra jest **vanilla WebGL2**: brak frameworka, brak buildu, brak zależności.
 Stronę tworzy jeden dokument `index.html` (korzeń repo = korzeń strony
-`czernia98.github.io/pustkowos./`), który ładuje 57 **klasycznych**
+`czernia98.github.io/pustkowos./`), który ładuje 60 **klasycznych**
 `<script src=…>` w stałej kolejności. Każdy plik deklaruje top-level
 `const`/`let`/`function`, które są **globalne dla całej gry** — pliki
 odwołują się do siebie bezpośrednio po nazwie, a **kolejność ładowania
@@ -39,12 +39,12 @@ używa natywnego `window.Audio` (MP3) + głosów w base64.
 | **korzeń** | `index.html` (UI + lista `<script>`), `main.js` (pętla gry, rejestr systemów), `gameplay.css`, `AGENTS.md`, `.gitignore` |
 | `world/` | `map`, `stadion`, `orlik`, `kosciol`, `district`, `galleryBlocks`, `nemo`, `shops`, `scene` |
 | `world/landmarks/` | `fishing394`, `postOffice393`, `market305`, `garages304`, `church298` — jeden plik = jeden budynek (twarde okno, patrz niżej) |
-| `data/` | `npcProfiles.js`, **generowane:** `geodata.js`, `voices.js`, `numery-budynkow.json`, `Mapa-budynkow.svg/.html`, `indeks-test.html`; **surowe:** `pustkow.osm`, `budynki.gml`, `grunt.asc`, `dachy.asc`; **edycje:** `map-edits.json` |
+| `data/` | `npcProfiles.js`, **generowane:** `geodata.js`, `voices.js`, `memoryVoices.js`, `numery-budynkow.json`, `Mapa-budynkow.svg/.html`, `indeks-test.html`; **surowe:** `pustkow.osm`, `budynki.gml`, `grunt.asc`, `dachy.asc`; **edycje:** `map-edits.json` |
 | `assets/` | wszystkie `.mp3` i `.png` (`burp`, `drone`, `music background`) |
-| `actors/` | `npcPopulation`, `trafficLanes`, `cars`, `traffic`, `bike`, `drone`, `hero`, `mother`, `ko`, `people`, `talk`, `cat`, `dog`, `pigeon`, `police`, `ambulance`, `ambulance/crew`, `districtLife` |
-| `systems/` | `daylight`, `store`, `fishing/shop`, `mushrooms`, `batons`, `clock`, `audio`, `audio/music`, `audio/sfx`, `throwing`, `gameplay`, `developer`, `settings`, `bedroom`, `opening` |
+| `actors/` | `npcPopulation`, `trafficLanes`, `cars`, `traffic`, `bike`, `drone`, `hero`, `mother`, `ko`, `people`, `talk`, `cat`, `dog`, `pigeon`, `police`, `ambulance`, `ambulance/crew`, `districtLife`, `neighbours` |
+| `systems/` | `daylight`, `store`, `fishing/shop`, `mushrooms`, `batons`, `clock`, `audio`, `audio/music`, `audio/sfx`, `throwing`, `gameplay`, `developer`, `settings`, `bedroom`, `opening`, `estateMemory` |
 | `render/` | `faceGenerator`, `npcRenderer`, `shaders`, `renderer`, `minimap` |
-| `tools/` | `Twarze.html`, `twarze.js`, `test-npc.cjs`, `editor-server.cjs`, `editor.js`, `editor.css`, `Edytor.cmd`, `Edytor.html`, `Zasieg.html`, `Mapa-6230191.bundle`, `import-map.cjs`, `indeks.cjs`, `makeVoices.ps1`, `Wyslij-mape.cmd` |
+| `tools/` | `Twarze.html`, `twarze.js`, `test-npc.cjs`, `editor-server.cjs`, `editor.js`, `editor.css`, `Edytor.cmd`, `Edytor.html`, `Zasieg.html`, `Mapa-6230191.bundle`, `import-map.cjs`, `indeks.cjs`, `makeVoices.ps1`, `makeMemoryVoices.ps1`, `memoryLines.json`, `test-estate-memory.cjs`, `Wyslij-mape.cmd` |
 | `docs/` | `MODULES.md`, `RESTRUCTURE.md`, `MAPA.md`, `EDYTOR.md`, `RYBAK.md`, `CATS.md`, `PSY.md`, `GOLEBIE.md` |
 
 `tools/` nie jest serwowane grze — to lokalna infrastruktura (edytor,
@@ -74,7 +74,7 @@ przy rozbudowie lub zmień wersję i dodaj migrację. Atlas PNG zawiera
 portrety od przodu z ubraniem, 16 × 16 pól po 128 px, wierszami od
 lewego górnego rogu. Model 3D powstaje osobno z tych samych cech.
 
-## Kolejność ładowania (57 slotów — stan docelowy)
+## Kolejność ładowania (60 slotów — stan docelowy)
 
 Pogrubione = pliki nowe. **[OKNO]** = twarde okno: plik **musi** tam być.
 Zmiana miejsca istniejącego pliku = błąd (tabela jest 1:1 z historią
@@ -138,7 +138,10 @@ kolejności dzisiejszego `index.html`).
 | 54 | `systems/bedroom.js` | Pokój, rekwizyty, pozy i kadry po wczytaniu modeli bohatera i Matki. |
 | 55 | `systems/opening.js` | Reżyseria intro po definicji pokoju, przed startem gry. Korzysta z `systems/opening.css`. |
 | 56 | `render/npcRenderer.js` | program WebGL2 i animowane siatki po definicjach aktorów, przed init |
-| 57 | `main.js` | **pętla gry**: `tick(now)`, input (pointer-lock/klawiatura), `reset()`, `valid()`, rejestr systemów; start `tick(last)` |
+| 57 | `data/memoryVoices.js` | **[gen]** teksty i nagrania mieszkańców, przed modułami rozmów o graczu |
+| 58 | `actors/neighbours.js` | Krysia i Jadzia, trasy z districtLife, interakcje i modele zakupów |
+| 59 | `systems/estateMemory.js` | pamięć mieszkańców, plotki, kasa i dialogi przestrzenne po definicjach aktorów i audio |
+| 60 | `main.js` | **pętla gry**: `tick(now)`, input (pointer-lock/klawiatura), `reset()`, `valid()`, rejestr systemów; start `tick(last)` |
 
 ## Intro
 
@@ -166,6 +169,8 @@ a `combat`):
 | 1 | `systems/daylight` | — | `daylight.setup()` | `daylight.tick(dt)` |
 | 2 | `actors/districtLife` | — | `districtLife.setup()` | `districtLife.tick(dt)` |
 | 3 | `actors/people` | `populateStreets()` | — | `people.tick(dt)` |
+| 3a | `actors/neighbours` | dwie seniorki przed init renderera | `neighbours.setup()` po ławce | `neighbours.tick(dt)` |
+| 3b | `systems/estateMemory` | — | `restore()` po daylight.setup, `setup()` po utworzeniu seniorek | `estateMemory.tick(dt)` |
 | 4 | `actors/cat` | — (spawn dynamiczny) | — | `cat.tick(dt)` |
 | 5 | `actors/dog` | — | `spawnDogOwners()` po `districtLife.setup()`, poza wyborem dojeżdżających | `dog.tick(dt)` |
 | 6 | `actors/pigeon` | — | `pigeon.setup()` po pierwszym `reset()` (pozycja gracza) | `pigeon.tick(dt)` |
@@ -226,6 +231,10 @@ zmienia się tylko ich katalog):
   `data/Mapa-budynkow.svg/.html`, `data/indeks-test.html`
 - `tools/makeVoices.ps1` — (PowerShell) generuje `data/voices.js`
   (głosy w base64)
+- `tools/memoryLines.json` → `tools/makeMemoryVoices.ps1` (Windows PowerShell,
+  głosy Microsoft Paulina i Adam, uruchom z korzenia repo) → `data/memoryVoices.js`.
+  Pliku wynikowego nie edytuj ręcznie. Audio dekoduje fragmenty na żądanie.
+  Test domeny i zgodności nagrań uruchamia `node tools/test-estate-memory.cjs`.
 
 ## Reguły wydania
 

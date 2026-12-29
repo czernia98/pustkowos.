@@ -1,0 +1,125 @@
+// Isolated domain tests. No browser, renderer, game loop or installed packages.
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
+const source=read('data/memoryVoices.js');
+const {lines,audio}=JSON.parse(source.slice(source.indexOf('=')+1).trim().slice(0,-1));
+assert.deepEqual(lines,JSON.parse(read('tools/memoryLines.json')));
+for(const k of Object.keys(lines)){
+ assert.equal(audio[k].length,2);
+ for(const clip of audio[k])assert.equal(Buffer.from(clip,'base64').toString('ascii',0,4),'RIFF')
+}
+const storage=new Map();
+function game(job='walk'){
+ const residents=[],clear={},spoken=[];
+ function resident(x,z,dir,job){
+   const id=residents.length;
+   const p={id,profileId:'pool/'+id,x,z,dir,job,appearance:{},step:0,wait:0,hit:-99,route:[[x,z]],direction:1};
+   residents.push(p);return p
+ }
+ const cashier=resident(0,0,0,'cashier');
+ for(let i=0;i<8;i++)resident(i*30,0,0,i?'walk':job);
+ const env=vm.createContext({
+   Math:Object.assign(Object.create(Math),{random:()=>0}),resident,residents,cashier,scale:1,
+   x:0,z:0,yaw:0,voice:null,townTime:1,captionUntil:0,caption:{},health:100,fly:false,
+   benchStories:{},drone:{},bike:{dir:0,x:0},checkout:{until:0},garages:[],
+   throwing:{release:-10},meal:null,fight:{},focused:()=>false,holdingBottle:()=>false,
+   localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)},
+   window:{addEventListener(){},confirm:()=>true},document:{getElementById:()=>clear},
+   clearPoint:()=>true,trafficSolid:()=>false,shopWorld:()=>[0,0],localMap:()=>[500,500],
+   daylight:{day:0,hour:9,restore(day,hour){Object.assign(this,{day,hour})}},
+   districtLife:{entrances:[[35,0],[46,0]],*path(a,b){return {length:1,at:()=>b}}},
+   sound:{converse(){},memory(p,ids){for(const id of ids)assert.ok(lines[id],id);spoken.push(ids.join(' '))}},
+   memoryVoices:{lines},visibleFrom:(a,b,r)=>!a.wall&&Math.hypot(a.x-b.x,a.z-b.z)<=r,
+   rescueDistance:(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),nearWalker:()=>residents[1],
+ });
+ const run=s=>vm.runInContext(s,env);
+ run(read('actors/talk.js').split('// Seated residents')[0]);
+ for(const f of ['actors/neighbours.js','systems/estateMemory.js'])run(read(f));
+ run('estateMemory.restore();neighbours.setup();estateMemory.setup()');
+ return {env,run,m:run('estateMemory'),n:run('neighbours'),residents,clear,spoken}
+}
+for(const job of ['walk','customer','driver']){
+ const {env,run,m,residents,spoken}=game(job),p=residents[1];
+ if(job==='driver')p.job='walk'; // The former driver takes over a walking route.
+ env.cashier.inCar=true;
+ Object.assign(env,{reportCrime(){},clamp:(v,a,b)=>Math.max(a,Math.min(v,b)),shoutIndex:0});
+ env.sound.protest=()=>{};
+ const people=read('actors/people.js'),gameplay=read('systems/gameplay.js'),bike=read('actors/bike.js');
+ run(bike.slice(bike.indexOf('function bikeCameraYaw('),bike.indexOf('function ride(')));
+ run(people.slice(people.indexOf('function checkImpacts('),people.indexOf('function drawPeople(')));
+ run(gameplay.slice(gameplay.indexOf('function facing('),gameplay.indexOf('function targetNPC(')));
+ Object.assign(env.bike,{mounted:true,speed:5,z:0,angle:0,air:0,look:0});
+ run('checkImpacts()');
+ assert.equal(p.hit,env.townTime);
+ env.yaw=Math.PI;
+ env.bike.z=env.z=2;
+ const other=residents[2];
+ other.x=0;other.z=3;
+ const info=m.inspect();
+ env.bike.look=Math.PI;
+ assert.match(m.inspect(),/^NPC 2\n/);
+ other.inCar=true;
+ assert.equal(m.inspect(),info);
+ env.bike.look=0;
+ env.bike.z=env.z=21;
+ assert.match(m.inspect(),/20 m/);
+ env.townTime+=2;env.bike.z=env.z=-13;m.tick(.05);
+ env.townTime+=5;env.bike.z=env.z=6;m.tick(.05);
+ env.townTime+=.05;m.tick(.05);
+ assert.deepEqual({info:info.split('\n')[0],moved:p.x!==0,spoken},{info:'NPC 1',moved:true,spoken:['bike1']});
+ assert.match(info,/Potrącenie/);
+ assert.ok(p.memory.events[0].direct);
+ storage.clear()
+}
+const {env,m,n,residents,spoken}=game(),[,a,b,c,d,e]=residents;
+b.x=2;b.wall=true;
+m.record('fight',a);
+assert.equal(b.memory.events.length,0);
+b.wall=false;
+for(const [p,q] of [[a,b],[b,c],[c,d],[d,e]])m.share(p,q);
+assert.equal(d.memory.events[0].path.length,4);
+assert.equal(e.memory.events.length,0);
+assert.equal(m.visit(),null);
+for(let i=0;i<3;i++){
+ m.purchase('Digit2');m.purchase('Digit2');
+ assert.equal(m.visit(),i===2?'Digit2':null)
+}
+m.record('bike',a);
+env.x=15;env.townTime+=20;m.tick(.1);
+env.bike.mounted=true;env.x=1;env.townTime++;m.tick(.1);
+assert.ok(a.dodge);assert.ok(spoken.includes('bike1'));
+env.bike.mounted=false;assert.ok(m.talk());
+assert.equal(a.memory.events[0].calm,3);
+n.tick(1.1);assert.ok(n.talk());assert.ok(n.carrying);
+n.drop();assert.ok(!n.carrying);assert.ok(n.use());
+n.tick(3);n.tick(2);env.x=35;assert.ok(n.talk());
+const k=residents.at(-2),j=residents.at(-1);
+assert.ok(k.memory.helped);
+env.daylight.hour=16;
+for(let i=0;i<35;i++){env.townTime++;n.tick(1);m.tick(1)}
+assert.ok(j.memory.introduced);
+assert.deepEqual(spoken.filter(k=>k.startsWith('intro')),['intro','intro2','intro3']);
+const loaded=game();
+assert.ok(loaded.residents.at(-1).memory.introduced);
+assert.equal(loaded.m.visit(),'Digit2');
+loaded.env.daylight.day=4;loaded.env.townTime=40;loaded.m.tick(1);
+assert.equal(loaded.residents[4].memory.events.length,0);
+assert.ok(loaded.residents[1].memory.events.length);
+loaded.clear.onclick();assert.equal(loaded.m.visit(),null);
+assert.equal(loaded.residents[1].memory.events.length,0);
+const gossip=game(),[cashier,witness,friend]=gossip.residents;
+gossip.env.x=8;gossip.m.record('fight');
+friend.x=1;gossip.env.daylight.day++;
+gossip.run('meetWalker(residents[1])');
+assert.equal(witness.partner,friend);
+assert.equal(gossip.spoken[0],'that yesterday shop fight');
+gossip.env.x=2;gossip.m.tick(.05);
+gossip.env.townTime+=8;gossip.m.tick(.05);
+assert.equal(gossip.spoken.at(-1),'hush');
+gossip.env.townTime+=4;gossip.m.tick(.05);
+assert.ok(['weather','later'].includes(gossip.spoken.at(-1)));
+gossip.env.daylight.hour=9;gossip.n.tick(2);assert.ok(gossip.n.talk());gossip.n.drop();
+for(let i=0;i<50;i++){gossip.env.townTime++;gossip.n.tick(1)}
+assert.ok(gossip.residents.at(-2).memory.abandoned);
+console.log('OK: głosy, widoczność, trzy przekazania, podsłuch, porzucenie, kasa, rower, przeprosiny, zakupy, przedstawienie, zapis i reset.');
+

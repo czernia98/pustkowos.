@@ -121,7 +121,7 @@ function placeNeighbour(path,mid){
 }
 function startleWalkers(source,victim){
  for(const p of residents){
-   if(!p.direction||p===victim||!freeWalker(p)||!visibleFrom(p,source,9))continue;
+   if(!p.direction||p.elder||p===victim||!freeWalker(p)||!visibleFrom(p,source,9))continue;
    endConversation(p);
    if(p.schedule){
      p.wait=0;p.greetUntil=0;p.runUntil=townTime+3;p.socialAt=townTime+12;
@@ -145,7 +145,7 @@ function updatePeople(dt){
    if(p.partner&&(!freeWalker(p)||!freeWalker(p.partner)||p.wait<=0)){
      endConversation(p)
    }
-   if(p.down||p.medic||p.inCar)continue;
+   if(p.down||p.medic||p.inCar||p.elder||p.dodge)continue;
    if(p.returning&&townTime-p.hit>=4.6){returnToActivity(p,dt);continue}
    if(p.schedule){
      if(p.greetUntil>townTime)p.dir=Math.atan2(x-p.x,p.z-z);
@@ -193,11 +193,13 @@ function checkImpacts(){
    const dx=(p.x-bike.x)*scale,dz=(p.z-bike.z)*scale;
    let along=dx*s-dz*c,across=dx*c+dz*s;
    if(Math.hypot(across,along-clamp(along,-.52,.62))>.57)continue;
+   estateMemory.record('bike',p);
    p.hit=townTime;p.fall=p.job==='repair'?p.dir+Math.PI:p.route?bike.dir+(across<0?-.63:.63):p.dir;
    reportCrime('Potrącenie rowerem');bike.speed*=.46;bike.angle*=.48;protest(p);break
  }
 }
 function drawPeople(eye,segment){
+ neighbours.draw(segment);
  for(let p of residents){
    if(p.inCar)continue;
    const body=p.bed||p;
@@ -207,13 +209,13 @@ function drawPeople(eye,segment){
    const age=p.down?Math.min(1,townTime-p.hit):townTime-p.hit;
    const ease=u=>{u=clamp(u,0,1);return u*u*(3-2*u)};
    let fall=ease(age/.45)*(1-ease((age-2.2)/1.22));
-   let react=1-ease((age-4.1)/.48),pose=p.fighting?0:1-react,dir=p.dir;
+   let react=1-ease((age-4.1)/.48),pose=p.fighting?0:1-react,dir=p.lookUntil>townTime&&!p.fighting?Math.atan2(x-p.x,p.z-z):p.dir;
    if(react){
      const face=age<3.36?p.fall:Math.atan2(x-p.x,p.z-z);
      dir+=Math.atan2(Math.sin(face-dir),Math.cos(face-dir))*react
    }
    const seated=['sit','beer','textSeat'].includes(p.job),sit=p.fighting||p.returning?0:seated*(1-ease(age/.37)*(1-ease((age-4)/.6)));
-   const repair=(p.job==='repair'&&!p.returning)*pose,walk=p.provoked&&p.drivingWalk?1:p.drivingWalk||p.returning||!p.schedule&&p.route&&p.wait<=0&&!p.blocked?pose:0;
+   const repair=(p.job==='repair'&&!p.returning)*pose,walk=p.dodge||p.provoked&&p.drivingWalk?1:p.drivingWalk||p.returning||!p.schedule&&p.route&&p.wait<=0&&!p.blocked?pose:0;
    let stride=Math.sin(p.step)*walk,bob=.026*Math.abs(stride)+.006*Math.sin(t*3);
    let hip=.93-.38*(p.bend||0)-.32*sit-.39*repair+bob,lean=.04+.28*(p.bend||0)+repair*(.36+.035*Math.sin(t*5));
    if(p.bench)lean+=sit*(.11+.024*Math.sin(t*1.8));
@@ -288,7 +290,9 @@ function drawPeople(eye,segment){
      if(p.arguing){
        elbow=[.26,hip+.31,.24*j];hand=[.46,hip+.48+.23*Math.sin(t*7+j),j*.33]
      }
-     if(p.bag&&j===1){
+     if(p.elder&&p.bag){
+       hand=[.22-.08*j*stride,hip-.06,j*.32];neighbours.bagMesh(segment,point(hand),j)
+     }else if(p.bag&&j===1){
        rod([hand[0],hand[1]-.12,hand[2]],hand,.025,0xe5d6ae);
        rod([hand[0],hand[1]-.39,hand[2]],[hand[0],hand[1]-.1,hand[2]],.145,0xe5d6ae,.108)
      }
@@ -319,7 +323,7 @@ function drawPeople(eye,segment){
        elbow=[.46,.665,j*.213];hand=[.57,.352+.089*Math.sin(t*6+j),j*.078];
        if(j===1)rod(hand,[.64,.33,0],.018,0xd3dadb)
      }
-     if(j===1&&!react&&!p.fighting&&(p.greetUntil>townTime||p.partner)){
+     if(j===1&&!react&&!p.fighting&&!p.bag&&(p.greetUntil>townTime||p.partner)){
        elbow=[.17,hip+.32,.37];hand=[.28,hip+.62+.07*Math.sin(t*7),.38+.09*Math.sin(t*5)]
      }
      if(p.fighting){

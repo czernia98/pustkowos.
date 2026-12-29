@@ -112,6 +112,7 @@ function purchase(code){
  if(checkout.money<item[1]){checkout.prompt='Brak środków';checkout.until=townTime+2;return}
  const free=bag.findIndex((id,i)=>!id&&(!meal?.beer||i!==meal.slot));
  if(free<0){checkout.prompt='Brak miejsca w plecaku';checkout.until=townTime+2;return}
+ estateMemory.purchase(code);
  checkout.money-=item[1];bag[free]=item[0];refreshBag();
  shopSay(cashier,item[0]==='beer'?25:item[0]==='wafer'?27:21,item[2])
 }
@@ -124,12 +125,14 @@ function updateStore(){
  const [u,d]=shopLocal(x,z),near=atTill(),show=!fly&&u>-4.5&&u<4.8&&d>=-3.6&&d<10;
  shopHud.hidden=!show;
  if(near&&!checkout.near){
+   checkout.usual=estateMemory.visit();
    let i=checkout.visits++%3;
-   shopSay(cashier,[23,17,19][i],['Dzień dobry! Co podać?','Czy ma pan aplikację do zeskanowania?','Może jeszcze Prince Polo? Dzisiaj jest w promocji!'][i])
+   if(!checkout.usual)shopSay(cashier,[23,17,19][i],['Dzień dobry! Co podać?','Czy ma pan aplikację do zeskanowania?','Może jeszcze Prince Polo? Dzisiaj jest w promocji!'][i])
  }
  checkout.near=near;
  if(!show)return;
  let info=near?'[1] Piwo 5 zł   ·   [X] Energetyk 3 zł   ·   [2] Prince Polo 2 zł':bike.mounted?'Zsiądź z roweru przed wejściem':'Kasa po prawej stronie wejścia';
+ if(near&&checkout.usual)info+='   ·   [E] Jak zwykle ('+({Digit1:'piwo',KeyX:'energetyk',Digit2:'Prince Polo'})[checkout.usual]+')';
  showShopHud(townTime<checkout.until?checkout.prompt:'',info,'Piwo × '+checkout.beer+'   ·   Energetyk × '+checkout.energy+'   ·   Prince Polo × '+checkout.wafer)
 }
 function shopPerson(u,d,dir,job,color){

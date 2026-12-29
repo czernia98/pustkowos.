@@ -19,12 +19,22 @@ if(e.code==='KeyM'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
  return
 }
 if(minimap.open)return;
+if(e.code==='F2'&&!mapEditor.active&&!pack.open){
+ e.preventDefault();
+ if(!e.repeat)document.getElementById('openDeveloper').click();
+ return
+}
 if(e.ctrlKey&&['KeyW','KeyA','KeyS','KeyD','KeyE','KeyQ','KeyC','KeyG','Space','ShiftLeft','ShiftRight'].includes(e.code))e.preventDefault();
 if(e.code==='KeyO'&&!pack.open&&!e.ctrlKey&&!e.altKey&&!e.metaKey){if(!e.repeat)toggleOptions();return}
 if(optionsPanelEl.open){if(!e.repeat&&['KeyN','KeyV'].includes(e.code))sound.controls(e.code);return}
 if(e.code==='KeyI'&&!e.repeat){toggleBag();return}
 if(pack.open||!health)return;
 if(e.code==='Space')e.preventDefault();keys.add(e.code);if(e.repeat)return;sound.begin();sound.controls(e.code);
+if(e.code==='KeyT'&&(neighbours.talk()||estateMemory.talk()))return;
+if(e.code==='KeyE'&&!fly&&!drone.view&&!bike.mounted){
+ if(neighbours.use())return;
+ if(atTill()&&checkout.usual)return purchase(checkout.usual)
+}
 if(atFishingTill()){
  if(e.code==='KeyT')return greetFishingSeller();
  if(['KeyE','Digit1','Numpad1'].includes(e.code))return buyTent()
@@ -52,7 +62,7 @@ if(bike.mounted&&e.code==='KeyC'){bike.first=!bike.first;bike.look=bike.tilt=0}
 onkeyup=e=>keys.delete(e.code);onblur=()=>{lowerAim();keys.clear();fight.block=false};
 }
 function valid(X,Z,Y){return inside(X,Z)&&(Y>2||!trafficSolid(X,Z))&&!solid.hit(X,Z,1,Y)}
-const systems=[daylight,districtLife,people,cat,dog,pigeon,traffic,ambulance,batons];
+const systems=[daylight,districtLife,people,neighbours,estateMemory,cat,dog,pigeon,traffic,ambulance,batons];
 const fpsCounter=document.getElementById('fpsCounter');
 let fpsStart=null,fpsFrames=0;
 function updateFps(now){
@@ -89,7 +99,7 @@ function tick(now){
    droneRide(dt,a,b);sound.update(dt,0);requestAnimationFrame(tick);return
  }
  const storyteller=benchStories.near();
- helpBar.textContent=storyteller?benchStories.hint(storyteller):fishSeller.near?'E · Kup namiot　 T · Rozmawiaj z ekspedientem':holdingBottle()?'Butelka po piwie · Przytrzymaj PPM, aby celować · LPM rzut · '+(throwing.slot<3?(throwing.slot+1):'I – plecak')+' schowaj':nearCat()?'T · Pogłaskaj kota':nearDog()?'Pogłaszcz psa (T)':nearPigeon()?'Nakarm gołębie (T)':nearWalker()?'T · Zagadnij przechodnia · F kopnięcie':walkHelp;
+ helpBar.textContent=neighbours.hint()||estateMemory.hint()||(storyteller?benchStories.hint(storyteller):fishSeller.near?'E · Kup namiot　 T · Rozmawiaj z ekspedientem':holdingBottle()?'Butelka po piwie · Przytrzymaj PPM, aby celować · LPM rzut · '+(throwing.slot<3?(throwing.slot+1):'I – plecak')+' schowaj':nearCat()?'T · Pogłaskaj kota':nearDog()?'Pogłaszcz psa (T)':nearPigeon()?'Nakarm gołębie (T)':nearWalker()?'T · Zagadnij przechodnia · F kopnięcie':walkHelp);
  if(hero.v>0||hero.air>0){
   const was=hero.air;
   hero.v-=18*dt;
@@ -105,8 +115,8 @@ function tick(now){
  playerCamera(dt,x-oldX,z-oldZ);requestAnimationFrame(tick)}
 async function startGame(){
  await mapEditor.setup();
- daylight.setup();
- populateStreets();districtLife.setup();spawnDogOwners();spawnNeighbours();benchStories.setup();
+ daylight.setup();estateMemory.restore();
+ populateStreets();districtLife.setup();spawnDogOwners();spawnNeighbours();benchStories.setup();neighbours.setup();estateMemory.setup();
  draw=init();
  reset();pigeon.setup();bindGameInput();
  if(location.hash==="#edytor"){document.getElementById("cinema").hidden=true;mapEditor.open()}else opening.setup();

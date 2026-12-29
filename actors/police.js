@@ -26,7 +26,7 @@ function visibleFrom(a,b,range){
 function reportCrime(reason){
  const c=patrol;
  if(fly||!health||c.mode!=='patrol'||!visibleFrom(c,{x,z},42))return;
- c.mode='respond';c.alarm=true;c.cruise=9;c.dispatchAt=townTime;
+ estateMemory.record('police');c.mode='respond';c.alarm=true;c.cruise=9;c.dispatchAt=townTime;
  c.scene={x,z};c.stopAt=c.travel;
  let best=Infinity;
  for(let d=c.travel;d<=Math.min(c.travel+48,c.line.length);d+=.5){

@@ -39,6 +39,11 @@ const developerPanel=document.getElementById('developerPanel');
      'Sport i rekreacja':{'Stadion':landmark(-139,480,-128,494),'Orlik':visit(orlikPoint(-18.45,-11),-3.613,-.11),'NEMO':landmark(-13,363,-19,397,.09),'Basen':visit(localMap(-22,484),.08,-.14)}
    },
    'Świat':{
+     'Pamięć osiedla':{
+       'Wskazany mieszkaniec':()=>showError(estateMemory.inspect()),
+       'Droga plotek':()=>showError(estateMemory.trace()),
+       'Spotkanie Krysi i Jadzi':move(()=>neighbours.preview()||showError('Stań pieszo na wolnej przestrzeni i zakończ dostawę.'))
+     },
      'Postacie':{'Pokaż Matkę':move(()=>mother.preview()||showError('Stań pieszo na wolnej przestrzeni.')),
        'Ukryj Matkę':move(mother.hide)},
      'Zwierzęta':{'Kot przy graczu':move(()=>spawnCatNearPlayer()||showError('Brak wolnego miejsca w odległości 2 m.')),
@@ -75,6 +80,7 @@ const developerPanel=document.getElementById('developerPanel');
      group==='Teleporty'?'Wybierz miejsce, aby przenieść tam postać.':
      group==='Zdarzenia'?'Kliknij zdarzenie, aby uruchomić je w grze.':
      clock?'Podczas zmiany godziny gra pozostaje wstrzymana.':
+     name==='Pamięć osiedla'?'Panel pokaże wskazanego mieszkańca lub najbliższą widoczną osobę w promieniu 20 m. Spotkanie zapisze pomoc Krysi i ponowi przedstawienie Jadzi.':
      name==='Postacie'?'Podgląd modelu w pierwszej osobie. Ukrycie Matki przywraca poprzedni tryb kamery.':
      name==='Edytor mapy'?'Edytuj obiekty i chodniki w świetle dziennym.':
      'W locie poruszaj się klawiszami WASD. E podnosi, Q obniża wysokość.')
@@ -90,7 +96,8 @@ const developerPanel=document.getElementById('developerPanel');
    el('devFolders').append(folder)
  }
  el('openDeveloper').onclick=()=>{
-   optionsPanelEl.close();lowerAim();keys.clear();fight.block=false;
+   if(document.pointerLockElement)document.exitPointerLock();
+   sound.pauseRide();optionsPanelEl.close();lowerAim();keys.clear();fight.block=false;
    current.parentElement.open=true;current.click();developerPanel.showModal();
    developerPanel.scrollTop=0;current.focus({preventScroll:true})
  };

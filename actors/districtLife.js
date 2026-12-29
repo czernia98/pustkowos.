@@ -83,7 +83,7 @@ const districtLife=(()=>{
  }
  function commute(p,dt,plan){
    const s=p.schedule,h=daylight.hour;
-   if(p.down||p.fighting||p.returning||townTime-p.hit<4.6||p.wait>0){p.drivingWalk=false;return}
+   if(p.dodge||p.down||p.fighting||p.returning||townTime-p.hit<4.6||p.wait>0){p.drivingWalk=false;return}
    let goal=h<s.start||h>=s.back?'home':h<s.finish?'work':s.shopped?'stroll':'shop';
    if(goal==='home'||goal==='work')s.shopped=false;
    if(s.inside){
@@ -437,5 +437,5 @@ const districtLife=(()=>{
      }
    }
  }
- return {setup,path,tick,draw,hoses,request:kind=>!incident&&Object.hasOwn(names,kind)&&begin(kind),limit,solid:blocked,engine,get event(){return incident}}
+ return {get entrances(){return doors},setup,path,tick,draw,hoses,request:kind=>!incident&&Object.hasOwn(names,kind)&&begin(kind),limit,solid:blocked,engine,get event(){return incident}}
 })();

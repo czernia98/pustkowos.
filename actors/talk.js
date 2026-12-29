@@ -5,8 +5,11 @@ function protest(p){
  caption.textContent=line;caption.hidden=false;captionUntil=townTime+3.1;
  sound.protest(p,(shoutIndex-1)%yells.length)
 }
+function freePedestrian(p){
+ return !p.down&&!p.inCar&&!p.fighting&&!p.returning&&townTime-p.hit>4.6
+}
 function freeWalker(p){
- return !p.down&&p.job==='walk'&&!p.inCar&&!p.fighting&&!p.returning&&townTime-p.hit>4.6
+ return p.job==='walk'&&freePedestrian(p)
 }
 function endConversation(p){
  if(!p.partner)return;
@@ -14,7 +17,7 @@ function endConversation(p){
 }
 function greetWalker(){
  const p=nearWalker();
- if(!p||townTime<p.greetUntil)return;
+ if(!p||p.busy||townTime<p.greetUntil)return;
  const lines=['Cześć! Wybierasz się na stadion?','Dzień dobry! Miłego spaceru!','Hej! Masz ochotę na mecz na Orliku?','Siema! Co tam na osiedlu?'];
  const plan=p.schedule;
  const reply=plan?.inside?'Jeszcze tylko kasa i wracam.':({work:'Lecę do pracy, zaraz zaczynam zmianę!',shop:'Idę do Żabki. Chcesz coś?',home:'Późno już, wracam do domu.',stroll:'Zakupy zrobione, jeszcze się przejdę.'})[plan?.goal];
@@ -29,17 +32,17 @@ function greetWalker(){
  const duration=p.neighbour?4:2.6;
  caption.hidden=false;captionUntil=townTime+duration;
  endConversation(p);
- p.met=true;p.greetUntil=townTime+duration;p.wait=duration;p.socialAt=townTime+16;
+ estateMemory.met(p);p.met=true;p.greetUntil=townTime+duration;p.wait=duration;p.socialAt=townTime+16;
  p.dir=Math.atan2(x-p.x,p.z-z);
 }
-function meetWalker(p){
- if(!p.direction||townTime<p.socialAt)return;
- const q=residents.find(q=>q!==p&&q.direction&&freeWalker(q)&&q.wait<=0&&townTime>=q.socialAt&&visibleFrom(p,q,2.4));
+function meetWalker(p,other){
+ if((!p.direction&&!p.route)||townTime<p.socialAt||p.partner||p.elder&&!other)return;
+ const q=other||residents.find(q=>q!==p&&!q.partner&&(q.direction||q.route)&&!q.busy&&freeWalker(q)&&q.wait<=0&&townTime>=q.socialAt&&visibleFrom(p,q,2.4));
  if(!q)return;
  p.partner=q;q.partner=p;
  p.dir=Math.atan2(q.x-p.x,p.z-q.z);q.dir=p.dir+Math.PI;
  p.wait=q.wait=5.8;p.socialAt=q.socialAt=townTime+40;
- sound.converse(p,q)
+ if(!estateMemory.share(p,q))sound.converse(p,q)
 }
 
 // Seated residents share one voice channel. Native WAV also works on file://.

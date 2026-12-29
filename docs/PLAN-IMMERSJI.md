@@ -52,6 +52,28 @@ Plotki rozchodzą się podczas istniejących rozmów między mieszkańcami. Świ
 >
 > — Aaa, syn tej spod siódemki?
 
+### Pamięć mieszkańców w grze
+
+- Po potrąceniu odejdź i wróć rowerem. Pieszy próbuje zejść z drogi.
+  Po zejściu z roweru podejdź do niego i użyj **T**, żeby przeprosić.
+- Kasjerka zapamiętuje pierwszy udany zakup podczas każdej wizyty przy kasie.
+  Trzy takie same zakupy w pięciu ostatnich wizytach z zakupem odblokowują **E**.
+  Skrót podlega zwykłym ograniczeniom portfela i plecaka.
+- Między 8 a 11 szukaj Krysi przy Żabce. **T** przyjmuje zakupy, **E** odkłada
+  je lub podnosi. Idź za Krysią i oddaj torby przy klatce przez **T**.
+  Po 45 sekundach od odłożenia Krysia ruszy po pozostawione torby.
+  Między 15 a 18 spotyka się z Jadzią przy tej klatce. Podejdź do obu,
+  by usłyszeć przedstawienie. Od 18 do 20 wychodzą na spacer.
+- Świadkowie i uczestnicy przekazują historie podczas spotkań pieszych,
+  również poza zasięgiem słuchu gracza. Plotka ma do trzech przekazań
+  i żyje trzy doby gry. Osobiste zdarzenia zostają na pięć do siedmiu dób.
+  Każdy zachowuje osiem zdarzeń oraz trwałe informacje o znajomości.
+- Przeglądarka przechowuje pamięć i zegar gry w `ps.estate.v1`.
+  **O → Wyczyść pamięć mieszkańców** usuwa relacje i historię zakupów.
+  W **F2 → Świat → Pamięć osiedla** można sprawdzić wskazaną osobę,
+  prześledzić plotki lub wywołać spotkanie. Ta ostatnia opcja zapisuje
+  pomoc Krysi i umożliwia ponowne przedstawienie gracza.
+
 ## 3. Życie między blokami
 
 Małe scenki powinny dać się obserwować od początku do końca bez udziału gracza. Niektóre mogą wywoływać kolejne zdarzenia.

@@ -1,7 +1,7 @@
 // Local solar time in game minutes. Only simulation ticks advance the clock.
 const daylight=(()=>{
  const $=id=>document.getElementById(id);
- let minutes=1100,duration=24,lastMinute=-1,lamps=[],shadowKey=-1;
+ let days=0,minutes=1100,duration=24,lastMinute=-1,lamps=[],shadowKey=-1;
  const lighting=new Float32Array(4),sun=new Float32Array(3),shadowSun=new Float32Array(3);
  const lights=new Float32Array(48),cars=new Float32Array(16),beacons=new Float32Array(12),fire=new Float32Array(4);
  const smooth=(a,b,n)=>{const k=Math.min(1,Math.max(0,(n-a)/(b-a)));return k*k*(3-2*k)};
@@ -18,7 +18,7 @@ const daylight=(()=>{
    $('setHour').value=m;$('showHour').textContent=timeText(m)
  }
  function tick(dt){
-   if(duration)minutes=(minutes+dt*24/duration)%1440;
+   if(duration){minutes+=dt*24/duration;if(minutes>=1440){minutes-=1440;days++}}
    updateClock()
  }
  function set(m){
@@ -103,7 +103,7 @@ const daylight=(()=>{
    }
  }
  const api={tick,setup,collect,frame,bind,jump,reset(){duration=24;$('cycleSpeed').value=24;$('cycleSpeed').onchange({target:$('cycleSpeed')});set(1100)},
-   get night(){return lighting[2]},get hour(){return minutes/60}};
+   get day(){return days},restore(day,hour){days=day;set(hour*60)},get night(){return lighting[2]},get hour(){return minutes/60}};
  return api
 })();
 

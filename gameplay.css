@@ -92,7 +92,8 @@ footer{font-size:13px;padding:8px 13px;bottom:12px;max-width:90vw}
 #devHeading{margin:4px 0 18px;font-size:21px}
 #devActions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px}
 #devActions button{min-height:58px;text-align:left;border:1px solid #53766e}
-#devInfo{color:#bdd2ca;font-size:13px;margin:17px 0 0}
+#clearMemory{margin-top:12px;width:100%}
+#devInfo{white-space:pre-line;overflow-wrap:anywhere;color:#bdd2ca;font-size:13px;margin:17px 0 0}
 #developerPanel #devResume{color:#122925;background:#d5ef91}
 #developerPanel input{accent-color:#c3e780;cursor:pointer;margin:0;min-width:0}
 #developerPanel:has(#setHour:active)::backdrop{background:transparent;backdrop-filter:none}
