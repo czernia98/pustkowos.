@@ -226,8 +226,14 @@ const estateMemory=(()=>{
      if(!p.dodge)continue;
      const d=p.dodge;
      if(townTime>d.until||!freePedestrian(p)||(p.job!=='walk'&&p.job!=='customer')){p.dodge=null;continue}
-     const u=p.x+d.c*dt*2.35/scale,v=p.z+d.s*dt*2.35/scale;
-     if(clearPoint(u,v)&&!trafficSolid(u,v)){p.x=u;p.z=v;p.step+=dt*9}
+     const distance=dt*2.35/scale;
+     for(const side of [1,-1]){
+       const u=p.x+side*d.c*distance,v=p.z+side*d.s*distance;
+       if(!clearPoint(u,v)||trafficSolid(u,v))continue;
+       d.c*=side;d.s*=side;
+       p.x=u;p.z=v;p.step+=dt*9;
+       break
+     }
    }
  }
  function scan(){

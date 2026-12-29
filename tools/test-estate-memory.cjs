@@ -46,7 +46,7 @@ function collision(job){
  env.sound.protest=()=>{};
  const people=read('actors/people.js'),gameplay=read('systems/gameplay.js'),bike=read('actors/bike.js');
  run(bike.slice(bike.indexOf('function bikeCameraYaw('),bike.indexOf('function ride(')));
- run(people.slice(people.indexOf('function checkImpacts('),people.indexOf('function drawPeople(')));
+ run(people.slice(people.indexOf('function updatePeople('),people.indexOf('function drawPeople(')));
  run(gameplay.slice(gameplay.indexOf('function facing('),gameplay.indexOf('function targetNPC(')));
  Object.assign(env.bike,{mounted:true,speed:5,z:0,angle:0,air:0,look:0});
  run('checkImpacts()');
@@ -75,6 +75,42 @@ for(const job of ['walk','customer','driver']){
  assert.deepEqual({info:info.split('\n')[0],moved:p.x!==0,spoken},{info:'NPC 1',moved:true,spoken:['bike1']});
  assert.match(info,/Potrącenie/);
  assert.ok(p.memory.events[0].direct);
+ storage.clear()
+}
+for(const obstacle of ['wall','car','both','boundary','parked','open','arrival']){
+ const {env,m,residents,spoken,p,step}=collision();
+ step(-13,2);
+ const people=read('actors/people.js'),traffic=read('actors/traffic.js');
+ Object.assign(env,{
+   inside:x=>obstacle!=='boundary'||x<=0,
+   solid:{hit:x=>(obstacle==='wall'||obstacle==='both')&&x>0},
+   parkedCars:obstacle==='parked'?[{x:2.6,z:0}]:[],
+   traffic:['car','both'].includes(obstacle)?[{x:-1.15,z:0,dir:0}]:[],
+   ambulance:{mode:'idle'}
+ });
+ env.districtLife.solid=()=>false;
+ vm.runInContext(people.slice(people.indexOf('function clearPoint('),people.indexOf('function routeAt(')),env);
+ vm.runInContext(traffic.slice(traffic.indexOf('function localCar('),traffic.indexOf('function outOfCar(')),env);
+ for(const other of residents)if(other!==p)other.inCar=true;
+ Object.assign(p,{route:[[0,0],[0,-4]],next:1,pace:1});
+ const side=obstacle==='car'?-1:1;
+ env.bike.x=-side*.2;
+ step(6,5);
+ function frame(){env.updatePeople(.05);m.tick(.05)}
+ const direction=obstacle==='both'?0:['open','arrival'].includes(obstacle)?1:-side;
+ if(obstacle==='arrival')env.traffic.push({x:p.x+1.15,z:0,dir:0});
+ for(let i=0;i<13;i++){
+   if(obstacle==='arrival'&&i>0)assert.ok(p.x<=0,'Auto nadjechało podczas uniku');
+   else assert.equal(Math.sign(p.x),direction,obstacle);
+   assert.equal(p.z,0,obstacle);
+   frame()
+ }
+ assert.deepEqual(spoken,['bike1'],obstacle);
+ assert.equal(env.caption.textContent,lines.bike1);
+ env.traffic.length=env.parkedCars.length=0;
+ env.inside=()=>true;env.solid.hit=()=>false;
+ for(let i=0;i<10;i++)frame();
+ assert.ok(p.z<0,obstacle+' — wznowienie trasy');
  storage.clear()
 }
 for(const channel of ['voice','caption']){
