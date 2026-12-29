@@ -1,4 +1,6 @@
-// Resident memories, checkout habits and street dialogue. Public hooks at end.
+// Resident memories, checkout habits and street dialogue.
+// API: restore, setup, tick, record, share, visit, purchase, met, talk, hint,
+// inspect, trace, say, available, speaking.
 // Uses daylight, people/talk, neighbours, store, police visibility and sound.
 const estateMemory=(()=>{
  const key='ps.estate.v1',traits=['Plotkarz','Spokojny','Pamiętliwy','Życzliwy','Żartowniś','Strachliwy'];
@@ -21,7 +23,7 @@ const estateMemory=(()=>{
    const data=state.profiles[id(p)]??={events:[]};
    if(!Array.isArray(data.events))data.events=[];
    p.memory=data;p.met=!!data.met;p.visits=data.visits||0;
-   p.reactionAt=0;p.encounter=false;p.pendingWarning=null;p.dodge=null;p.lookUntil=0;
+   p.reactionAt=0;p.encounter=null;p.pendingWarning=null;p.dodge=null;p.lookUntil=0;
    prune(p)
  }
  function restore(){
@@ -86,7 +88,8 @@ const estateMemory=(()=>{
      if(direct){
        p.met=p.memory.met=true;
        if(kind==='bike'){
-         e.hits=1+(injury(p)?.hits||0);e.calm=0;p.encounter=true;p.dodge=null;p.reactionAt=0
+         e.hits=1+(injury(p)?.hits||0);e.calm=0;
+         p.encounter='bike';p.pendingWarning=null;p.dodge=null;p.reactionAt=0
        }
      }
      remember(p,e)
@@ -163,9 +166,14 @@ const estateMemory=(()=>{
  function available(){
    return !scene&&!fly&&!drone.view&&health&&!benchStories.speaking&&!voice&&townTime>=captionUntil&&townTime>=checkout.until
  }
+ function canWarn(p){
+   return freePedestrian(p)&&!p.busy&&!p.schedule?.inside&&
+     (p.job==='walk'||p.job==='customer'&&p.route)
+ }
  function react(p){
    const e=injury(p);
-   if(e&&e.calm<3&&bike.mounted&&!p.schedule?.inside){
+   if(bike.mounted&&e&&e.calm<3){
+     if(!canWarn(p))return;
      const c=Math.cos(bike.dir),s=Math.sin(bike.dir);
      const side=(p.x-bike.x)*c+(p.z-bike.z)*s<0?-1:1;
      p.dodge={c:c*side,s:s*side,until:townTime+.65};
@@ -202,8 +210,7 @@ const estateMemory=(()=>{
  }
  function retryWarning(p){
    const e=p.pendingWarning;
-   if(bike.mounted&&!fly&&!drone.view&&health&&freePedestrian(p)&&!p.busy&&!p.partner&&
-      (p.job==='walk'||p.job==='customer'&&p.route)&&!p.schedule?.inside&&
+   if(bike.mounted&&!fly&&!drone.view&&health&&canWarn(p)&&!p.partner&&
       e===injury(p)&&e.calm<3&&visibleFrom(p,player(),8)){
      if(!available())return;
      speak(p,e)
@@ -237,12 +244,13 @@ const estateMemory=(()=>{
      if(p.job!=='walk'&&!(p.job==='customer'&&p.route&&injury(p)))continue;
      // The rider can leave and return while the pedestrian is still getting up.
      const d=dist(p,player());
-     if(p.inCar||d>11||p.encounter&&d>8&&injury(p))p.encounter=false;
+     if(p.inCar||d>11||p.encounter&&d>8&&injury(p))p.encounter=null;
+     if(p.encounter==='foot'&&bike.mounted&&injury(p)?.calm===0)p.encounter=null;
      if(!freePedestrian(p)||p.busy||p.dodge)continue;
      if(p.schedule&&!p.partner&&p.wait<=0&&!p.schedule.inside)meetWalker(p);
      if(d>11)continue;
      if(fly||drone.view||!health||p.encounter||!visibleFrom(p,player(),bike.mounted?8:4.5))continue;
-     if(available()||bike.mounted&&injury(p)){p.encounter=true;react(p)}
+     if(available()||bike.mounted&&injury(p)){p.encounter=bike.mounted?'bike':'foot';react(p)}
    }
  }
  function target(){

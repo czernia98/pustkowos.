@@ -94,6 +94,18 @@ for(const channel of ['voice','caption']){
  assert.deepEqual(spoken,['bike1']);
  storage.clear()
 }
+for(const blocked of [false,true]){
+ const {env,spoken,p,step}=collision();
+ step(-13,2);
+ p.schedule={inside:{}};
+ if(blocked)env.voice={};
+ step(6,5);
+ env.voice=null;
+ step(6,1);
+ assert.deepEqual(spoken,[]);
+ assert.equal(p.x,0);
+ storage.clear()
+}
 for(const reason of ['leave','busy','apology','expiry']){
  const {env,m,spoken,p,step}=collision();
  step(-13,2);
@@ -114,7 +126,7 @@ for(const reason of ['leave','busy','apology','expiry']){
  assert.deepEqual(spoken,reason==='apology'?['sorry','ok']:[],reason);
  storage.clear()
 }
-for(const outcome of ['open','apology','expiry']){
+for(const outcome of ['open','nearby','apology','expiry']){
  const {env,m,spoken,step}=collision();
  step(-13,2);
  env.bike.mounted=false;
@@ -124,10 +136,14 @@ for(const outcome of ['open','apology','expiry']){
  if(outcome==='apology')assert.ok(m.talk());
  if(outcome==='expiry')env.daylight.day+=6;
  step(2,6);step(2,6);
- step(-13,1);
+ if(outcome!=='nearby')step(-13,1);
  env.bike.mounted=true;
  step(6,1);
- assert.deepEqual(spoken,outcome==='open'?['foot','bike1']:outcome==='apology'?['foot','sorry','ok']:['foot'],outcome);
+ if(outcome==='apology'||outcome==='expiry'){
+   step(-13,100);
+   step(6,1);
+   assert.deepEqual(spoken,outcome==='apology'?['foot','sorry','ok']:['foot'],outcome)
+ }else assert.deepEqual(spoken,['foot','bike1'],outcome);
  storage.clear()
 }
 const {env,m,n,residents,spoken}=game(),[,a,b,c,d,e]=residents;

@@ -1,5 +1,6 @@
 // Krysia and Jadzia. Uses districtLife paths, people, shop coordinates and
-// the estateMemory dialogue hooks at runtime. Public actions at the bottom.
+// the estateMemory dialogue hooks at runtime.
+// API: setup, tick, preview, reset, drop, use, talk, hint, bagMesh, draw, carrying.
 const neighbours=(()=>{
  const store=shopWorld(0,-3.69),pos=p=>[p.x,p.z],near=(p,r)=>visibleFrom(p,{x,z},r);
  const dist=(p,q)=>rescueDistance(pos(p),q);
