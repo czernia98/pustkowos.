@@ -14,12 +14,14 @@ const patrol=(()=>{
  ]);
  startLine(c,route,'patrol');traffic.push(c);return c
 })();
-function visibleFrom(a,b,range){
+// Camera rays use world heights. Street checks keep their fixed height above ground.
+function visibleFrom(a,b,range,ray){
  const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz)*scale;
  if(d>range)return false;
  for(let i=1;i<d;i+=.75){
    const X=a.x+dx*i/d,Z=a.z+dz*i/d;
-   if(solid.hit(X,Z,0,1.5))return false
+   const h=ray?ray.from+(ray.to-ray.from)*i/d-churchGround(X,Z):1.5;
+   if(h<=0||solid.hit(X,Z,0,h))return false
  }
  return true
 }

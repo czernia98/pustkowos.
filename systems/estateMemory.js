@@ -314,10 +314,28 @@ const estateMemory=(()=>{
      memoryVoices.lines[when(e)]+' '+memoryVoices.lines[e.place],e.path.join(' → '),Math.ceil((e.until-now())*24)+' godz.'].join(' · ')
  }
  function inspect(){
-   const origin=player(),heading=bike.mounted?bikeCameraYaw():yaw;
-   const visible=residents.filter(p=>p.memory&&!p.inCar&&visibleFrom(origin,p,20));
-   const aim=p=>Math.max(.8,facing(p,heading));
-   const p=visible.sort((a,b)=>aim(b)-aim(a)||dist(a,origin)-dist(b,origin))[0];
+   const origin=drone.view?drone:player();
+   const view=draw.view;
+   const camera=view?{x:470+view.eye[0]/scale,z:310+view.eye[2]/scale}:origin;
+   const height=view?.height??churchGround(origin.x,origin.z)+1.5,tilt=view?.p??0;
+   const heading=view?.y??(bike.mounted?bikeCameraYaw():yaw);
+   const forward=Math.cos(tilt),sx=Math.sin(heading)*forward,sz=-Math.cos(heading)*forward;
+   let best,bestAim=-1,nearest=Infinity;
+   for(const person of residents){
+     if(!person.memory||person.inCar)continue;
+     const distance=dist(person,origin);
+     if(distance>20)continue;
+     const head=churchGround(person.x,person.z)+shopFloor(person.x,person.z)+1.5;
+     if(!visibleFrom(camera,person,Infinity,{from:height,to:head}))continue;
+     const dx=(person.x-camera.x)*scale,dz=(person.z-camera.z)*scale,dy=head-height;
+     const dot=dx*sx+dz*sz+dy*Math.sin(tilt);
+     // Outside the pointing cone only distance from the player or drone matters.
+     const aim=Math.max(.8,dot/Math.max(.001,Math.hypot(dx,dy,dz)));
+     if(aim>bestAim||aim===bestAim&&distance<nearest){
+       best=person;bestAim=aim;nearest=distance
+     }
+   }
+   const p=best;
    if(!p)return 'Brak widocznych mieszkańców w promieniu 20 m.';
    prune(p);
    return [name(p),traits[p.trait]||p.job,'Znajomi — '+(p.friends||[]).map(name).join(', '),

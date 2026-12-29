@@ -28,6 +28,7 @@ function game(job='walk'){
    Math:Object.assign(Object.create(Math),{random:()=>0}),resident,residents,cashier,scale:1,
    x:0,z:0,yaw:0,voice:null,townTime:1,captionUntil:0,caption:{},health:100,fly:false,
    benchStories:{},drone:{},bike:{dir:0,x:0},checkout:{until:0},garages:[],
+   draw(eye,y,p){env.draw.view={eye,y,p,height:eye[1]}},churchGround:()=>0,
    throwing:{release:-10},meal:null,fight:{},focused:()=>false,holdingBottle:()=>false,
    localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)},
    window:{addEventListener(){},confirm:()=>true},document:{getElementById:()=>clear},
@@ -262,20 +263,64 @@ for(const job of ['walk','customer']){
  assert.equal(m.hint(),'T · Przeproś za potrącenie');
  storage.clear()
 }
-for(const job of ['walk','customer']){
- const {env,m,residents,spoken,p,step}=collision(job);
+{
+ const {env,run,m,residents}=road('walk'),[,local,far,near]=residents;
+ env.bike.mounted=false;
+ env.scale=.5;
+ for(const p of residents.slice(4))p.inCar=true;
+ Object.assign(env,{keys:new Set(),valid:()=>true,worldH:()=>0,statusText:{}});
+ run(section(read('actors/drone.js'),'function moveDrone(','function createDroneMesh('));
+ Object.assign(env.drone,{x:200,z:0,dir:0,alt:6,tilt:0,pitch:0,roll:0,v:0,vUp:0,strafe:0});
+ local.z=-4;
+ Object.assign(far,{x:200,z:-40});
+ Object.assign(near,{x:208,z:0});
+ m.record('bike',far);
+ assert.match(m.inspect(),/^NPC 1\n/);
+ env.drone.view=true;
+ env.droneRide(0,0,0);
+ assert.match(m.inspect(),/^NPC 2\n[\s\S]*Potrącenie/);
+ env.drone.dir=Math.PI/2;
+ env.droneRide(0,0,0);
+ assert.match(m.inspect(),/^NPC 3\n/);
+ env.drone.dir=Math.PI;
+ env.droneRide(0,0,0);
+ assert.match(m.inspect(),/^NPC 3\n/); // obaj poza kierunkiem patrzenia
+ env.drone.dir=0;
+ env.droneRide(0,0,0);
+ far.z=-42;
+ assert.match(m.inspect(),/^NPC 3\n/);
+ near.inCar=true;
+ assert.match(m.inspect(),/^Brak widocznych/);
+ far.z=-40;
+ // Przeszkoda między kamerą pościgową a dronem.
+ env.solid.hit=(x,z,r,h)=>z>3&&z<7&&h<10;
+ assert.match(m.inspect(),/^Brak widocznych/);
+ env.solid.hit=(x,z,r,h)=>z>3&&z<7&&h<3;
+ assert.match(m.inspect(),/^NPC 2\n/);
+ env.churchGround=(x,z)=>z>3&&z<7?5:0;
+ assert.match(m.inspect(),/^Brak widocznych/);
+ storage.clear()
+}
+for(const job of ['walk','customer'])for(const first of [true,false]){
+ const {env,run,m,residents,spoken,p,step}=collision(job);
+ const bike=read('actors/bike.js');
+ run('const R=.263,L=1.04;'+section(bike,'function bikePoint(','function createActorMesh('));
+ run(bike.slice(bike.indexOf('function ride(')));
+ Object.assign(env,{keys:new Set(),valid:()=>true,statusText:{},checkCatImpacts(){}});
+ Object.assign(env.bike,{first,tilt:first?.39:.16,speed:0,turn:0,rev:0,v:0,spin:0});
+ function inspect(){env.ride(0,0,0);return m.inspect()}
  env.yaw=Math.PI;
  env.bike.z=env.z=2;
  const other=residents[2];
  other.x=0;other.z=3;
- const info=m.inspect();
+ const info=inspect();
  env.bike.look=Math.PI;
- assert.match(m.inspect(),/^NPC 2\n/);
+ assert.match(inspect(),/^NPC 2\n/);
  other.inCar=true;
- assert.equal(m.inspect(),info);
+ assert.equal(inspect(),info);
  env.bike.look=0;
  env.bike.z=env.z=21;
- assert.match(m.inspect(),/20 m/);
+ assert.match(inspect(),/20 m/);
  step(-13,2);
  step(6,5);
  assert.deepEqual({info:info.split('\n')[0],moved:p.x!==0,spoken},{info:'NPC 1',moved:true,spoken:['bike1']});

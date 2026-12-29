@@ -329,14 +329,15 @@ function init(){
  };
  let width=0,height=0;
  gl.clearColor(0,0,0,0);
- let lastView;
- daylight.preview=()=>{if(lastView)draw([...lastView.eye],lastView.y,lastView.p)};
+ daylight.preview=()=>{const v=draw.view;if(v)draw([...v.eye],v.y,v.p)};
  return (eye,y,p,room=false)=>{
  if(!room){
- lastView={eye:[...eye],y,p};
+ // F2 and the daylight preview use the exact camera after chase distance clipping.
+ draw.view={eye:[...eye],y,p};
  projectHit(eye,y,p);
  eye[1]+=elevation(eye[0]/scale+470,eye[2]/scale+310);
  if(!mapEditor.active&&!fly)eye[1]+=churchGround(x,z)-elevation(x,z);
+ draw.view.height=eye[1];
  }
  syncGarageDoors();
  const profile=graphicsProfiles[preferences.graphics];
