@@ -176,7 +176,7 @@ const estateMemory=(()=>{
      if(!canWarn(p))return;
      const c=Math.cos(bike.dir),s=Math.sin(bike.dir);
      const side=(p.x-bike.x)*c+(p.z-bike.z)*s<0?-1:1;
-     p.dodge={c:c*side,s:s*side,until:townTime+.65};
+     p.dodge={c:c*side,s:s*side,x:p.x,z:p.z,until:townTime+.65};
      endConversation(p);p.runUntil=townTime+1.35;
      if(p.schedule){p.schedule.line=p.schedule.search=null;p.schedule.stop=null}
    }
@@ -217,6 +217,11 @@ const estateMemory=(()=>{
    }
    p.pendingWarning=null
  }
+ function dodgeStep(p,u,v,dt){
+   if(!clearPoint(u,v)||trafficSolid(u,v))return false;
+   p.x=u;p.z=v;p.step+=dt*9;
+   return true
+ }
  function tick(dt){
    advance();
    if(townTime-lastSave>15){for(const p of crowd)prune(p);save()}
@@ -225,13 +230,21 @@ const estateMemory=(()=>{
      if(p.pendingWarning)retryWarning(p);
      if(!p.dodge)continue;
      const d=p.dodge;
-     if(townTime>d.until||!freePedestrian(p)||(p.job!=='walk'&&p.job!=='customer')){p.dodge=null;continue}
+     if(!freePedestrian(p)||(p.job!=='walk'&&p.job!=='customer')){p.dodge=null;continue}
+     if(townTime>d.until){
+       // Scheduled walkers replan. Others retrace the sidestep instead of cutting a corner.
+       const dx=d.x-p.x,dz=d.z-p.z,len=Math.hypot(dx,dz)*scale;
+       if(p.schedule||!p.route||!len){p.dodge=null;continue}
+       const fraction=Math.min(1,dt*3.6/len);
+       const u=p.x+dx*fraction,v=p.z+dz*fraction;
+       if(dodgeStep(p,u,v,dt)&&fraction===1)p.dodge=null;
+       continue
+     }
      const distance=dt*2.35/scale;
      for(const side of [1,-1]){
        const u=p.x+side*d.c*distance,v=p.z+side*d.s*distance;
-       if(!clearPoint(u,v)||trafficSolid(u,v))continue;
+       if(!dodgeStep(p,u,v,dt))continue;
        d.c*=side;d.s*=side;
-       p.x=u;p.z=v;p.step+=dt*9;
        break
      }
    }
