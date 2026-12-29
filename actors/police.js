@@ -14,19 +14,23 @@ const patrol=(()=>{
  ]);
  startLine(c,route,'patrol');traffic.push(c);return c
 })();
-function visibleFrom(a,b,range){
+// Camera rays use world heights. Street checks keep their fixed height above ground.
+function visibleFrom(a,b,range,ray){
  const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz)*scale;
  if(d>range)return false;
- for(let i=1;i<d;i+=.75){
+ // F2 runs on demand, so sample thin obstacles even next to the lens.
+ const step=ray ? .1 : .75;
+ for(let i=ray?step:1;i<d;i+=step){
    const X=a.x+dx*i/d,Z=a.z+dz*i/d;
-   if(solid.hit(X,Z,0,1.5))return false
+   const h=ray?ray.from+(ray.to-ray.from)*i/d-churchGround(X,Z):1.5;
+   if(h<=0||solid.hit(X,Z,0,h))return false
  }
  return true
 }
 function reportCrime(reason){
  const c=patrol;
  if(fly||!health||c.mode!=='patrol'||!visibleFrom(c,{x,z},42))return;
- c.mode='respond';c.alarm=true;c.cruise=9;c.dispatchAt=townTime;
+ estateMemory.record('police');c.mode='respond';c.alarm=true;c.cruise=9;c.dispatchAt=townTime;
  c.scene={x,z};c.stopAt=c.travel;
  let best=Infinity;
  for(let d=c.travel;d<=Math.min(c.travel+48,c.line.length);d+=.5){

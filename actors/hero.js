@@ -140,15 +140,16 @@ function makeHero(){
    const dead=!health&&fight.ko>0,ride=bike.mounted&&!dead;
    const eating=meal&&!ride&&!fly,boxing=focused()&&!eating,handsOnly=!ride&&!hero.visible;
    const follow=townTime-throwing.release,carrying=holdingBottle(),throwPose=carrying||(!ride&&!fly&&follow<.37&&!meal);
-   const armed=!dead&&!ride&&!fly&&!shot&&!eating&&!throwPose&&bag.includes('baton');
-   if(handsOnly&&!armed&&!boxing&&!eating&&!throwPose&&!throwing.shots.length&&!throwing.shards.length)return;
+   const shopping=neighbours.carrying&&!dead&&!ride&&!fly&&!shot;
+   const armed=!shopping&&!dead&&!ride&&!fly&&!shot&&!eating&&!throwPose&&bag.includes('baton');
+   if(handsOnly&&!shopping&&!armed&&!boxing&&!eating&&!throwPose&&!throwing.shots.length&&!throwing.shards.length)return;
    cursor=0;
    let kx=x,kz=z,kh=hero.heading,fall=0,lift=0;
    if(dead){
      ({X:kx,Z:kz,dir:kh,fall,lift}=corpseState());
      heroGround=churchGround(kx,kz)+shopFloor(kx,kz);
    }else heroGround=churchGround(x,z);
-   if(handsOnly&&armed)kh=yaw;
+   if(handsOnly&&(armed||shopping))kh=yaw;
    let s=Math.sin(kh),c=Math.cos(kh);
    world=ride?bikePoint:([f,h,r])=>[(x-470)*scale+s*f+c*r,h+y-1.72+hero.air,(z-310)*scale-c*f+s*r];
    if(dead){
@@ -158,7 +159,7 @@ function makeHero(){
        return [(kx-470)*scale+ahead*s+r*c,.85+(h-.85)*cs-f*sn-.67*fall+lift,(kz-310)*scale-ahead*c+r*s]
      }
    }
-   if(handsOnly&&(eating||throwPose||armed)){
+   if(handsOnly&&(eating||throwPose||armed||shopping)){
      world=([f,h,r])=>{
        const a=f*Math.cos(pitch)-(h-1.72)*Math.sin(pitch);
        return [(x-470)*scale+s*a+c*r,y+hero.air+f*Math.sin(pitch)+(h-1.72)*Math.cos(pitch),(z-310)*scale-c*a+s*r]
@@ -238,7 +239,7 @@ function makeHero(){
        continue
      }
      if(dead){hand=[.4,.9,j*.5];elbow=[.08,1.02,j*.44]}
-     if(handsOnly&&!eating&&!boxing&&!throwPose&&!(armed&&j===1))continue;
+     if(handsOnly&&!shopping&&!eating&&!boxing&&!throwPose&&!(armed&&j===1))continue;
      if((eating||throwPose)&&handsOnly&&j<0)continue;
      if(throwPose&&j===1){
        const reach=carrying?0:Math.sin(Math.PI*clamp(follow/.37,0,1));
@@ -340,6 +341,13 @@ function makeHero(){
        for(let k=-1;k<=2;k++)oval(hand[0]+.069,hand[1]+.017,hand[2]+(k-.5)*.032,.033,.048,.021,skin);
 
        continue
+     }
+     if(shopping){
+       hand=handsOnly?[.56+.032*j*stride,1.48+.012*stride,j*.315]:[.22-.08*j*stride,waist+.015,j*.354];
+       elbow=handsOnly?[.22,1.23,j*.34]:[.04,waist+.18,j*.33];
+       const [u,v,w]=hand,color=j<0?0xeedfb9:0xe9f0e2;
+       loft([[v-.46,u,w,0,0],[v-.44,u,w,.14,.088],[v-.24,u,w,.155,.099,0x378056],[v-.15,u,w,.135,.082],[v-.135,u,w,0,0]],color,10,.08);
+       for(const side of [-1,1])loft([[v-.16,u+side*.095,w,.018,.018],[v-.075,u+side*.075,w,.014,.014],[v,u,w,.02,.02]],color,6)
      }
      let [f,h,r]=hand,[ef,eh,er]=elbow;
      oval(f,h,r,.046,ride?.043:.079,.04,skin);

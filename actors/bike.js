@@ -107,6 +107,9 @@ function useBike(){
    }
  }
 }
+function bikeCameraYaw(){
+ return bike.dir+bike.look+(bike.first?0:.29+.36*bike.angle)
+}
 function ride(dt,gas,steer){
  const b=bike;
  if(!health&&fight.ko>0){
@@ -160,12 +163,12 @@ function ride(dt,gas,steer){
    if(gas>0)b.crank+=dist*1.77
  }else b.speed=0;
  checkCatImpacts();checkImpacts();
- let heading=b.dir+b.look;
+ let heading=bikeCameraYaw();
  if(b.first){
    let eye=bikePoint([.55,1.36,0]);
    draw(eye,heading,clamp(-.39+b.tilt+b.angle*.42,-1.3,1.15))
  }else{
-   let back=0,orbit=heading+.29+.36*b.angle;
+   let back=0,orbit=heading;
    for(let i=.18;i<3.62;i+=.12){
      if(!valid(x-Math.sin(orbit)*i/scale,z+Math.cos(orbit)*i/scale,1.8))break;
      back=i

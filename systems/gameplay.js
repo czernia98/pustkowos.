@@ -46,6 +46,7 @@ function updateMeal(){
  if(meal.beer&&elapsed>.52&&elapsed<1.6)reportCrime('Picie piwa')
 }
 function useItem(i){
+ if(neighbours.carrying)return;
  if(!health)return;
  if(!bag[i])return notifyPlayer('Puste miejsce · zakupy w Żabce [Z]');
  if(meal)return;
@@ -101,9 +102,9 @@ ui('slots').onclick=e=>{
  refreshBag()
 };
 const fight={block:false,attack:-10,swing:null,kicking:false,low:false,ready:0,combo:0,pending:false,guard:0,shake:0,down:0,ko:0,koBike:false,koSide:1,koX:0,koZ:0,koHdg:0,opponent:null,flash:null};
-function facing(p){
+function facing(p,heading=yaw){
  let dx=(p.x-x)*scale,dz=(p.z-z)*scale;
- return (dx*Math.sin(yaw)-dz*Math.cos(yaw))/Math.max(.001,Math.hypot(dx,dz))
+ return (dx*Math.sin(heading)-dz*Math.cos(heading))/Math.max(.001,Math.hypot(dx,dz))
 }
 function targetNPC(){
  let best=null,range=bag.includes('baton')?2.52:1.68;
@@ -116,7 +117,7 @@ function targetNPC(){
  return best
 }
 function attackBlocked(){
- return holdingBottle()||meal||bike.mounted||fly||pack.open||!health||fight.block||townTime<fight.ready||drone.view
+ return neighbours.carrying||holdingBottle()||meal||bike.mounted||fly||pack.open||!health||fight.block||townTime<fight.ready||drone.view
 }
 function punch(){
  if(attackBlocked())return;
@@ -206,6 +207,7 @@ function strike(){
 function damageNPC(p,damage,dir,thrown,baton,kicked=false){
  if(p.noKO||p.down||p.medic)return;
  reportCrime('Napaść na przechodnia');
+ if(thrown||!p.fighting)estateMemory.record(thrown?'throw':'fight',p);
  if(!p.fighting){
    p.home??={x:p.x,z:p.z,dir:p.dir};p.returning=false;p.hp=100;p.fighting=true;p.nextPunch=townTime+.66;p.punchAt=0
  }
@@ -245,7 +247,7 @@ function combatTick(dt){
        health=Math.max(0,health-damage);refreshBag();sound.combat(blocked?'block':'hit');
        fight.shake=blocked?.06:.24;notifyPlayer(blocked?'BLOK  −2 HP':'−14 HP',.52);
        if(!health){
-         fight.down=townTime+2.6;fight.ko=townTime;
+         neighbours.drop();fight.down=townTime+2.6;fight.ko=townTime;
          fight.koBike=bike.mounted;fight.koSide=bike.turn<0?-1:1;
          fight.koX=bike.mounted?bike.x:x;fight.koZ=bike.mounted?bike.z:z;
          fight.koHdg=bike.mounted?bike.dir:hero.heading;
@@ -287,7 +289,7 @@ canvas.onmousedown=e=>{
  if(e.button===2&&holdingBottle()){aimBottle();return}
  if(e.button===0&&throwing.aim){throwBottle();return}
  if(e.button===0)punch();
- if(e.button===2&&!bike.mounted&&!fly&&!drone.view&&!throwing.aim)fight.block=true
+ if(e.button===2&&!neighbours.carrying&&!bike.mounted&&!fly&&!drone.view&&!throwing.aim)fight.block=true
 };
 window.onmouseup=e=>{if(e.button===2){fight.block=false;lowerAim()}};
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement){fight.block=false;lowerAim()}});

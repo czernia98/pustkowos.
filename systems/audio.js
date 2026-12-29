@@ -112,5 +112,41 @@ function safe(fn){
   }
 }
 show();
-const sound={bark:safe(bark),yip:safe(yip),whimper:safe(whimper),coo:safe(coo),flap:safe(flap),
+// Decode only the spoken fragments. Join them before playback so the
+// spatial voice channel follows a single speaker throughout a sentence.
+let speechRequest=0;
+const memoryBuffers=new Map();
+async function decodeMemoryClip(id,sex){
+ const bytes=Uint8Array.from(atob(memoryVoices.audio[id][sex]),c=>c.charCodeAt(0));
+ return ac.decodeAudioData(bytes.buffer)
+}
+function memoryVoice(p,ids){
+ if(!ac)return;
+ const token=++speechRequest,sex=p.appearance?.sex?1:0;
+ answer=null;
+ Promise.all(ids.map(id=>{
+   const key=id+sex;
+   if(!memoryBuffers.has(key)){
+     // A broken fragment only drops this line. Retry on the next request.
+     memoryBuffers.set(key,decodeMemoryClip(id,sex).catch(error=>{
+       memoryBuffers.delete(key);
+       throw error
+     }))
+   }
+   return memoryBuffers.get(key)
+ })).then(safe(parts=>{
+   if(token!==speechRequest)return;
+   const samples=parts.map(b=>{
+     const data=b.getChannelData(0);
+     let end=data.length;
+     while(end>1&&Math.abs(data[end-1])<.002)end--;
+     return data.subarray(0,end+Math.round(.09*ac.sampleRate))
+   });
+   const line=ac.createBuffer(1,samples.reduce((n,a)=>n+a.length,0),ac.sampleRate);
+   let offset=0;
+   for(const a of samples){line.copyToChannel(a,0,offset);offset+=a.length}
+   clips.memory=line;speak(p,'memory')
+ }),error=>console.error('Audio',error))
+}
+const sound={get memoryPlaying(){return !!voice&&voice.buffer===clips.memory},memory:safe(memoryVoice),bark:safe(bark),yip:safe(yip),whimper:safe(whimper),coo:safe(coo),flap:safe(flap),
  meow:safe(meow),purr:safe(purr),converse:safe(converse),vehicle:safe(vehicle),apply:safe(apply),preview:safe(preview),pauseRide:safe(()=>{if(roll)fade(roll,0)}),begin:safe(begin),controls:safe(controls),update:safe(update),protest:safe(protestSfx),combat:safe(combat),shopVoice:safe((p,i)=>{answer=null;speak(p,i)}),pilotVoice:safe((p,i)=>{answer=null;speak(p,i)}),drone:safe(droneSound)}
