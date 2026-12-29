@@ -316,7 +316,7 @@ const estateMemory=(()=>{
  function inspect(){
    const origin=drone.view?drone:player();
    const view=draw.view;
-   const camera=view?{x:470+view.eye[0]/scale,z:310+view.eye[2]/scale}:origin;
+   const camera=view??origin;
    const height=view?.height??churchGround(origin.x,origin.z)+1.5,tilt=view?.p??0;
    const heading=view?.y??(bike.mounted?bikeCameraYaw():yaw);
    const forward=Math.cos(tilt),sx=Math.sin(heading)*forward,sz=-Math.cos(heading)*forward;
@@ -324,7 +324,7 @@ const estateMemory=(()=>{
    for(const person of residents){
      if(!person.memory||person.inCar)continue;
      const distance=dist(person,origin);
-     if(distance>20)continue;
+     if(distance>20+1e-9)continue; // Allow for rounding when converting map coordinates to metres.
      const head=churchGround(person.x,person.z)+shopFloor(person.x,person.z)+1.5;
      if(!visibleFrom(camera,person,Infinity,{from:height,to:head}))continue;
      const dx=(person.x-camera.x)*scale,dz=(person.z-camera.z)*scale,dy=head-height;

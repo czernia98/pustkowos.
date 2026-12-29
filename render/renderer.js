@@ -196,6 +196,13 @@ function createBuildingLOD(vertexBuffer){
    }
  }
 }
+// Keep the original eye for daylight preview and the world position for F2.
+function sceneCamera(eye,y,p){
+ const view={eye:[...eye],x:eye[0]/scale+470,z:eye[2]/scale+310,y,p};
+ view.height=eye[1]+elevation(view.x,view.z);
+ if(!mapEditor.active&&!fly)view.height+=churchGround(x,z)-elevation(x,z);
+ return view
+}
 function init(){
  npcRenderer.init();
  const renderActors=createActorMesh();
@@ -332,12 +339,9 @@ function init(){
  daylight.preview=()=>{const v=draw.view;if(v)draw([...v.eye],v.y,v.p)};
  return (eye,y,p,room=false)=>{
  if(!room){
- // F2 and the daylight preview use the exact camera after chase distance clipping.
- draw.view={eye:[...eye],y,p};
+ draw.view=sceneCamera(eye,y,p);
  projectHit(eye,y,p);
- eye[1]+=elevation(eye[0]/scale+470,eye[2]/scale+310);
- if(!mapEditor.active&&!fly)eye[1]+=churchGround(x,z)-elevation(x,z);
- draw.view.height=eye[1];
+ eye[1]=draw.view.height;
  }
  syncGarageDoors();
  const profile=graphicsProfiles[preferences.graphics];

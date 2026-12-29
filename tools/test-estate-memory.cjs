@@ -28,7 +28,7 @@ function game(job='walk'){
    Math:Object.assign(Object.create(Math),{random:()=>0}),resident,residents,cashier,scale:1,
    x:0,z:0,yaw:0,voice:null,townTime:1,captionUntil:0,caption:{},health:100,fly:false,
    benchStories:{},drone:{},bike:{dir:0,x:0},checkout:{until:0},garages:[],
-   draw(eye,y,p){env.draw.view={eye,y,p,height:eye[1]}},churchGround:()=>0,
+   churchGround:()=>0,elevation:()=>0,mapEditor:{},
    throwing:{release:-10},meal:null,fight:{},focused:()=>false,holdingBottle:()=>false,
    localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)},
    window:{addEventListener(){},confirm:()=>true},document:{getElementById:()=>clear},
@@ -40,6 +40,8 @@ function game(job='walk'){
    rescueDistance:(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),
  });
  const run=s=>vm.runInContext(s,env);
+ run(section(read('render/renderer.js'),'function sceneCamera(','function init('));
+ run('function draw(eye,y,p){draw.view=sceneCamera(eye,y,p)}');
  const police=read('actors/police.js'),gameplay=read('systems/gameplay.js'),people=read('actors/people.js');
  run(section(police,'function visibleFrom(','function reportCrime('));
  run(section(gameplay,'function facing(','function targetNPC('));
@@ -292,6 +294,9 @@ for(const job of ['walk','customer']){
  near.inCar=true;
  assert.match(m.inspect(),/^Brak widocznych/);
  far.z=-40;
+ const cameraZ=env.draw.view.z;
+ env.solid.hit=(x,z)=>Math.abs((cameraZ-z)*env.scale-.5)<.1;
+ assert.match(m.inspect(),/^Brak widocznych/);
  // Przeszkoda między kamerą pościgową a dronem.
  env.solid.hit=(x,z,r,h)=>z>3&&z<7&&h<10;
  assert.match(m.inspect(),/^Brak widocznych/);
@@ -299,6 +304,13 @@ for(const job of ['walk','customer']){
  assert.match(m.inspect(),/^NPC 2\n/);
  env.churchGround=(x,z)=>z>3&&z<7?5:0;
  assert.match(m.inspect(),/^Brak widocznych/);
+ // Na skali mapy po przeliczeniu 20 m może dać 20.000000000000018.
+ env.scale=.44;
+ env.solid.hit=()=>false;
+ Object.assign(env.drone,{x:470,z:310,dir:Math.PI/2});
+ Object.assign(far,{x:470+20/env.scale,z:310});
+ env.droneRide(0,0,0);
+ assert.match(m.inspect(),/^NPC 2\n/);
  storage.clear()
 }
 for(const job of ['walk','customer'])for(const first of [true,false]){
