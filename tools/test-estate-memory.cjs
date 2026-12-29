@@ -23,6 +23,7 @@ function game(job='walk'){
  }
  const cashier=resident(0,0,0,'cashier');
  for(let i=0;i<8;i++)resident(i*30,0,0,i?'walk':job);
+ if(job==='driver')Object.assign(residents[1],{driver:true,inCar:true,address:[1,0],route:null,direction:undefined});
  const env=vm.createContext({
    Math:Object.assign(Object.create(Math),{random:()=>0}),resident,residents,cashier,scale:1,
    x:0,z:0,yaw:0,voice:null,townTime:1,captionUntil:0,caption:{},health:100,fly:false,
@@ -47,9 +48,8 @@ function game(job='walk'){
  run('estateMemory.restore();neighbours.setup();estateMemory.setup()');
  return {env,run,m:run('estateMemory'),n:run('neighbours'),residents,clear,spoken}
 }
-function collision(job,withWitness=false){
+function road(job,withWitness=false){
  const {env,run,m,residents,spoken}=game(job),p=residents[1];
- if(job==='driver')p.job='walk'; // The former driver takes over a walking route.
  env.cashier.inCar=true;
  Object.assign(env,{reportCrime(){},clamp:(v,a,b)=>Math.max(a,Math.min(v,b)),shoutIndex:0});
  env.sound.protest=()=>{};
@@ -58,12 +58,29 @@ function collision(job,withWitness=false){
  run(section(bike,'function bikeCameraYaw(','function ride('));
  run(section(people,'function updatePeople(','function drawPeople('));
  Object.assign(env.bike,{mounted:true,speed:5,z:0,angle:0,air:0,look:0});
- run('checkImpacts()');
- assert.equal(p.hit,env.townTime);
  function step(z,seconds=.05){
    env.bike.z=env.z=z;env.townTime+=seconds;m.tick(.05)
  }
- return {env,m,residents,spoken,p,step}
+ return {env,run,m,residents,spoken,p,step}
+}
+function collision(job,withWitness=false){
+ const scene=road(job,withWitness);
+ scene.env.checkImpacts();
+ assert.equal(scene.p.hit,scene.env.townTime);
+ return scene
+}
+function parking(){
+ const scene=road('driver'),{env,run,residents,p}=scene;
+ const traffic=read('actors/traffic.js');
+ run(section(traffic,'function carPoint(','function localCar('));
+ run(section(traffic,'function outOfCar(','function moveCar('));
+ const car={x:1.43,z:.38,dir:0,driver:p,local:residents[2],routes:{walk:[[0,0],[1,0],[2,0]]}};
+ function takeRoute(){
+   for(let i=0;i<100&&car.driver===p;i++)env.driverTick(car,.1);
+   assert.equal(p.job,'walk');
+   assert.equal(car.driver,residents[2])
+ }
+ return {...scene,car,takeRoute}
 }
 function pressT(env){
  const main=read('main.js');
@@ -71,6 +88,75 @@ function pressT(env){
  env.sound.begin=env.sound.controls=()=>{};
  vm.runInContext(section(main,'onkeydown=e=>','onkeyup=e=>'),env);
  env.onkeydown({code:'KeyT'})
+}
+{
+ const {env,m,p,car,takeRoute,residents}=parking(),source=residents[3];
+ m.record('fight',source);
+ assert.equal(m.share(source,p),false);
+ env.outOfCar(car,false);
+ takeRoute();
+ assert.ok(m.share(source,p));
+ assert.match(m.trace(),/NPC 3 → NPC 1/);
+ const restored=parking();
+ assert.doesNotMatch(restored.m.trace(),/NPC 3 → NPC 1/);
+ restored.env.outOfCar(restored.car,false);
+ assert.match(restored.m.trace(),/NPC 3 → NPC 1/);
+ storage.clear()
+}
+for(const swap of [false,true]){
+ const {env,m,p,step,car,takeRoute,spoken}=parking();
+ env.checkImpacts();
+ assert.equal(p.memory.events.length,0);
+ env.outOfCar(car,false);
+ env.checkImpacts();
+ assert.equal(p.hit,env.townTime);
+ step(-13,2);
+ step(-13,4);
+ if(swap)takeRoute();
+ const before=p.x;
+ step(6,1);
+ assert.deepEqual(spoken,['bike1']);
+ assert.notEqual(p.x,before);
+ env.bike.mounted=false;env.x=before;
+ step(2,2);
+ assert.equal(m.hint(),'T · Przeproś za potrącenie');
+ pressT(env);
+ if(!swap){step(2,8);takeRoute()}
+ const loaded=game('driver');
+ const [event]=loaded.residents[1].memory.events;
+ assert.ok(event.direct&&event.apology);
+ assert.equal(loaded.residents[2].memory.events.length,0);
+ storage.clear()
+}
+for(const swap of [false,true]){
+ const {env,run,m,p,step,car,takeRoute,residents}=parking();
+ const victim=residents[4],friend=residents[3];
+ victim.x=6;
+ m.record('bike',victim);
+ assert.equal(p.memory.events.length,0);
+ env.outOfCar(car,false);
+ if(swap)takeRoute();
+ env.solid.hit=x=>x>=2.9;
+ m.record('bike',victim);
+ assert.equal(p.memory.events.length,0);
+ env.solid.hit=()=>false;
+ env.x=env.bike.x=victim.x;
+ env.checkImpacts();
+ assert.equal(victim.hit,env.townTime);
+ assert.equal(p.memory.events.length,1);
+ assert.equal(p.memory.events[0].direct,false);
+ env.bike.mounted=false;env.x=p.x;
+ step(2,5);
+ assert.equal(m.hint(),'T · Odpowiedz');
+ pressT(env);
+ assert.equal(env.caption.textContent,lines.answer);
+ step(2,8);step(2,8);
+ if(!swap)takeRoute();
+ friend.x=p.x+1;
+ run('meetWalker(residents[1])');
+ assert.match(m.trace(),/NPC 1 → NPC 3/);
+ assert.match(game('driver').m.trace(),/NPC 1 → NPC 3/);
+ storage.clear()
 }
 for(const job of ['walk','customer'])for(const reverse of [false,true]){
  for(const scenario of ['widoczny','ściana','obrót']){
@@ -141,7 +227,7 @@ for(const job of ['walk','customer']){
  assert.equal(m.hint(),'T · Przeproś za potrącenie');
  storage.clear()
 }
-for(const job of ['walk','customer','driver']){
+for(const job of ['walk','customer']){
  const {env,m,residents,spoken,p,step}=collision(job);
  env.yaw=Math.PI;
  env.bike.z=env.z=2;

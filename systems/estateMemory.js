@@ -11,7 +11,7 @@ const estateMemory=(()=>{
  const now=()=>daylight.day+daylight.hour/24;
  const point=([x,z])=>({x,z});
  const door=point(shopWorld(0,-3.69)),stadium=point(localMap(0,320));
- let state=fresh(),crowd=[],nextScan=0,lastSave=0,scene=null,reply=null,basket=null;
+ let state=fresh(),nextScan=0,lastSave=0,scene=null,reply=null,basket=null;
  const name=p=>p.elder||(p.neighbour?'Arman':p===cashier?'Kasjerka':'NPC '+p.id);
  const id=p=>p.elder?'elder/'+p.elder:'resident/'+p.profileId;
  function save(){
@@ -20,6 +20,10 @@ const estateMemory=(()=>{
    lastSave=townTime
  }
  function bind(p){
+   if(streetResident(p)){
+     p.socialAt??=0;
+     p.trait=p.elder?(p.elder==='Krysia'?3:0):p.id%traits.length
+   }
    const data=state.profiles[id(p)]??={events:[]};
    if(!Array.isArray(data.events))data.events=[];
    p.memory=data;p.met=!!data.met;p.visits=data.visits||0;
@@ -35,7 +39,7 @@ const estateMemory=(()=>{
    }catch{}
  }
  function setup(){
-   crowd=residents.filter(p=>p.job==='walk'&&(p.direction||p.route));
+   const crowd=residents.filter(p=>streetResident(p)&&(p.route||p.address||p.schedule?.home));
    // A ring of nearby homes keeps ties mutual, including isolated walkers.
    const home=p=>p.schedule?.home||p.address||p.route[0];
    const pending=new Set(crowd),ordered=[];
@@ -45,9 +49,7 @@ const estateMemory=(()=>{
      ordered.push(p);pending.delete(p)
    }
    for(const [i,p] of ordered.entries()){
-     p.socialAt??=0;
      p.friends=[-2,-1,1,2].map(n=>ordered[(i+n+ordered.length)%ordered.length]);
-     p.trait=p.elder?(p.elder==='Krysia'?3:0):p.id%traits.length
    }
    const ladies=crowd.filter(p=>p.elder);
    for(const p of ladies)for(const q of ladies)if(p!==q&&!p.friends.includes(q))p.friends.push(q);
@@ -79,11 +81,10 @@ const estateMemory=(()=>{
  }
  function record(kind,victim){
    const src=victim||player(),time=now(),event={kind,time,place:where(src),id:++state.serial};
-   for(const p of new Set([...crowd,victim])){
-     if(!p)continue;
-     if(!p.memory)bind(p);
+   for(const p of residents){
      const direct=p===victim;
-     if(!direct&&(p.job!=='walk'||p.down||p.inCar||!visibleFrom(p,src,16)||!visibleFrom(p,player(),18)))continue;
+     if(!direct&&(!streetResident(p)||p.down||p.inCar||!visibleFrom(p,src,16)||!visibleFrom(p,player(),18)))continue;
+     if(!p.memory)bind(p);
      const e={...event,direct,path:[name(p)],until:time+(direct?(p.trait===2?7:5):3)};
      if(direct){
        p.met=p.memory.met=true;
@@ -144,7 +145,7 @@ const estateMemory=(()=>{
    return p.memory.last=choices[Math.floor(Math.random()*choices.length)]||options[0]
  }
  function share(a,b){
-   if(!a.memory||!b.memory)return false;
+   if(!a.memory||!b.memory||!freeWalker(a)||!freeWalker(b))return false;
    for(const [p,q] of [[a,b],[b,a]]){
      prune(p);prune(q);
      const e=p.memory.events.find(e=>e.path.length<=3&&now()-e.time<3&&!q.memory.events.some(f=>f.id===e.id));
@@ -166,9 +167,12 @@ const estateMemory=(()=>{
  function available(){
    return !scene&&!fly&&!drone.view&&health&&!benchStories.speaking&&!voice&&townTime>=captionUntil&&townTime>=checkout.until
  }
+ function streetResident(p){
+   return (p.job==='walk'||p.job==='driver')&&!p.officer&&!p.medic
+ }
  function canWarn(p){
    return freePedestrian(p)&&!p.busy&&!p.schedule?.inside&&
-     (p.job==='walk'||p.job==='customer'&&p.route)
+     (streetResident(p)||p.job==='customer'&&p.route)
  }
  function react(p){
    const e=injury(p);
@@ -224,13 +228,13 @@ const estateMemory=(()=>{
  }
  function tick(dt){
    advance();
-   if(townTime-lastSave>15){for(const p of crowd)prune(p);save()}
+   if(townTime-lastSave>15){for(const p of residents)if(p.memory)prune(p);save()}
    if(townTime>=nextScan)scan();
    for(const p of residents){
      if(p.pendingWarning)retryWarning(p);
      if(!p.dodge)continue;
      const d=p.dodge;
-     if(!freePedestrian(p)||(p.job!=='walk'&&p.job!=='customer')){p.dodge=null;continue}
+     if(!canWarn(p)){p.dodge=null;continue}
      if(townTime>d.until){
        // Scheduled walkers replan. Others retrace the sidestep instead of cutting a corner.
        const dx=d.x-p.x,dz=d.z-p.z,len=Math.hypot(dx,dz)*scale;
@@ -259,8 +263,8 @@ const estateMemory=(()=>{
    }
    // Walking roles can change after setup when a driver hands over a car.
    for(const p of residents){
-     if(!p.memory)continue;
-     if(p.job!=='walk'&&!(p.job==='customer'&&p.route&&injury(p)))continue;
+     if(!streetResident(p)&&!(p.job==='customer'&&p.route&&p.memory&&injury(p)))continue;
+     if(!p.memory)bind(p);
      // The rider can leave and return while the pedestrian is still getting up.
      const d=dist(p,player());
      if(p.inCar||d>11||p.encounter&&d>8&&injury(p))p.encounter=null;
@@ -280,7 +284,7 @@ const estateMemory=(()=>{
      if(customerAtTill(p))continue;
      const e=injury(p);
      if(!e||e.apology||e.calm>=3){
-       if(p.job==='walk'&&reply?.p===p&&reply.until>townTime&&inTalkingRange(p))answer={p};
+       if(streetResident(p)&&reply?.p===p&&reply.until>townTime&&inTalkingRange(p))answer={p};
        continue
      }
      const direction=facing(p);
@@ -321,7 +325,8 @@ const estateMemory=(()=>{
      p.memory.helped?'Pomoc z zakupami':'',...p.memory.events.map(describe)].filter(Boolean).join('\n')
  }
  function trace(){
-   return crowd.flatMap(p=>p.memory.events.filter(e=>e.path.length>1&&e.until>now()).map(describe)).join('\n')||'Nikt jeszcze nie przekazał plotki.'
+   return residents.filter(p=>streetResident(p)&&!p.inCar&&p.memory)
+     .flatMap(p=>p.memory.events.filter(e=>e.path.length>1&&e.until>now()).map(describe)).join('\n')||'Nikt jeszcze nie przekazał plotki.'
  }
  return {restore,setup,tick,record,share,visit,purchase,met,talk,hint,inspect,trace,say,available,get speaking(){return !!scene}}
 })();

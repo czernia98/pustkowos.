@@ -63,6 +63,7 @@ function driverTick(c,dt){
  const p=c.driver;
  if(p.down||p.fighting||p.returning||townTime-p.hit<4.6)return;
  p.drivingWalk=false;
+ if(p.dodge||p.greetUntil>townTime)return;
  if(c.timer>0){c.timer-=dt;return}
  const door=carPoint(c,.38,-1.43);
  if(c.mode==='confront'){
@@ -86,7 +87,7 @@ function driverTick(c,dt){
          // A local pedestrian may collect this car. The previous driver
          // takes their walking circuit, so the population stays constant.
          const q=c.local;
-         if(Math.random()<.65&&!q.down&&!q.fighting&&!q.returning&&townTime-q.hit>5){
+         if(Math.random()<.65&&!q.down&&!q.fighting&&!q.returning&&!q.dodge&&!(q.greetUntil>townTime)&&townTime-q.hit>5){
            p.route=path.slice(1);p.next=0;p.wait=1;p.driver=false;p.job='walk';
            q.route=null;q.driver=true;q.job='driver';q.wait=0;
            c.local=p;c.driver=q
@@ -274,6 +275,7 @@ for(let id=0;id<12+liveBays.length;id++){
  traffic.push(c);
  if(bay){
    c.routes=parkingLines(bay);
+   driver.address=c.routes.walk[1];
    walk(c.routes.walk.slice(1),trafficPick([0xb86832,0x437657,0x34537a]));
    c.local=residents.at(-1)
  }
