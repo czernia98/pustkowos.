@@ -38,7 +38,7 @@ function game(job='walk'){
  run('estateMemory.restore();neighbours.setup();estateMemory.setup()');
  return {env,run,m:run('estateMemory'),n:run('neighbours'),residents,clear,spoken}
 }
-for(const job of ['walk','customer','driver']){
+function collision(job){
  const {env,run,m,residents,spoken}=game(job),p=residents[1];
  if(job==='driver')p.job='walk'; // The former driver takes over a walking route.
  env.cashier.inCar=true;
@@ -51,6 +51,13 @@ for(const job of ['walk','customer','driver']){
  Object.assign(env.bike,{mounted:true,speed:5,z:0,angle:0,air:0,look:0});
  run('checkImpacts()');
  assert.equal(p.hit,env.townTime);
+ function step(z,seconds=.05){
+   env.bike.z=env.z=z;env.townTime+=seconds;m.tick(.05)
+ }
+ return {env,m,residents,spoken,p,step}
+}
+for(const job of ['walk','customer','driver']){
+ const {env,m,residents,spoken,p,step}=collision(job);
  env.yaw=Math.PI;
  env.bike.z=env.z=2;
  const other=residents[2];
@@ -63,12 +70,64 @@ for(const job of ['walk','customer','driver']){
  env.bike.look=0;
  env.bike.z=env.z=21;
  assert.match(m.inspect(),/20 m/);
- env.townTime+=2;env.bike.z=env.z=-13;m.tick(.05);
- env.townTime+=5;env.bike.z=env.z=6;m.tick(.05);
- env.townTime+=.05;m.tick(.05);
+ step(-13,2);
+ step(6,5);
  assert.deepEqual({info:info.split('\n')[0],moved:p.x!==0,spoken},{info:'NPC 1',moved:true,spoken:['bike1']});
  assert.match(info,/Potrącenie/);
  assert.ok(p.memory.events[0].direct);
+ storage.clear()
+}
+for(const channel of ['voice','caption']){
+ const {env,spoken,p,step}=collision();
+ step(-13,2);
+ if(channel==='voice')env.voice={};
+ else env.captionUntil=env.townTime+6;
+ step(6,5);
+ assert.notEqual(p.x,0,channel);
+ step(6,.9);
+ assert.deepEqual(spoken,[]);
+ env.voice=null;
+ step(6,.15);
+ assert.deepEqual(spoken,['bike1'],channel);
+ assert.equal(env.caption.textContent,lines.bike1);
+ step(6,10);
+ assert.deepEqual(spoken,['bike1']);
+ storage.clear()
+}
+for(const reason of ['leave','busy','apology','expiry']){
+ const {env,m,spoken,p,step}=collision();
+ step(-13,2);
+ env.voice={};
+ step(6,5);
+ if(reason==='busy')p.busy=true;
+ if(reason==='expiry')env.daylight.day+=6;
+ if(reason==='apology'){
+   env.bike.mounted=false;
+   env.z=2;
+   assert.ok(m.talk())
+ }
+ const distance=reason==='leave'?13:6;
+ step(distance);
+ env.voice=null;p.busy=false;env.bike.mounted=true;
+ step(distance,10);
+ step(distance,10);
+ assert.deepEqual(spoken,reason==='apology'?['sorry','ok']:[],reason);
+ storage.clear()
+}
+for(const outcome of ['open','apology','expiry']){
+ const {env,m,spoken,step}=collision();
+ step(-13,2);
+ env.bike.mounted=false;
+ step(2,5);
+ assert.deepEqual(spoken,['foot']);
+ step(2,6);
+ if(outcome==='apology')assert.ok(m.talk());
+ if(outcome==='expiry')env.daylight.day+=6;
+ step(2,6);step(2,6);
+ step(-13,1);
+ env.bike.mounted=true;
+ step(6,1);
+ assert.deepEqual(spoken,outcome==='open'?['foot','bike1']:outcome==='apology'?['foot','sorry','ok']:['foot'],outcome);
  storage.clear()
 }
 const {env,m,n,residents,spoken}=game(),[,a,b,c,d,e]=residents;

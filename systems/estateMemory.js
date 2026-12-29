@@ -21,7 +21,7 @@ const estateMemory=(()=>{
    const data=state.profiles[id(p)]??={events:[]};
    if(!Array.isArray(data.events))data.events=[];
    p.memory=data;p.met=!!data.met;p.visits=data.visits||0;
-   p.reactionAt=0;p.encounter=false;p.dodge=null;p.lookUntil=0;
+   p.reactionAt=0;p.encounter=false;p.pendingWarning=null;p.dodge=null;p.lookUntil=0;
    prune(p)
  }
  function restore(){
@@ -164,7 +164,7 @@ const estateMemory=(()=>{
    return !scene&&!fly&&!drone.view&&health&&!benchStories.speaking&&!voice&&townTime>=captionUntil&&townTime>=checkout.until
  }
  function react(p){
-   const e=injury(p),r=p.memory.events.find(f=>f.direct&&f.until>now())||p.memory.events.find(f=>f.until>now());
+   const e=injury(p);
    if(e&&e.calm<3&&bike.mounted&&!p.schedule?.inside){
      const c=Math.cos(bike.dir),s=Math.sin(bike.dir);
      const side=(p.x-bike.x)*c+(p.z-bike.z)*s<0?-1:1;
@@ -172,17 +172,26 @@ const estateMemory=(()=>{
      endConversation(p);p.runUntil=townTime+1.35;
      if(p.schedule){p.schedule.line=p.schedule.search=null;p.schedule.stop=null}
    }
-   if(!available()||townTime<p.reactionAt||p.partner)return;
+   speak(p,e)
+ }
+ function speak(p,e){
+   const warning=bike.mounted&&e&&e.calm<3;
+   if(p.partner||townTime<p.reactionAt&&!(warning&&e.calm===0))return;
+   if(!available()){
+     if(warning)p.pendingWarning=e;
+     return
+   }
+   const r=p.memory.events.find(f=>f.direct&&f.until>now())||p.memory.events.find(f=>f.until>now());
    let line;
    if(e&&e.calm<3){
      line=bike.mounted?(e.calm?choose(p,['bike2','ride']):e.hits>1?'again':'bike1'):'foot';
-     e.calm++
+     if(warning)e.calm++
    }else if(p.elder&&p.memory.abandoned)line='left';
    else if(p.memory.introduced||p.memory.helped)line=choose(p,[p.memory.introduced?'hiJ':'hiK','alt']);
    else if(r&&r.kind!=='bike'&&r.direct)line='victim';
    else if(r&&!r.direct)line=r.kind==='help'?'good':p.trait===4?'joke':p.trait===5?'fear':choose(p,['heard','quiet']);
    if(!line)return;
-   if(p.memory.spoken===line&&line!=='bike1'){
+   if(p.memory.spoken===line&&!warning){
      const positive=r?.kind==='help'||p.memory.helped||p.memory.introduced;
      line=choose(p,positive?['alt','near']:['heard','quiet'])
    }
@@ -191,17 +200,30 @@ const estateMemory=(()=>{
    if(!bike.mounted)p.wait=2.6;
    reply={p,until:townTime+7};say([[p,line]]);save()
  }
+ function retryWarning(p){
+   const e=p.pendingWarning;
+   if(bike.mounted&&!fly&&!drone.view&&health&&freePedestrian(p)&&!p.busy&&!p.partner&&
+      (p.job==='walk'||p.job==='customer'&&p.route)&&!p.schedule?.inside&&
+      e===injury(p)&&e.calm<3&&visibleFrom(p,player(),8)){
+     if(!available())return;
+     speak(p,e)
+   }
+   p.pendingWarning=null
+ }
  function tick(dt){
    advance();
    if(townTime-lastSave>15){for(const p of crowd)prune(p);save()}
+   if(townTime>=nextScan)scan();
    for(const p of residents){
+     if(p.pendingWarning)retryWarning(p);
      if(!p.dodge)continue;
      const d=p.dodge;
      if(townTime>d.until||!freePedestrian(p)||(p.job!=='walk'&&p.job!=='customer')){p.dodge=null;continue}
      const u=p.x+d.c*dt*2.35/scale,v=p.z+d.s*dt*2.35/scale;
      if(clearPoint(u,v)&&!trafficSolid(u,v)){p.x=u;p.z=v;p.step+=dt*9}
    }
-   if(townTime<nextScan)return;
+ }
+ function scan(){
    nextScan=townTime+.22;
    if(scene?.pair&&!scene.hushed&&scene.lines.length&&scene.pair.every(p=>visibleFrom(p,player(),3.4))){
      const [a,b]=scene.pair;
