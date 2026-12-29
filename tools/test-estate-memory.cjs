@@ -103,6 +103,35 @@ function pressT(env){
  assert.match(restored.m.trace(),/NPC 3 → NPC 1/);
  storage.clear()
 }
+{
+ // Garaż ma osobny sterownik ruchu. Nie może nadpisać kroku uniku.
+ const {env,run,car,p,step}=parking();
+ env.outOfCar(car,false);
+ env.checkImpacts();
+ step(-13,2);step(6,5);
+ const afterDodge=p.x;
+ assert.notEqual(afterDodge,0);
+ env.garageCar=Object.assign(car,{garage:{},stage:'enter'});
+ run(section(read('actors/traffic.js'),'function updateGarages(','function garageSwing('));
+ env.updateGarages(.1);
+ assert.equal(p.x,afterDodge);
+ storage.clear()
+}
+{
+ const scene=parking();
+ scene.env.outOfCar(scene.car,false);
+ scene.env.checkImpacts();
+ scene.step(-13,6);
+ scene.takeRoute();
+ const {env,car,p,step,spoken}=parking();
+ step(6,1);
+ assert.deepEqual(spoken,[]);
+ env.outOfCar(car,false);
+ step(6,1);
+ assert.deepEqual(spoken,['bike1']);
+ assert.notEqual(p.x,0);
+ storage.clear()
+}
 for(const swap of [false,true]){
  const {env,m,p,step,car,takeRoute,spoken}=parking();
  env.checkImpacts();
@@ -155,7 +184,13 @@ for(const swap of [false,true]){
  friend.x=p.x+1;
  run('meetWalker(residents[1])');
  assert.match(m.trace(),/NPC 1 → NPC 3/);
- assert.match(game('driver').m.trace(),/NPC 1 → NPC 3/);
+ const restored=parking();
+ assert.match(restored.m.trace(),/NPC 1 → NPC 3/);
+ restored.env.outOfCar(restored.car,false);
+ restored.env.bike.mounted=false;
+ restored.step(2,1);
+ assert.match(restored.m.inspect(),/^NPC 1\n[\s\S]*Potrącenie/);
+ assert.equal(restored.m.hint(),'T · Odpowiedz');
  storage.clear()
 }
 for(const job of ['walk','customer'])for(const reverse of [false,true]){
