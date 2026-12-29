@@ -10,8 +10,7 @@ function program(f,vertexSource=vs){
  let sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));gl.attachShader(p,sh)}
  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p
 }
-// Keep the original instance offsets intact for editing and gates.
-function createBuildingLOD(vertexBuffer){
+function sectorBuffers(vertexBuffer){
  const vao=gl.createVertexArray(),buffer=gl.createBuffer();
  gl.bindVertexArray(vao);
  gl.bindBuffer(gl.ARRAY_BUFFER,vertexBuffer);
@@ -20,6 +19,88 @@ function createBuildingLOD(vertexBuffer){
    if(i<2)gl.vertexAttribPointer(i,3,gl.FLOAT,false,24,i*12);
    else gl.vertexAttribDivisor(i,1)
  }
+ return {vao,buffer}
+}
+// Same projection as the vertex shader, expanded by each sector's bounding sphere.
+function sectorView(eye,c,s,a,b){
+ const ky=1/(1.48*throwing.zoom),kx=ky*canvas.width/canvas.height;
+ const rx=Math.hypot(1,kx),ry=Math.hypot(1,ky);
+ return cell=>{
+   const x=cell.x-eye[0],y=-eye[1],z=cell.z-eye[2],r=cell.r;
+   const f=x*s-z*c,depth=f*a+y*b;
+   if(depth < -r)return false;
+   const right=x*c+z*s,up=y*a-f*b,w=depth*kx+r*rx,h=depth*ky+r*ry;
+   return right>=-w&&right<=w&&up>=-h&&up<=h
+ }
+}
+// Full detail pass. Keep spatially adjacent sectors adjacent in GPU memory
+// so the camera can skip whole ranges without streaming instances each frame.
+function createSectorMesh(index,vertices,vertexCount){
+ const {vao,buffer}=sectorBuffers(vertices);
+ let cells,gates,gateSize;
+ function rebuild(){
+   const data=batches[index],grid=new Map(),packed=new Float32Array(data.length);
+   // Moving doors stay outside the grid. Preserve each garage's contiguous span.
+   gates=new Map();
+   for(const g of garages){
+     const parts=g.parts.filter(part=>part.batch===index);
+     if(!parts.length)continue;
+     // Static trim can be interleaved with door parts in syncGarageDoors.
+     for(let i=parts[0].offset;i<=parts[parts.length-1].offset;i+=11)gates.set(i,0)
+   }
+   let end=0;
+   function append(i){for(let j=0;j<11;j++)packed[end++]=data[i+j]}
+   for(let i=0;i<data.length;i+=11){
+     if(gates.has(i)){gates.set(i,end);append(i);continue}
+     const x=Math.floor(data[i]/32)*32+16,z=Math.floor(data[i+2]/32)*32+16;
+     const key=x+','+z;
+     if(!grid.has(key))grid.set(key,{x,z,r:0,parts:[]});
+     const cell=grid.get(key);
+     // Include material-specific shears, foliage displacement and grass tips.
+     const extent=Math.hypot(data[i+3],data[i+4],data[i+5]);
+     const radius=index===2 ? 1.1*extent : data[i+10]===0 ? .5*extent : extent+.5;
+     cell.r=Math.max(cell.r,Math.hypot(data[i]-x,data[i+1],data[i+2]-z)+radius);
+     cell.parts.push(i)
+   }
+   gateSize=end;
+   cells=Array.from(grid.values()).sort((a,b)=>a.z-b.z||a.x-b.x);
+   for(const cell of cells){
+     cell.start=end;
+     for(const i of cell.parts)append(i);
+     cell.end=end;cell.parts=null
+   }
+   gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+   gl.bufferData(gl.ARRAY_BUFFER,packed,gl.STATIC_DRAW)
+ }
+ function range(start,end){
+   if(start===end)return;
+   for(let i=2;i<6;i++)gl.vertexAttribPointer(i,i===5?2:3,gl.FLOAT,false,44,start*4+(i-2)*12);
+   gl.drawArraysInstanced(gl.TRIANGLES,0,vertexCount,(end-start)/11)
+ }
+ return {
+   invalidate(){cells=null},
+   gate(start,data){
+     if(!cells)return;
+     gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+     gl.bufferSubData(gl.ARRAY_BUFFER,gates.get(start)*4,data)
+   },
+   draw(inView){
+     if(!cells)rebuild();
+     gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+     let start=0,end=gateSize;
+     for(const cell of cells){
+       if(!inView(cell))continue;
+       // Drawing a small gap is cheaper than starting another draw call.
+       if((cell.start-end)*vertexCount>11*3600){range(start,end);start=cell.start}
+       end=cell.end
+     }
+     range(start,end)
+   }
+ }
+}
+// Keep the original instance offsets intact for editing and gates.
+function createBuildingLOD(vertexBuffer){
+ const {vao,buffer}=sectorBuffers(vertexBuffer);
  let cells,baseSize,shadowSize,visibleSize,visible,offsets,lastLimits;
  function rebuild(){
    const data=new Float32Array(batches[0]),grid=new Map(),base=[],shadow=[];
@@ -70,16 +151,12 @@ function createBuildingLOD(vertexBuffer){
    gl.bufferSubData(gl.ARRAY_BUFFER,0,new Float32Array(base));
    gl.bufferSubData(gl.ARRAY_BUFFER,baseSize*4,new Float32Array(shadow))
  }
- function update(eye,c,s,a,b,limits){
-   const ky=1/(1.48*throwing.zoom),kx=ky*canvas.width/canvas.height;
-   const rx=Math.hypot(1,kx),ry=Math.hypot(1,ky);
+ function update(eye,inView,limits){
    let changed=false;
    for(const cell of cells){
-     const x=cell.x-eye[0],y=-eye[1],z=cell.z-eye[2],r=cell.r;
-     const f=x*s-z*c,depth=f*a+y*b;
      let level=4;
-     if(depth>=-r&&Math.abs(x*c+z*s)<=depth*kx+r*rx&&Math.abs(y*a-f*b)<=depth*ky+r*ry){
-       const distance=Math.hypot(x,y,z)-r;
+     if(inView(cell)){
+       const distance=Math.hypot(cell.x-eye[0],eye[1],cell.z-eye[2])-cell.r;
        level=0;
        while(level<limits.length){
          const margin=lastLimits===limits&&cell.level===level?5+3*level:0;
@@ -133,7 +210,7 @@ function init(){
  const custom=[...churchSurfaces.entries()];
  batches.splice(7,0,...custom.map(([hex])=>[0,0,0,1,1,1,...hex.match(/../g).map(v=>parseInt(v,16)/255),0,0]));
  let refreshing=false,lod,boxVertices,lodActive=false;
- const buildingBuffers=[];
+ const buildingBuffers=[],sectors=[];
  let meshes=batches.map((instances,index)=>{
  const k=index>=7?0:index%3,dynamic=index===3||index===4;
  let instanceBuffer;
@@ -149,7 +226,10 @@ function init(){
  if(k){let a=(i+u)*Math.PI/6,b=(j+v)*Math.PI/5;vertex([Math.sin(a)*Math.cos(b),Math.cos(a),Math.sin(a)*Math.sin(b)])}
  else{let n=[0,0,0],l=i%3;n[l]=i<3?1:-1;let p=n.slice();p[(l+1)%3]=2*u-1;p[(l+2)%3]=2*v-1;vertex(n,p)}}
  function buffer(data){instanceBuffer=gl.createBuffer();if(index===0&&data===vertices)boxVertices=instanceBuffer;gl.bindBuffer(gl.ARRAY_BUFFER,instanceBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW)}
- buffer(vertices);for(let i=0;i<6;i++){if(i==2)buffer(instances);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,i==5?2:3,gl.FLOAT,false,i<2?24:44,(i<2?i:i-2)*12);gl.vertexAttribDivisor(i,i<2?0:1)}
+ buffer(vertices);
+ const vertexBuffer=instanceBuffer;
+ for(let i=0;i<6;i++){if(i==2)buffer(instances);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,i==5?2:3,gl.FLOAT,false,i<2?24:44,(i<2?i:i-2)*12);gl.vertexAttribDivisor(i,i<2?0:1)}
+ if(index<3)sectors[index]=createSectorMesh(index,vertexBuffer,vertices.length/6);
  if(index<2)buildingBuffers[index]=instanceBuffer;
  return ()=>{
    if(!instances.length)return;
@@ -179,7 +259,8 @@ function init(){
        gl.bindBuffer(gl.ARRAY_BUFFER,buildingBuffers[batch]);
        const data=new Float32Array(batches[batch].slice(start,end));
        gl.bufferSubData(gl.ARRAY_BUFFER,start*4,data);
-       if(batch===0)lod?.gate(start,data)
+       if(batch===0)lod?.gate(start,data);
+       sectors[batch]?.gate(start,data)
      });
      g.renderedOpen=g.open
    }
@@ -236,6 +317,7 @@ function init(){
  daylight.collect();
  mapEditor.refresh=groundChanged=>{
    lod?.invalidate();
+   for(const sector of sectors)sector.invalidate();
    lodActive=false;
    minimap.invalidate();
    if(groundChanged){
@@ -284,8 +366,10 @@ function init(){
  gl.uniform1i(gl.getUniformLocation(main,"bedroom"),room);
  if(!room)buildTraffic(eye);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  if(!room){
+   const inView=sectorView(eye,c,s,a,b);
    meshes.forEach((draw,i)=>{
-     if(i===0&&lodActive)lod.draw([eye,c,s,a,b,profile.lod]);
+     if(i===0&&lodActive)lod.draw([eye,inView,profile.lod]);
+     else if(i<3&&!mapEditor.active)sectors[i].draw(inView);
      else draw()
    });
    renderCars(main,eye)

@@ -238,6 +238,14 @@ zmienia się tylko ich katalog):
 
 ## Szczegółowość budynków
 
+Poza edytorem `createSectorMesh` grupuje instancje z `batches[1]` i
+`batches[2]` oraz na Wysokich z `batches[0]` w sektory 32 × 32 m.
+`sectorView` sprawdza sfery sektorów względem kadru, także podczas zoomu.
+Sąsiednie zakresy bufora GPU są rysowane razem, z pominięciem dużych
+przerw. Bramy mają osobne miejsce na początku bufora. Po zmianie mapy
+sektory są odbudowywane przy następnym użyciu. Edytor i cienie korzystają
+z geometrii niezależnej od kadru kamery.
+
 Profile Niskie i Średnie poza edytorem używają `createBuildingLOD` w `render/renderer.js`.
 `world/scene.js` i `world/district.js` zapisują zakresy konstrukcji w `buildingSpans`.
 Edytor przy każdej odbudowie uzupełnia `mapEditor.facades` o okna i drzwi.
