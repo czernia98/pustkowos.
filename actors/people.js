@@ -1,4 +1,5 @@
 // Map positions in pixels, limb dimensions and velocities in metres.
+// Street conversation API: nearWalker, canTalkOnFoot, inTalkingRange, customerAtTill.
 const residents=[],caption=document.getElementById('shout');
 function resident(x,z,dir,job,coat,route=null){
  const id=residents.length;
@@ -144,6 +145,9 @@ function canTalkOnFoot(){
 function inTalkingRange(p,aim=facing(p)){
  return !(p.runUntil>townTime)&&aim>.65&&visibleFrom(p,{x,z},3.2)
 }
+function customerAtTill(p){
+ return p.job==='customer'&&p.next===6&&p.wait>0
+}
 function updatePeople(dt){
  townTime+=dt;
  if(townTime>captionUntil)caption.hidden=true;
@@ -283,7 +287,7 @@ function drawPeople(eye,segment){
      }
      let shoulder=[lean,hip+.406,j*.164],elbow=[lean-.095*j*stride,hip+.114,j*.224];
      let hand=[.15-.27*j*stride+.22*sit,hip-.07+.11*sit,j*.225];
-     if(p.job==='cashier'||p.job==='fishingSeller'||(p.job==='customer'&&p.wait>0&&p.next===6)){
+     if(p.job==='cashier'||p.job==='fishingSeller'||customerAtTill(p)){
        elbow=[.17,hip+.19,j*.22];hand=[.49,hip+.19+.07*Math.sin(t*4+j),j*.16]
      }
      if(p.openingGate&&!react&&!p.fighting){

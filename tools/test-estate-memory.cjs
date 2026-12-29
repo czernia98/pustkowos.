@@ -8,6 +8,11 @@ for(const k of Object.keys(lines)){
  assert.equal(audio[k].length,2);
  for(const clip of audio[k])assert.equal(Buffer.from(clip,'base64').toString('ascii',0,4),'RIFF')
 }
+function section(source,start,end){
+ const from=source.indexOf(start),to=source.indexOf(end,from+1);
+ assert.ok(from>=0&&to>from,'Brak fragmentu kodu od '+start+' do '+end);
+ return source.slice(from,to)
+}
 const storage=new Map();
 function game(job='walk'){
  const residents=[],clear={},spoken=[];
@@ -34,9 +39,9 @@ function game(job='walk'){
  });
  const run=s=>vm.runInContext(s,env);
  const police=read('actors/police.js'),gameplay=read('systems/gameplay.js'),people=read('actors/people.js');
- run(police.slice(police.indexOf('function visibleFrom('),police.indexOf('function reportCrime(')));
- run(gameplay.slice(gameplay.indexOf('function facing('),gameplay.indexOf('function targetNPC(')));
- run(people.slice(people.indexOf('function nearWalker('),people.indexOf('function updatePeople(')));
+ run(section(police,'function visibleFrom(','function reportCrime('));
+ run(section(gameplay,'function facing(','function targetNPC('));
+ run(section(people,'function nearWalker(','function updatePeople('));
  run(read('actors/talk.js').split('// Seated residents')[0]);
  for(const f of ['actors/neighbours.js','systems/estateMemory.js'])run(read(f));
  run('estateMemory.restore();neighbours.setup();estateMemory.setup()');
@@ -50,8 +55,8 @@ function collision(job,withWitness=false){
  env.sound.protest=()=>{};
  if(withWitness)Object.assign(residents[2],{x:0,z:1});
  const people=read('actors/people.js'),bike=read('actors/bike.js');
- run(bike.slice(bike.indexOf('function bikeCameraYaw('),bike.indexOf('function ride(')));
- run(people.slice(people.indexOf('function updatePeople('),people.indexOf('function drawPeople(')));
+ run(section(bike,'function bikeCameraYaw(','function ride('));
+ run(section(people,'function updatePeople(','function drawPeople('));
  Object.assign(env.bike,{mounted:true,speed:5,z:0,angle:0,air:0,look:0});
  run('checkImpacts()');
  assert.equal(p.hit,env.townTime);
@@ -64,26 +69,32 @@ function pressT(env){
  const main=read('main.js');
  Object.assign(env,{keys:new Set(),opening:{},developerPanel:{},minimap:{},optionsPanelEl:{},pack:{}});
  env.sound.begin=env.sound.controls=()=>{};
- vm.runInContext(main.slice(main.indexOf('onkeydown=e=>'),main.indexOf('onkeyup=e=>')),env);
+ vm.runInContext(section(main,'onkeydown=e=>','onkeyup=e=>'),env);
  env.onkeydown({code:'KeyT'})
 }
-for(const job of ['walk','customer']){
- const {env,m,residents,p,step}=collision(job,true),witness=residents[2];
- step(-13,2);
- env.bike.mounted=false;
- p.x=6;
- step(2,5);
- assert.equal(m.hint(),'T · Odpowiedz');
- p.x=1;
- residents.reverse();
- assert.equal(m.hint(),'T · Przeproś za potrącenie',job);
- pressT(env);
- assert.equal(p.memory.events[0].apology,true);
- assert.equal(witness.memory.events[0].apology,undefined);
- storage.clear()
+for(const job of ['walk','customer'])for(const reverse of [false,true]){
+ for(const scenario of ['widoczny','ściana','obrót']){
+   const {env,m,residents,p,step}=collision(job,true),witness=residents[2];
+   step(-13,2);
+   env.bike.mounted=false;
+   p.x=6;
+   step(2,5);
+   assert.equal(m.hint(),'T · Odpowiedz');
+   p.x=1;
+   if(reverse)residents.reverse();
+   if(scenario==='ściana')env.solid.hit=x=>x>.1;
+   if(scenario==='obrót')env.yaw=-.6;
+   const apology=scenario==='widoczny';
+   assert.equal(m.hint(),apology?'T · Przeproś za potrącenie':'T · Odpowiedz',job);
+   pressT(env);
+   assert.equal(env.caption.textContent,lines[apology?'sorry':'answer']);
+   assert.equal(!!p.memory.events[0].apology,apology);
+   assert.equal(witness.memory.events[0].apology,undefined);
+   storage.clear()
+ }
 }
 for(const job of ['walk','customer'])for(const reverse of [false,true]){
- for(const scenario of ['prosto','obrót','ściana','odległość','remis']){
+ for(const scenario of ['prosto','obrót','ściana','odległość','symetria','remis']){
    const {env,m,residents,p,step}=collision(job,true),q=residents[2];
    Object.assign(q,{x:2,z:0});
    env.bike.x=2;
@@ -95,6 +106,7 @@ for(const job of ['walk','customer'])for(const reverse of [false,true]){
    if(scenario==='obrót')env.yaw=Math.PI/4;
    if(scenario==='ściana')env.solid.hit=(x,z)=>x===0&&z===1;
    if(scenario==='odległość')Object.assign(q,{x:0,z:1});
+   if(scenario==='symetria'){env.yaw=Math.PI/4;Object.assign(q,{x:1,z:2})}
    if(scenario==='remis')p.x=-2;
    const expected=scenario==='prosto'||scenario==='remis'?p:q;
    assert.equal(m.hint(),'T · Przeproś za potrącenie');
@@ -171,8 +183,8 @@ for(const {obstacle,wall,car,boundary,parked,arrival,detour,bikeX=-.2,direction}
    ambulance:{mode:'idle'}
  });
  env.districtLife.solid=()=>false;
- vm.runInContext(people.slice(people.indexOf('function clearPoint('),people.indexOf('function routeAt(')),env);
- vm.runInContext(traffic.slice(traffic.indexOf('function localCar('),traffic.indexOf('function outOfCar(')),env);
+ vm.runInContext(section(people,'function clearPoint(','function routeAt('),env);
+ vm.runInContext(section(traffic,'function localCar(','function outOfCar('),env);
  for(const other of residents)if(other!==p)other.inCar=true;
  if(detour)env.traffic.push({x:1.5,z:-3,dir:0});
  Object.assign(p,{route:[[0,0],[0,-6]],next:1,pace:1});

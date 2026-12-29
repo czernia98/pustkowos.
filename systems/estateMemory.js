@@ -277,15 +277,16 @@ const estateMemory=(()=>{
    let best,answer;
    for(const p of residents){
      if(!p.memory||!canWarn(p))continue;
-     if(p.job==='customer'&&p.next===6&&p.wait>0)continue;
+     if(customerAtTill(p))continue;
      const e=injury(p);
      if(!e||e.apology||e.calm>=3){
        if(p.job==='walk'&&reply?.p===p&&reply.until>townTime&&inTalkingRange(p))answer={p};
        continue
      }
-     const aim=facing(p);
-     if(!inTalkingRange(p,aim))continue;
-     const distance=dist(p,player());
+     const direction=facing(p);
+     if(!inTalkingRange(p,direction))continue;
+     // Keep symmetric positions tied despite floating-point noise in sin/cos.
+     const aim=Math.round(direction*1e12),distance=Math.round(dist(p,player())*1e12);
      if(!best||aim>best.aim||aim===best.aim&&
        (distance<best.distance||distance===best.distance&&p.id<best.p.id)){
        best={p,e,aim,distance}
