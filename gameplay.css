@@ -24,6 +24,7 @@ footer{font-size:13px;padding:8px 13px;bottom:12px;max-width:90vw}
 #pack nav button:disabled{opacity:.45}#pack nav button:last-child{background:#38524e;color:white}
 #notice,#enemy{left:50%;transform:translateX(-50%);background:#102321eb;padding:10px 16px;border-radius:9px;text-align:center}
 #notice{bottom:29%;font-weight:600;color:#e5ffab}#enemy{top:24px;font-weight:bold}
+#shout b{color:#ffe14e;font-weight:800}
 #hurt{inset:0;box-shadow:inset 0 0 115px #e01316;opacity:0}
 #impact{font:italic 900 34px Arial;color:#ffe061;text-shadow:2px 2px #151c21,-2px -2px #151c21;white-space:nowrap;transform-origin:center}
 #impact:before{content:"";position:absolute;inset:-33px -40px;z-index:-1;background:repeating-conic-gradient(#fff4c4 0 4deg,transparent 5deg 23deg);mask-image:radial-gradient(ellipse,transparent 42%,black 45%,transparent 73%);animation:spark .34s ease-out both}

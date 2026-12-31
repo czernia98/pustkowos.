@@ -132,7 +132,7 @@ const estateMemory=(()=>{
    }).join(' ');
    const duration=Math.max(2.15,.85+text.length*.069+ids.length*.13);
    s.started=true;s.next=townTime+duration;
-   caption.textContent=(p.elder?p.elder+' — ':'')+text;caption.hidden=false;captionUntil=s.next;
+   caption.innerHTML=(p.elder?'<b>'+p.elder+':</b> ':'')+text;caption.hidden=false;captionUntil=s.next;
    sound.memory(p,ids)
  }
  function when(e){
