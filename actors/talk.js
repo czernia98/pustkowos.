@@ -123,8 +123,8 @@ const benchStories=(()=>{
    if(!queue.length)return stop();
    const n=queue.shift(),{id,name}=speaker.bench;
    current=n;
-   subtitle=name+' · '+lines[id][n+1];
-   caption.textContent=subtitle;caption.hidden=false;
+   subtitle=name+': '+lines[id][n+1];
+   caption.innerHTML='<b>'+name+':</b> '+lines[id][n+1];caption.hidden=false;
    clip=new Audio('assets/bench/'+id+'-'+n+'.wav');
    volume();
    deadline=townTime+Math.max(5,subtitle.length*.088);
