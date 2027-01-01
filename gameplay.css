@@ -133,3 +133,25 @@ footer{font-size:13px;padding:8px 13px;bottom:12px;max-width:90vw}
 
 #graphicsQuality{font:600 14px Segoe UI,sans-serif;color:#d5ef91;background:#203d39;border:1px solid #48675e;border-radius:9px;padding:8px 12px;cursor:pointer}
 #fpsCounter{margin-top:5px;font:600 13px monospace;color:#d5ef91}
+
+#radar{top:16px;right:16px;bottom:auto}
+#stats{display:contents}
+#stats>div:first-child{position:fixed;top:calc(10px + var(--radar-size)*.25);right:calc(26px + var(--radar-size));background:#0b191cda;padding:10px 14px;border-radius:10px;text-align:center}
+#stats small{display:none}
+#fill{background:#ff364a}#stamFill{background:#12baf8}
+#quick{position:fixed;left:20px;bottom:76px}
+#optionsButton{right:16px;top:calc(22px + var(--radar-size))}
+#quest,#questMarker,#questLine{position:fixed;pointer-events:none;z-index:4;font:600 16px/1.45 "Segoe UI",sans-serif}
+#quest{right:18px;bottom:20px;width:min(315px,38vw);padding:14px 18px;background:linear-gradient(110deg,#142523f5,#0b1618ed);border-left:4px solid #ffd35a;border-radius:8px;white-space:pre-line}
+#quest b{color:#ffd35a;font-size:12px}
+#questMarker{color:#ffd35a;transform:translate(-50%,-100%);font-size:28px;text-shadow:0 2px 6px black}
+#questLine{bottom:13%;left:50%;transform:translateX(-50%);width:max-content;max-width:76vw;text-align:center;background:#091411ed;padding:12px 20px;border-radius:9px;font-size:20px}
+#help{max-width:calc(100vw - 440px)}
+@media(max-width:850px){#stats>div:first-child{transform:scale(.75);transform-origin:right top}#quest{font-size:13px;padding:9px}#help{max-width:48vw}#quick{bottom:105px;transform:scale(.76);transform-origin:left bottom}}
+@media(max-width:570px){#stats>div:first-child{right:8px;top:calc(18px + var(--radar-size))}#optionsButton{top:calc(103px + var(--radar-size))}}
+
+@media(max-width:730px){aside{transform:scale(.69);transform-origin:top left;left:8px;top:10px}#quick{bottom:135px}#help{font-size:10px}}
+@media(max-width:430px){aside{transform:scale(.54)}#quick{bottom:165px}}
+body:has(#questLine:not([hidden])) :is(aside,#quick,#stats,#radar,#optionsButton){visibility:hidden}
+
+.slot .quantity{position:absolute;right:2px;top:2px;background:#102321;color:#ffdf77;padding:1px 5px;border-radius:6px;letter-spacing:0;font:700 13px Segoe UI}

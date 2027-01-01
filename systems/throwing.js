@@ -11,7 +11,7 @@ function equipBottle(i){
  lowerAim();
  throwing.slot=throwing.slot===i?-1:i;
  fight.guard=0;selected=-1;refreshBag();
- notifyPlayer(throwing.slot<0?'Schowano butelkę':'Butelka po piwie · Przytrzymaj PPM i kliknij LPM',2.4)
+ notifyPlayer(throwing.slot<0?'Schowano butelkę':'Pusta butelka · Przytrzymaj PPM i kliknij LPM',2.4)
 }
 function aimBottle(){
  if(!holdingBottle()||pack.open||optionsPanelEl.open)return;
@@ -25,7 +25,7 @@ function throwBottle(){
  throwing.shots.push({x,z,h:churchGround(x,z)+y+hero.air,
    vx:flat*Math.sin(yaw),vz:-flat*Math.cos(yaw),vy:speed*Math.sin(pitch)+2.32*Math.cos(pitch),
    age:0,dir:yaw});
- bag[throwing.slot]=null;throwing.slot=-1;throwing.release=townTime;
+ takeBottles(1);throwing.release=townTime;
  fight.ready=townTime+.38;hero.heading=yaw;
  refreshBag();sound.combat('swing');ui('notice').hidden=true
 }

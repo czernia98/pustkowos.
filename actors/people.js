@@ -215,7 +215,7 @@ function drawPeople(eye,segment){
    const body=p.bed||p;
    let X=(body.x-470)*scale,Z=(body.z-310)*scale;
    if(Math.hypot(X-eye[0],Z-eye[2])>115&&eye[1]<40)continue;
-   const base=shopFloor(body.x,body.z)+(p.bed?(p.bed.height+.1)*p.bed.lift:0),t=townTime+p.id*2.7;
+   const base=shopFloor(body.x,body.z)+(p.bed?(p.bed.height+.1)*p.bed.lift:0),t=townTime+p.id*2.7+(p.storyTime||0);
    const age=p.down?Math.min(1,townTime-p.hit):townTime-p.hit;
    const ease=u=>{u=clamp(u,0,1);return u*u*(3-2*u)};
    let fall=ease(age/.45)*(1-ease((age-2.2)/1.22));
@@ -228,6 +228,7 @@ function drawPeople(eye,segment){
    const repair=(p.job==='repair'&&!p.returning)*pose,walk=p.dodge||p.provoked&&p.drivingWalk?1:p.drivingWalk||p.returning||!p.schedule&&p.route&&p.wait<=0&&!p.blocked?pose:0;
    let stride=Math.sin(p.step)*walk,bob=.026*Math.abs(stride)+.006*Math.sin(t*3);
    let hip=.93-.38*(p.bend||0)-.32*sit-.39*repair+bob,lean=.04+.28*(p.bend||0)+repair*(.36+.035*Math.sin(t*5));
+   if(p.storyTime)lean+=p.laugh?.065*Math.sin(t*21):.03*Math.sin(t*4);
    if(p.bench)lean+=sit*(.11+.024*Math.sin(t*1.8));
    if(p.fighting)lean-=.23*Math.max(0,1-(townTime-p.lastHit)/.27);
    if(p.bed){

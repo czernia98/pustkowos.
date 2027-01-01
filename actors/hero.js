@@ -4,7 +4,8 @@ function playerCamera(dt,dx,dz){
  const speed=Math.hypot(dx,dz)*scale/Math.max(.001,dt);
  hero.phase+=speed*dt*(speed>4?3.5:4.7);
  hero.walk+=(Math.min(1,speed/2.5)-hero.walk)*(1-Math.exp(-14*dt));
- if(focused()||meal||holdingBottle()||townTime-throwing.release<.4)hero.heading=yaw;
+ if(meal?.search)hero.heading=Math.atan2(meal.search.x-x,z-meal.search.z);
+ else if(focused()||meal||holdingBottle()||townTime-throwing.release<.4)hero.heading=yaw;
  else if(speed>.05&&!fly){
    let a=Math.atan2(dx,-dz)-hero.heading;
    hero.heading+=Math.atan2(Math.sin(a),Math.cos(a))*(1-Math.exp(-13*dt))
@@ -13,7 +14,7 @@ function playerCamera(dt,dx,dz){
  // Baton assist only when a pickup is actually possible — carrying a baton (or riding, flying,
  // aiming, mid-meal, airborne, indoors) must not pull the camera / turn the model.
  const batonForage=!fly&&!bike.mounted&&!meal&&!throwing.aim&&health&&hero.air<=0&&!shopFloor(x,z)&&!bag.includes('baton')&&batons.some(b=>Math.abs(b.x-x)<10&&Math.hypot(b.x-x,b.z-z)*scale<4);
- const forage=meal?.gather||mushrooms.some(m=>!m.picked&&Math.abs(m.x-x)<10&&Math.hypot(m.x-x,m.z-z)*scale<4)||batonForage;
+ const forage=meal?.search||meal?.gather||mushrooms.some(m=>!m.picked&&Math.abs(m.x-x)<10&&Math.hypot(m.x-x,m.z-z)*scale<4)||batonForage;
  hero.shoulder=(hero.shoulder||0)*Math.exp(-dt*8)+(forage ? .6 : 0)*(1-Math.exp(-dt*8));
  let back=0,tilt=clamp(pitch-.07,-1.05,.17),s=Math.sin(yaw),c=Math.cos(yaw);
  if(hero.third&&!throwing.aim&&!fly&&!shopFloor(x,z)){
@@ -172,9 +173,16 @@ function makeHero(){
    const extend=easeKick((kickTime-.15)/.13)*(1-easeKick((kickTime-.31)/.18));
    let stride=dead?0:Math.sin(hero.phase)*hero.walk*(1-chamber);
    let u=ride?clamp(bike.rev/.7,0,1):0;
-   const crouch=meal?.gather?Math.sin(Math.PI*clamp((townTime-meal.start)/meal.duration,0,1))**2:0;
+   const digging=eating&&meal.search;
+   const time=digging?meal.elapsed:0;
+   const reachBin=easeKick((time-.28)/.72)*easeKick((6-time)/.78);
+   const crouch=digging?.51*reachBin:meal?.gather?Math.sin(Math.PI*clamp((townTime-meal.start)/meal.duration,0,1))**2:0;
    waist=ride?.666+.07*u:.935+.036*Math.abs(stride)-.44*crouch;
    let base=ride?.27:0,lean=ride?.162-.10*u:.018+hero.walk*.052+.36*crouch;
+   if(digging){
+     waist-=.035*reachBin*Math.sin(time*5);
+     lean+=reachBin*(.205+.025*Math.cos(time*4))
+   }
    waist-=chamber*(fight.low?.094:.035);
    lean+=extend*(fight.low?.205:-.175);
    const weapon=armed?batonPose(boxing?fight.swing:null,townTime-fight.attack,fight.block,handsOnly):null;
@@ -240,6 +248,20 @@ function makeHero(){
      }
      if(dead){hand=[.4,.9,j*.5];elbow=[.08,1.02,j*.44]}
      if(handsOnly&&!shopping&&!eating&&!boxing&&!throwPose&&!(armed&&j===1))continue;
+     if(digging){
+       // Left hand braces the rim, right hand sweeps inside the liner.
+       const k=reachBin,swirl=Math.sin(time*5.2+.49*Math.sin(time*3));
+       const target=j<0?[.58,.86,-.15]:[.71+.082*swirl,.76+.112*Math.cos(time*6.4)+.04*Math.sin(time*3),.05+.096*Math.cos(time*4)];
+       hand=hand.map((v,i)=>v+(target[i]-v)*k);
+       const shoulder=[lean,waist+.41,j*.184];
+       elbow=[.1+.4*k,waist+.16+.16*k+.045*k*j*swirl,j*(.28+.055*k)];
+       for(let n=0;n<12;n++){
+         const a=n<6?shoulder:elbow,b=n<6?elbow:hand;
+         oval(...a.map((v,i)=>v+(b[i]-v)*(n%6)/6),.084,.085,.081,n>=10?rib:black)
+       }
+       oval(...hand,.073,.052,.054,skin);
+       continue
+     }
      if((eating||throwPose)&&handsOnly&&j<0)continue;
      if(throwPose&&j===1){
        const reach=carrying?0:Math.sin(Math.PI*clamp(follow/.37,0,1));

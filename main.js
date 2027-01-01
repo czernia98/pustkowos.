@@ -11,9 +11,9 @@ function resizeGameCanvas(){
 function bindGameInput(){
 onresize=resizeGameCanvas;resizeGameCanvas();
 canvas.onpointerdown=sound.begin;
-onmousemove=e=>{if(opening.active||mapEditor.active||minimap.open)return;forageCursor=e.buttons?null:{u:e.clientX/innerWidth,v:1-e.clientY/innerHeight};if(developerPanel.open||optionsPanelEl.open||pack.open)return;const sens=.002*preferences.mouse/100/throwing.zoom;if(document.pointerLockElement||e.buttons){if(drone.view){drone.dir+=e.movementX*sens;drone.tilt=clamp(drone.tilt-e.movementY*sens,-.85,1.35);return}if(bike.mounted){bike.look=clamp(bike.look+e.movementX*sens,-2.9,2.9);bike.tilt=clamp(bike.tilt-e.movementY*sens,-.76,.86);return}yaw+=e.movementX*sens;pitch=Math.max(-1.57,Math.min(1.57,pitch-e.movementY*sens))}};
+onmousemove=e=>{if(firstQuest.active||opening.active||mapEditor.active||minimap.open)return;forageCursor=e.buttons?null:{u:e.clientX/innerWidth,v:1-e.clientY/innerHeight};if(developerPanel.open||optionsPanelEl.open||pack.open)return;const sens=.002*preferences.mouse/100/throwing.zoom;if(document.pointerLockElement||e.buttons){if(drone.view){drone.dir+=e.movementX*sens;drone.tilt=clamp(drone.tilt-e.movementY*sens,-.85,1.35);return}if(bike.mounted){bike.look=clamp(bike.look+e.movementX*sens,-2.9,2.9);bike.tilt=clamp(bike.tilt-e.movementY*sens,-.76,.86);return}yaw+=e.movementX*sens;pitch=Math.max(-1.57,Math.min(1.57,pitch-e.movementY*sens))}};
 onkeydown=e=>{
-if(opening.active||developerPanel.open)return;
+if(firstQuest.active||opening.active||developerPanel.open)return;
 if(e.code==='KeyM'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
  if(!e.repeat&&!optionsPanelEl.open&&!pack.open&&(health||minimap.open))minimap.toggleMap();
  return
@@ -30,6 +30,7 @@ if(optionsPanelEl.open){if(!e.repeat&&['KeyN','KeyV'].includes(e.code))sound.con
 if(e.code==='KeyI'&&!e.repeat){toggleBag();return}
 if(pack.open||!health)return;
 if(e.code==='Space')e.preventDefault();keys.add(e.code);if(e.repeat)return;sound.begin();sound.controls(e.code);
+if(!mapEditor.active&&firstQuest.use(e.code))return;
 if(e.code==='KeyT'&&(neighbours.talk()||estateMemory.talk()))return;
 if(e.code==='KeyE'&&!fly&&!drone.view&&!bike.mounted){
  if(neighbours.use())return;
@@ -78,7 +79,13 @@ function updateFps(now){
 document.addEventListener('visibilitychange',()=>{fpsStart=null});
 function tick(now){
  let dt=clamp((now-last)/1000,0,.05);last=now;
+ if(meal?.search){
+   const elapsed=Math.max(0,now-meal.stamp)/1000;
+   meal.stamp=Math.max(meal.stamp,now);
+   if(!document.hidden&&!mapEditor.active&&!minimap.open&&!developerPanel.open&&!optionsPanelEl.open&&!pack.open)meal.elapsed+=elapsed
+ }
  if(opening.active){opening.tick(now);requestAnimationFrame(tick);return}
+ if(firstQuest.active){firstQuest.tick(dt);requestAnimationFrame(tick);return}
  benchStories.pause(document.hidden||mapEditor.active||minimap.open||developerPanel.open||optionsPanelEl.open||pack.open);
  if(mapEditor.active){mapEditor.tick(dt);requestAnimationFrame(tick);return}
  if(minimap.open||developerPanel.open||optionsPanelEl.open||pack.open){fpsStart=null;requestAnimationFrame(tick);return}
@@ -89,7 +96,7 @@ function tick(now){
  stamina=Math.min(100,stamina+10*dt);
  ui('stam').textContent='WYTRZYMAŁOŚĆ  '+Math.round(stamina)+' / 100';
  ui('stamFill').style.width=stamina+'%';
- let key=k=>+keys.has('Key'+k),a=key('W')-key('S'),b=key('D')-key('A'),v=(!health||meal?.gather?0:focused()&&fight.block?.44:1)*(keys.has('ShiftLeft')||keys.has('ShiftRight')?6:2.7)*(fly?Math.max(4,y*.18):1)*dt/Math.max(1,Math.hypot(a,b)),s=Math.sin(yaw),c=Math.cos(yaw);
+ let key=k=>+keys.has('Key'+k),a=key('W')-key('S'),b=key('D')-key('A'),v=(!health||meal?.search||meal?.gather?0:focused()&&fight.block?.44:1)*(keys.has('ShiftLeft')||keys.has('ShiftRight')?6:2.7)*(fly?Math.max(4,y*.18):1)*dt/Math.max(1,Math.hypot(a,b)),s=Math.sin(yaw),c=Math.cos(yaw);
  if(bike.mounted){
    helpBar.textContent='W pedałuj · S hamuj (cofanie gdy stoisz) · A/D skręcaj · Shift sprint · Ctrl na jednym kole · Spacja skok · C kamera · E zsiądź';
    ride(dt,a,b);sound.update(dt,0);requestAnimationFrame(tick);return
@@ -98,8 +105,9 @@ function tick(now){
    helpBar.textContent='W przód · S hamuj / cofnij · A/D bokiem · mysz skręt · Spacja wyżej · LShift niżej · E/X lądowanie';
    droneRide(dt,a,b);sound.update(dt,0);requestAnimationFrame(tick);return
  }
+ firstQuest.update();
  const storyteller=benchStories.near();
- helpBar.textContent=neighbours.hint()||estateMemory.hint()||(storyteller?benchStories.hint(storyteller):fishSeller.near?'E · Kup namiot　 T · Rozmawiaj z ekspedientem':holdingBottle()?'Butelka po piwie · Przytrzymaj PPM, aby celować · LPM rzut · '+(throwing.slot<3?(throwing.slot+1):'I – plecak')+' schowaj':nearCat()?'T · Pogłaskaj kota':nearDog()?'Pogłaszcz psa (T)':nearPigeon()?'Nakarm gołębie (T)':nearWalker()?'T · Zagadnij przechodnia · F kopnięcie':walkHelp);
+ helpBar.textContent=firstQuest.hint()||neighbours.hint()||estateMemory.hint()||(storyteller?benchStories.hint(storyteller):fishSeller.near?'E · Kup namiot　 T · Rozmawiaj z ekspedientem':holdingBottle()?'Pusta butelka · Przytrzymaj PPM, aby celować · LPM rzut · '+(throwing.slot<3?(throwing.slot+1):'I – plecak')+' schowaj':nearCat()?'T · Pogłaskaj kota':nearDog()?'Pogłaszcz psa (T)':nearPigeon()?'Nakarm gołębie (T)':nearWalker()?'T · Zagadnij przechodnia · F kopnięcie':walkHelp);
  if(hero.v>0||hero.air>0){
   const was=hero.air;
   hero.v-=18*dt;
@@ -116,7 +124,7 @@ function tick(now){
 async function startGame(){
  await mapEditor.setup();
  daylight.setup();estateMemory.restore();
- populateStreets();districtLife.setup();spawnDogOwners();spawnNeighbours();benchStories.setup();neighbours.setup();estateMemory.setup();
+ populateStreets();districtLife.setup();spawnDogOwners();spawnNeighbours();benchStories.setup();neighbours.setup();estateMemory.setup();firstQuest.setup();
  draw=init();
  reset();pigeon.setup();bindGameInput();
  if(location.hash==="#edytor"){document.getElementById("cinema").hidden=true;mapEditor.open()}else opening.setup();

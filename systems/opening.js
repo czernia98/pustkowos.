@@ -314,7 +314,7 @@ const opening=(()=>{
    song.pause();line.pause();audio?.close().catch(()=>{});audio=buffer=bus=null;
    mother.pose.speech=mother.pose.turn=0;
    [x,z]=stand(landing,lateral);y=1.72;hero.heading=yaw=dir;hero.walk=0;hero.third=true;pitch=-.32;
-   sound.begin();playerCamera(.016,0,0)
+   sound.begin();playerCamera(.016,0,0);firstQuest.start()
  }
  function tick(now){
    if(document.hidden)return;
@@ -346,5 +346,119 @@ const opening=(()=>{
    const i=(t-31)*25,n=Math.floor(i),speech=i<0||i>=lips.length?0:mix(parseInt(lips[n],16),parseInt(lips[n+1]||'0',16),i-n)/15;
    room=bedroom.pose(t,speech);plume(t);camera(room.eye,room.target,true)
  }
- return {setup,tick,get door(){return door},get active(){return active},get room(){return room}}
+ return {setup,tick,stand,dir,get door(){return door},get active(){return active},get room(){return room}}
+})();
+
+// Opening quest. Camera coordinates are relative to the terrain under the eye.
+const firstQuest=(()=>{
+ const panel=ui('quest'),label=ui('questText'),marker=ui('questMarker'),sub=ui('questLine');
+ const lines=['[śmiech]','Co, w końcu matka się ciebie pozbyła?','Gdzie ty teraz będziesz mieszkać i kto ci pieniądze da na chlanie?','Zacznij lepiej zbierać butelki i kup sobie namiot!','[śmiech]'];
+ const searched=new Set(),bins=[];
+ let man,stage=0,target,near=false,scene=null;
+ function setup(){
+   // Existing bench to the right when facing the entrance from the pavement.
+   const [u,v]=opening.stand(2.42,-1.16);
+   let seat=null,best=4;
+   mapEditor.each(o=>{
+     if(o.type!=='bench')return;
+     const d=Math.hypot(o.x-(u-470)*scale,o.z-(v-310)*scale);
+     if(d<best){best=d;seat=o}
+   });
+   man=seat?resident(470+seat.x/scale,310+seat.z/scale,seat.a,'sit',0x59674a):resident(u,v,opening.dir,'stand',0x59674a);
+   Object.assign(man.appearance,{age:68,sex:1,style:6,hair:5,beard:1,glasses:1,marks:3,top:2,accent:8,bottom:0,fabric:2,shoes:1});
+   man.noKO=true;
+   mapEditor.each(o=>{if(o.type==='estateBin'||o.type==='bin')bins.push({x:o.x/scale+470,z:o.z/scale+310})})
+ }
+ const distance=o=>Math.hypot(o.x-x,o.z-z)*scale;
+ function start(){
+   stage=1;panel.hidden=false;update()
+ }
+ function update(){
+   if(!stage)return;
+   marker.hidden=true;
+   if(meal?.search){
+     near=false;
+     label.textContent='Przeszukiwanie kosza…  '+Math.min(100,Math.floor(meal.elapsed*100/meal.duration))+'%';
+     return
+   }
+   if(stage===4){if(townTime>target)panel.hidden=true;return}
+   target=stage===1?man:stage===2?bins.filter(b=>!searched.has(b)).sort((a,b)=>distance(a)-distance(b))[0]:cashier;
+   if(!target)return;
+   const d=distance(target);
+   near=!fly&&!bike.mounted&&!drone.view&&health&&!meal&&!hero.air&&(stage===3?atTill():d<(stage===1?3:2)&&visibleFrom(target,{x,z},3.1));
+   const a=Math.atan2(target.x-x,z-target.z)-yaw;
+   const arrow='↑↗→↘↓↙←↖'[(Math.round(a*4/Math.PI)%8+8)%8];
+   label.textContent=(stage===1?'Porozmawiaj z sąsiadem':stage===2?'Sprawdź, jak działa system butelkowy w Żabce. Przeszukaj parę koszy, może coś znajdziesz.  '+searched.size+'/3':'Oddaj butelki przy kasie Żabki')+'\n'+(near?hint():arrow+'  '+Math.ceil(d)+' m');
+   const v=draw.view;if(!v||d>35||stage===3)return;
+   const dx=(target.x-v.x)*scale,dz=(target.z-v.z)*scale,h=elevation(target.x,target.z)+(stage===1?1.7:1.15)-v.height;
+   const f=dx*Math.sin(v.y)-dz*Math.cos(v.y),depth=f*Math.cos(v.p)+h*Math.sin(v.p);
+   if(depth<.4)return;
+   marker.style.left=innerWidth*.5+innerHeight*.74*(dx*Math.cos(v.y)+dz*Math.sin(v.y))/depth+'px';
+   marker.style.top=innerHeight*(.5-.74*(h*Math.cos(v.p)-f*Math.sin(v.p))/depth)+'px';
+   marker.hidden=false
+ }
+ function collect(bin){
+   const empty=searched.size===1;
+   if(!empty&&storeBottle()<0){notifyPlayer('Brak miejsca w plecaku');return}
+   searched.add(bin);
+   notifyPlayer(empty?'Pusty kosz':'Pusta butelka  ·  Razem '+bottleCount);
+   if(searched.size>=Math.min(3,bins.length))stage=3;
+   update()
+ }
+ function hint(){return meal?.search?'Przeszukiwanie kosza…':near?['','E · Porozmawiaj z sąsiadem','E · Przeszukaj kosz','E · Oddaj butelki'][stage]:''}
+ function use(code){
+   if(!near||!target||!stage||stage===4||code!=='KeyE'&&!(stage===1&&code==='KeyT'))return false;
+   if(stage===2){
+     if(meal||fight.pending||neighbours.carrying)return true;
+     if(!bottleCount&&!bag.includes(null)){notifyPlayer('Zwolnij miejsce w plecaku');return true}
+     const d=distance(target);
+     if(d<.1){notifyPlayer('Cofnij się od kosza');return true}
+     target.stopX=target.x+(x-target.x)*.71/d;
+     target.stopZ=target.z+(z-target.z)*.71/d;
+     lowerAim();throwing.slot=-1;fight.block=false;fight.guard=0;refreshBag();
+     meal={search:target,elapsed:0,stamp:performance.now(),start:townTime,duration:6,fromX:x,fromZ:z};
+     near=false;return true
+   }
+   if(stage===3){
+     const found=bottleCount;
+     if(!found){searched.clear();stage=2;update();notifyPlayer('Brak butelek. Przeszukaj kosze ponownie');return true}
+     checkout.money+=found;takeBottles(found);stage=4;near=false;target=townTime+3;
+     label.textContent='Oddano butelki  ·  +'+found+' zł';return true
+   }
+   const v=draw.view;if(!v)return false;
+   keys.clear();fight.block=fight.pending=false;fight.guard=0;lowerAim();
+   const clip=new Audio('assets/sasiad.mp3');
+   clip.volume=preferences.muted?0:preferences.master*preferences.voices/10000;
+   scene={v,clip,t:0,out:0,started:false,back:hero.visible};
+   panel.hidden=marker.hidden=helpBar.hidden=true;
+
+   hero.heading=yaw;hero.walk=0;
+   return true
+ }
+ function tick(dt){
+   const q=scene,{clip,v}=q;
+   if(document.hidden){clip.pause();return}
+   q.t+=dt;
+   if(q.t>=.85&&!q.started){q.started=true;if(clip.src)clip.play().catch(()=>q.failed=true)}
+   if(q.started&&!q.out){
+     if(clip.src&&clip.paused&&!clip.ended&&!clip.error&&!q.failed)clip.play().catch(()=>q.failed=true);
+     const silent=q.failed||clip.error;
+     const elapsed=silent?q.t-.85:clip.currentTime;
+     sub.hidden=false;sub.textContent=lines[elapsed<.88?0:elapsed<3.733?1:elapsed<7.84?2:elapsed<11.04?3:4];
+     man.greetUntil=townTime+1;man.storyTime=q.t;man.laugh=elapsed<.88||elapsed>=11.04;
+     if(clip.ended||(silent&&elapsed>=11.76)||q.t>35){q.out=q.t;sub.hidden=true;clip.pause();man.greetUntil=0;man.storyTime=0;man.laugh=false}
+   }
+   const u=clamp(q.out?1-(q.t-q.out)/.9:q.t/.85,0,1),k=u*u*(3-2*u);
+   const mix=(a,b)=>a+(b-a)*k;
+   const dx=(man.x-x)*scale,dz=(man.z-z)*scale,d=Math.hypot(dx,dz);
+   const a=Math.atan2(dx,-dz)-v.y;
+   const eye=[mix(v.eye[0],(x-470)*scale),mix(v.eye[1],1.72),mix(v.eye[2],(z-310)*scale)];
+   hero.visible=q.back&&k<.65;
+   draw(eye,v.y+k*Math.atan2(Math.sin(a),Math.cos(a)),mix(v.p,Math.atan2(1.19+elevation(man.x,man.z)-elevation(x,z)-1.72,d)));
+   if(q.out&&u===0){
+     scene=null;stage=bins.length?2:3;keys.clear();panel.hidden=helpBar.hidden=false;
+     notifyPlayer('✓ Porozmawiaj z sąsiadem');update()
+   }
+ }
+ return {setup,start,use,update,hint,tick,collect,get active(){return !!scene}}
 })();
